@@ -3037,7 +3037,7 @@
 
         const delay = i => 'style="animation-delay:' + Math.min(i, 14) * 35 + 'ms"';
 
-        const POR_PAG = 100;
+        const POR_PAG = 10;
         let pagEmp = 1, pagArt = 1;
         const fmtN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
         function pager(id, total, pag, fn) {
@@ -5441,6 +5441,328 @@
 })();
 </script>
 <!-- /HG-EMP-PAGINACION -->
+<!-- HG-ART-REDISENO -->
+<style id="hg-art-css">
+  [data-hg-oculto]{display:none!important}
+
+  .hg-art-head{display:flex;align-items:center;gap:20px;padding:18px 24px;margin-bottom:16px;background:#E5F4EA;border:1px solid #E1EAE4;border-radius:16px}
+  .hg-art-ico{flex:none;width:64px;height:64px;display:grid;place-items:center;border-radius:16px;background:#fff;color:#16803C;box-shadow:0 1px 2px rgba(23,43,37,.06)}
+  .hg-art-ico svg{width:32px;height:32px}
+  .hg-art-ttl{flex:1;min-width:0}
+  .hg-art-ttl h2{margin:0 0 4px;font-size:1.6rem;font-weight:800;letter-spacing:-.02em;color:#083D32}
+  .hg-art-ttl p{margin:0;color:#3d544b;font-size:.95rem}
+  .hg-art-add{display:inline-flex;align-items:center;gap:8px;flex:none;padding:13px 22px;border:0;border-radius:12px;background:#16803C;color:#fff;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 6px 14px -8px rgba(22,128,60,.8);transition:background .2s,transform .15s}
+  .hg-art-add:hover{background:#083D32}
+  .hg-art-add:active{transform:scale(.98)}
+  .hg-art-add svg{width:20px;height:20px}
+  body.dark-mode .hg-art-head{background:color-mix(in srgb,#16803C 16%,var(--surface,#111e19));border-color:var(--line,#223a30)}
+  body.dark-mode .hg-art-ttl h2{color:var(--tx,#eaf4ee)}
+  body.dark-mode .hg-art-ttl p{color:var(--mu,#93aa9f)}
+  body.dark-mode .hg-art-ico{background:var(--surface,#111e19)}
+
+  .hg-art-search{position:relative;display:flex;align-items:center;height:56px;margin-bottom:16px;background:var(--surface,#fff);border:1px solid var(--line,#E1EAE4);border-radius:14px;color:var(--mu,#687A72);transition:border-color .2s,box-shadow .2s}
+  .hg-art-search:focus-within{border-color:#16803C;box-shadow:0 0 0 4px rgba(22,128,60,.15)}
+  .hg-art-search>svg{position:absolute;left:18px;width:20px;height:20px;pointer-events:none}
+  .hg-art-search input{flex:1;width:100%;height:100%;padding:0 48px 0 52px!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;outline:0!important;font:inherit;font-size:.98rem;color:var(--tx,#172B25)}
+  .hg-art-clear{position:absolute;right:12px;width:32px;height:32px;display:none;place-items:center;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer}
+  .hg-art-clear.on{display:grid}
+  .hg-art-clear:hover{background:rgba(128,128,128,.15)}
+  .hg-art-clear svg{width:18px;height:18px}
+
+  .hg-art-card{background:var(--surface,#fff);border:1px solid var(--line,#E1EAE4);border-radius:16px;overflow-x:auto;overflow-y:hidden;box-shadow:0 1px 2px rgba(23,43,37,.04),0 8px 24px -16px rgba(23,43,37,.12)}
+  .hg-art table{width:100%;border-collapse:collapse}
+  .hg-art thead th{background:#E5F4EA;color:#172B25;font-weight:700;font-size:.9rem;text-align:left;padding:14px 18px;border:0;white-space:nowrap}
+  .hg-art tbody td{padding:11px 18px;border-top:1px solid var(--line,#E1EAE4);font-size:.9rem;color:var(--tx,#172B25)}
+  .hg-art tbody tr:hover td{background:rgba(22,128,60,.05)}
+  .hg-art table td:nth-child(1),.hg-art table td:nth-child(2){font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap}
+  .hg-art table th:nth-child(3),.hg-art table td:nth-child(3){width:46%}
+  body.dark-mode .hg-art thead th{background:color-mix(in srgb,#16803C 22%,var(--surface,#111e19));color:var(--tx,#eaf4ee)}
+
+  .hg-pg{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;font-size:.88rem;border-top:1px solid var(--line,#E1EAE4)}
+  .hg-pg-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .hg-pg-b{min-width:38px;height:38px;padding:0 10px;border:1px solid rgba(128,128,128,.35);border-radius:10px;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+  .hg-pg-b:hover:not(:disabled):not(.on){border-color:#16803C}
+  .hg-pg-b.on{background:#16803C;border-color:#16803C;color:#fff}
+  .hg-pg-b:disabled{opacity:.4;cursor:default}
+  .hg-pg-dots{padding:0 4px;opacity:.6}
+
+  .hg-modal{position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,20,14,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+  .hg-modal[hidden]{display:none}
+  .hg-modal-card{width:100%;max-width:460px;max-height:calc(100vh - 32px);overflow:auto;background:var(--surface,#fff);color:var(--tx,#172B25);border:1px solid var(--line,#E1EAE4);border-radius:16px;box-shadow:0 30px 60px -20px rgba(0,0,0,.45);animation:hgPop .2s ease}
+  @keyframes hgPop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+  .hg-modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line,#E1EAE4)}
+  .hg-modal-head h3{margin:0;font-size:1.15rem;font-weight:800}
+  .hg-x{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer}
+  .hg-x:hover{background:rgba(128,128,128,.15)}
+  .hg-x svg{width:18px;height:18px}
+  .hg-modal-body{padding:20px 22px 22px}
+  .hg-modal-body form{display:grid!important;grid-template-columns:1fr!important;gap:14px;margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+  .hg-modal-body form [class*=grid],.hg-modal-body form [class*=row]{display:grid!important;grid-template-columns:1fr!important;gap:14px}
+  .hg-modal-body label{display:block;margin:0 0 6px;font-size:.82rem;font-weight:600}
+  .hg-modal-body input,.hg-modal-body select{width:100%;padding:11px 13px;border:1px solid var(--line,#E1EAE4);border-radius:10px;background:var(--soft,#F3F7F5);color:inherit;font:inherit}
+  .hg-modal-body input:focus,.hg-modal-body select:focus{outline:0;border-color:#16803C;box-shadow:0 0 0 3px rgba(22,128,60,.18)}
+  .hg-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+  .hg-actions button{width:auto;padding:11px 18px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;border:1px solid #16803C;background:#16803C;color:#fff}
+  .hg-actions .hg-cancel{background:transparent;color:inherit;border-color:var(--line,#E1EAE4)}
+  @media(max-width:700px){.hg-art-head{flex-wrap:wrap}.hg-art-ico{display:none}.hg-art-add{width:100%;justify-content:center}}
+</style>
+<script id="hg-art-js">
+(function () {
+  'use strict';
+  if (window.__hgArt) return;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var ico = function (p) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+  };
+  var I = {
+    pkg: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+    plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'
+  };
+  var ocultar = function (el) { if (el) el.setAttribute('data-hg-oculto', '1'); };
+
+  function comun(els) {
+    for (var a = els[0]; a; a = a.parentElement) {
+      if (els.every(function (e) { return a.contains(e); })) return a;
+    }
+    return null;
+  }
+
+  function init() {
+    var filtro = $('filtroArt'), tb = $('tablaArticulosSup'), pg = $('pagerArt'), form = $('formAddArticulo');
+    if (!filtro || !tb || !pg) return false;
+    var tabla = tb.tagName === 'TABLE' ? tb : tb.closest('table');
+    if (!tabla) return false;
+    var root = comun([filtro, tabla, pg].concat(form ? [form] : []));
+    if (!root || root === document.body || root === document.documentElement) {
+      console.warn('hg-art: no se encontró el contenedor de la pestaña');
+      return false;
+    }
+    window.__hgArt = true;
+    root.classList.add('hg-art');
+
+    /* ---- Encabezado ---- */
+    root.querySelectorAll('h1,h2,h3,h4').forEach(function (h) {
+      if (/^art[ií]culos( del supermercado)?$/i.test((h.textContent || '').trim())) ocultar(h);
+    });
+    var ban = document.createElement('div');
+    ban.className = 'hg-art-head';
+    ban.setAttribute('data-no-i18n', '');
+    ban.innerHTML =
+      '<span class="hg-art-ico">' + ico(I.pkg) + '</span>' +
+      '<div class="hg-art-ttl"><h2>Artículos del supermercado</h2>' +
+      '<p>Consulta y registra los productos disponibles para las asignaciones.</p></div>' +
+      '<button type="button" class="hg-art-add">' + ico(I.plus) + '<span>Agregar artículo</span></button>';
+    root.insertBefore(ban, root.firstChild);
+
+    /* ---- Buscador ---- */
+    filtro.setAttribute('placeholder', 'Buscar por artículo o código...');
+    var wrap = document.createElement('div');
+    wrap.className = 'hg-art-search';
+    filtro.parentNode.insertBefore(wrap, filtro);
+    wrap.insertAdjacentHTML('beforeend', ico(I.search));
+    wrap.appendChild(filtro);
+    var clr = document.createElement('button');
+    clr.type = 'button';
+    clr.className = 'hg-art-clear';
+    clr.setAttribute('aria-label', 'Limpiar búsqueda');
+    clr.innerHTML = ico(I.x);
+    wrap.appendChild(clr);
+    var refrescarClr = function () { clr.classList.toggle('on', filtro.value !== ''); };
+    filtro.addEventListener('input', refrescarClr);
+    clr.addEventListener('click', function () {
+      filtro.value = '';
+      var soloKeyup = filtro.getAttribute('onkeyup') && !filtro.getAttribute('oninput');
+      filtro.dispatchEvent(new Event(soloKeyup ? 'keyup' : 'input', { bubbles: true }));
+      refrescarClr();
+      filtro.focus();
+    });
+    refrescarClr();
+
+    /* ---- Tarjeta de la tabla ---- */
+    var card = tabla.parentElement;
+    while (card && card !== root && !card.contains(pg)) card = card.parentElement;
+    if (!card || card === root || card.contains(filtro) || (form && card.contains(form))) card = tabla.parentElement;
+    if (card && card !== root && !card.contains(filtro)) card.classList.add('hg-art-card');
+
+    /* ---- Modal con el formulario existente (se mueve el nodo) ---- */
+    var ov = null;
+    function cerrar() { if (ov) { ov.hidden = true; document.body.style.overflow = ''; } }
+    function abrir() {
+      if (!ov) return;
+      ov.hidden = false;
+      document.body.style.overflow = 'hidden';
+      setTimeout(function () { var d = $('manualArtBarras') || (form && form.querySelector('input')); if (d) d.focus(); }, 60);
+    }
+    if (form) {
+      ov = document.createElement('div');
+      ov.className = 'hg-modal';
+      ov.hidden = true;
+      ov.setAttribute('data-no-i18n', '');
+      ov.innerHTML =
+        '<div class="hg-modal-card" role="dialog" aria-modal="true" aria-labelledby="hgArtTit">' +
+        '<div class="hg-modal-head"><h3 id="hgArtTit">Registrar artículo</h3>' +
+        '<button type="button" class="hg-x" aria-label="Cerrar">' + ico(I.x) + '</button></div>' +
+        '<div class="hg-modal-body"></div></div>';
+      document.body.appendChild(ov);
+
+      var viejo = form.parentElement;
+      form.removeAttribute('hidden');
+      form.style.display = '';
+      form.querySelectorAll('h1,h2,h3,h4,h5,legend').forEach(ocultar);
+      ov.querySelector('.hg-modal-body').appendChild(form);
+
+      // oculta lo que quedó vacío donde estaba el formulario
+      var c = viejo;
+      while (c && c.parentElement && c.parentElement !== root &&
+             !c.parentElement.contains(tabla) && !c.parentElement.contains(filtro) && !c.parentElement.contains(pg)) {
+        c = c.parentElement;
+      }
+      if (c && c !== root && !c.contains(tabla) && !c.contains(filtro) && !c.contains(pg) && !c.contains(ban)) ocultar(c);
+
+      // Cancelar + Registrar
+      var sub = form.querySelector('[type=submit],button:not([type])');
+      var acc = document.createElement('div');
+      acc.className = 'hg-actions';
+      var can = document.createElement('button');
+      can.type = 'button';
+      can.className = 'hg-cancel';
+      can.textContent = 'Cancelar';
+      can.addEventListener('click', cerrar);
+      acc.appendChild(can);
+      if (sub) { sub.parentNode.insertBefore(acc, sub); acc.appendChild(sub); }
+      else form.appendChild(acc);
+
+      ov.addEventListener('click', function (e) { if (e.target === ov) cerrar(); });
+      ov.querySelector('.hg-x').addEventListener('click', cerrar);
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ov && !ov.hidden) cerrar(); });
+
+      // Éxito = el formulario se limpia (descripción queda vacía) -> cierra el modal
+      form.addEventListener('submit', function () {
+        var d = $('manualArtDesc');
+        if (!d || !d.value.trim()) return; // validación: se queda abierto
+        var n = 0, t = setInterval(function () {
+          if (++n > 30) { clearInterval(t); return; }
+          var dd = $('manualArtDesc');
+          if (dd && dd.value.trim() === '') { clearInterval(t); cerrar(); }
+        }, 150);
+      });
+    }
+    ban.querySelector('.hg-art-add').addEventListener('click', abrir);
+
+    /* ---- Paginación numerada (controla la original) ---- */
+    var pk = document.createElement('div');
+    pk.className = 'hg-pg';
+    pk.setAttribute('data-no-i18n', '');
+    pk.innerHTML = '<span class="hg-pg-info"></span><nav class="hg-pg-nav" aria-label="Paginación"></nav>';
+    pg.parentNode.insertBefore(pk, pg);
+
+    var norm = function (t) { return (t || '').replace(/\s+/g, ' ').trim().toLowerCase(); };
+    var num = function (s) { return parseInt(String(s).replace(/[^\d]/g, ''), 10) || 0; };
+    var objetivo = null, directos = 0, intento = 0, modoApp = null;
+
+    function estado() {
+      var t = norm(pg.textContent);
+      var a = /mostrando\s+([\d.,]+)\s*[-–—]\s*([\d.,]+)\s+de\s+([\d.,]+)/.exec(t);
+      var b = /p[áa]gina\s+([\d.,]+)\s+de\s+([\d.,]+)/.exec(t);
+      if (!b) return null;
+      return { ini: a ? num(a[1]) : 0, fin: a ? num(a[2]) : 0, total: a ? num(a[3]) : 0, cur: num(b[1]), tot: Math.max(1, num(b[2])) };
+    }
+    function botones() {
+      var bs = pg.querySelectorAll('button,a,[role=button]'), r = { ant: null, sig: null };
+      for (var i = 0; i < bs.length; i++) {
+        var x = norm(bs[i].textContent);
+        if (/anterior/.test(x)) r.ant = bs[i];
+        else if (/siguiente/.test(x)) r.sig = bs[i];
+      }
+      return r;
+    }
+    function arg(b) {
+      var m = /irPagArt\(\s*(-?\d+)\s*\)/.exec((b && b.getAttribute('onclick')) || '');
+      return m ? +m[1] : null;
+    }
+    function modo(bs, e) {
+      var s = arg(bs.sig), a = arg(bs.ant);
+      if (s !== null) {
+        if (s === e.cur + 1) return 'abs';
+        if (s === 1 && e.cur >= 2) return 'delta';
+        if (s === e.cur && e.cur >= 2) return 'abs0';
+      }
+      if (a !== null) {
+        if (a === e.cur - 1 && e.cur >= 2) return 'abs';
+        if (a === -1) return 'delta';
+        if (a === e.cur - 2 && e.cur >= 2) return 'abs0';
+      }
+      return null;
+    }
+    function avanzar(e) {
+      var bs = botones();
+      var m = (typeof window.irPagArt === 'function') ? (modoApp || modo(bs, e)) : null;
+      if (m && directos < 3) {
+        directos++;
+        modoApp = m;
+        window.irPagArt(m === 'abs' ? objetivo : (m === 'abs0' ? objetivo - 1 : objetivo - e.cur));
+        return;
+      }
+      var b = e.cur < objetivo ? bs.sig : bs.ant;
+      if (b && !b.disabled) b.click(); else objetivo = null;
+    }
+    function pintar(e) {
+      pk.querySelector('.hg-pg-info').textContent = e.total
+        ? 'Mostrando ' + e.ini + '–' + e.fin + ' de ' + e.total.toLocaleString('es-VE') + ' registros'
+        : 'Página ' + e.cur + ' de ' + e.tot;
+      var set = {};
+      [1, e.tot, e.cur - 1, e.cur, e.cur + 1].forEach(function (p) { if (p >= 1 && p <= e.tot) set[p] = 1; });
+      var lista = Object.keys(set).map(Number).sort(function (x, y) { return x - y; });
+      var h = '<button type="button" class="hg-pg-b" aria-label="Anterior" data-p="' + (e.cur - 1) + '"' + (e.cur <= 1 ? ' disabled' : '') + '>‹</button>';
+      var prev = 0;
+      lista.forEach(function (p) {
+        if (p - prev > 1) h += '<span class="hg-pg-dots">…</span>';
+        h += '<button type="button" class="hg-pg-b' + (p === e.cur ? ' on' : '') + '" data-p="' + p + '"' + (p === e.cur ? ' aria-current="page"' : '') + '>' + p.toLocaleString('es-VE') + '</button>';
+        prev = p;
+      });
+      h += '<button type="button" class="hg-pg-b" aria-label="Siguiente" data-p="' + (e.cur + 1) + '"' + (e.cur >= e.tot ? ' disabled' : '') + '>›</button>';
+      pk.querySelector('.hg-pg-nav').innerHTML = h;
+    }
+    function render() {
+      var e = estado();
+      if (!e) { pg.removeAttribute('data-hg-oculto'); pk.style.display = 'none'; return; }
+      pg.setAttribute('data-hg-oculto', '1');
+      pk.style.display = '';
+      if (objetivo !== null) {
+        if (objetivo === e.cur || objetivo < 1 || objetivo > e.tot) objetivo = null;
+        else if (intento++ > 800) objetivo = null;
+        else avanzar(e);
+      }
+      pintar(e);
+    }
+    pk.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-p]');
+      if (!b || b.disabled) return;
+      objetivo = parseInt(b.getAttribute('data-p'), 10);
+      directos = 0; intento = 0;
+      render();
+    });
+    var pend = false;
+    new MutationObserver(function () {
+      if (pend) return;
+      pend = true;
+      requestAnimationFrame(function () { pend = false; try { render(); } catch (err) { console.warn('hg-art:', err); } });
+    }).observe(pg, { childList: true, subtree: true, characterData: true });
+    render();
+    return true;
+  }
+
+  var n = 0;
+  (function arrancar() {
+    try { if (init()) return; } catch (e) { console.warn('hg-art:', e); return; }
+    if (++n < 20) setTimeout(arrancar, 300);
+  })();
+})();
+</script>
+<!-- /HG-ART-REDISENO -->
 </body>
 
 </html>
