@@ -1948,176 +1948,370 @@
             justify-content: center
         }
     </style>
+    <style>
+        /* PARCHE-REDISENO-ASIGNACION */
+        :root{--g:#16803C;--gd:#083D32;--gbg:#E5F4EA;--bg:#F3F7F5;--card:#fff;--text:#172B25;--muted:#687A72;--line:#E1EAE4;--title:#083D32;--red:#DC4444;--amberbg:#FEF0D5;--shadow:0 2px 10px rgba(8,61,50,.06);--side:#083D32}
+        [data-theme=dark]{--bg:#0e1612;--card:#16211a;--text:#e6f0e9;--muted:#93a499;--line:#263329;--gbg:#1d3525;--title:#8fe3a0;--amberbg:#3a2c0b;--shadow:0 2px 10px rgba(0,0,0,.35);--side:#06271f}
+        .ic{flex:none;display:block}
+        .btn-dark,[data-theme=dark] .btn-dark{background:var(--g);color:#fff}
+        .btn-dark:hover{background:#0f6a31}
+        .b-ok{background:#DDF1E4;color:#16803C}.b-pend{background:#FDEBCB;color:#B45309}.b-par{background:#DDEBFA;color:#1E6FBF}
+        [data-theme=dark] .b-ok{background:rgba(34,197,94,.16);color:#86efac}
+        [data-theme=dark] .b-par{background:rgba(37,131,216,.22);color:#93c5fd}
+        .card{border-radius:14px;box-shadow:var(--shadow)}
+        .stats-off{display:none!important}
+
+        /* Estructura */
+        .app{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:100vh;transition:grid-template-columns .25s var(--ease)}
+        .shell{min-width:0;display:flex;flex-direction:column}
+        main{max-width:1480px;width:100%;margin:0;padding:22px 28px 60px}
+
+        /* Barra lateral */
+        .sidebar{position:sticky;top:0;height:100vh;align-self:start;background:var(--side);color:#fff;display:flex;flex-direction:column;padding:16px 10px 14px;overflow:hidden;z-index:70;transition:transform .25s var(--ease)}
+        .sidebar>*{position:relative;z-index:1}
+        .sidebar>.side-leaf{position:absolute;left:0;bottom:0;width:100%;height:58%;z-index:0;pointer-events:none}
+        .side-logo{display:flex;justify-content:center;background:#fff;border-radius:12px;padding:8px 10px;margin:0 2px 20px}
+        .side-logo img{max-width:100%;height:40px;object-fit:contain}
+        .sidebar .tabs{display:flex;flex-direction:column;flex-wrap:nowrap;gap:6px;background:transparent;border:0;padding:0;margin:0;border-radius:0;animation:none}
+        .sidebar .tab,.side-link{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-radius:12px;background:transparent;color:rgba(255,255,255,.9);font:600 .92rem 'Inter',system-ui,sans-serif;text-align:left;text-decoration:none;cursor:pointer;transition:background .2s,color .2s}
+        .sidebar .tab:hover,.side-link:hover{background:rgba(255,255,255,.09);color:#fff}
+        .sidebar .tab.active,[data-theme=dark] .sidebar .tab.active{background:var(--g);color:#fff;box-shadow:none}
+        .sidebar .tn{margin-left:auto;font-size:.7rem;font-weight:700;background:rgba(255,255,255,.16);padding:1px 7px;border-radius:99px}
+        .side-bottom{margin-top:auto;padding-top:12px;border-top:1px solid rgba(255,255,255,.16);display:flex;flex-direction:column;gap:4px}
+        .side-backdrop{display:none}
+        @media(min-width:901px){
+            body.side-collapsed .app{grid-template-columns:72px minmax(0,1fr)}
+            body.side-collapsed .side-logo,body.side-collapsed .tl,body.side-collapsed .tn{display:none}
+            body.side-collapsed .sidebar .tab,body.side-collapsed .side-link{justify-content:center;padding:12px 0}
+            body.side-collapsed .sidebar .tabs{margin-top:8px}
+        }
+
+        /* Barra superior */
+        header{height:76px;padding:0 28px;border-bottom:1px solid var(--line);background:var(--card)}
+        .brand{gap:12px}
+        .brand h1{font-size:1.05rem;font-weight:700;color:var(--text)}
+        .icon-btn{width:40px;height:40px;display:inline-grid;place-items:center;border:0;background:transparent;color:var(--text);border-radius:10px;cursor:pointer;flex:none}
+        .icon-btn:hover{background:var(--gbg)}
+        .hright{gap:22px;flex-wrap:nowrap}
+        .online,.topdate{display:inline-flex;align-items:center;gap:8px;font-size:.88rem;font-weight:500;white-space:nowrap}
+        .online i{width:9px;height:9px;border-radius:50%;background:#16a34a}
+        .online.off i{background:var(--red)}
+        .utrigger{border:0;background:transparent;padding:0;gap:9px;box-shadow:none}
+        .utrigger:hover,.utrigger.open{border:0;box-shadow:none}
+        .av{background:var(--g)}.av .on{display:none}
+        .lang-btn{height:36px}
+        #btnTheme .i-sun{display:none}
+        [data-theme=dark] #btnTheme .i-moon{display:none}
+        [data-theme=dark] #btnTheme .i-sun{display:block}
+
+        /* Encabezado de Asignación */
+        .ph-asig{display:flex;align-items:center;gap:20px;background:#E9F4EE;border-radius:18px;padding:14px 22px 14px 16px;margin-bottom:16px}
+        [data-theme=dark] .ph-asig{background:#14241b}
+        .ph-ico{width:68px;height:68px;border-radius:18px;background:var(--card);color:var(--g);display:grid;place-items:center;flex:none;box-shadow:var(--shadow)}
+        .ph-txt{flex:1;min-width:0}
+        .ph-txt h2{margin:0 0 4px;font-size:1.9rem;font-weight:800;letter-spacing:-.02em;color:var(--title)}
+        .ph-txt p{margin:0;color:var(--text);font-size:1.02rem}
+        .btn-new{padding:14px 26px;font-size:1rem;border-radius:12px;background:var(--g);color:#fff;box-shadow:0 6px 14px rgba(22,128,60,.28)}
+        .btn-new:hover{background:#0f6a31}
+        .sec-title{margin:4px 2px 10px;font-size:1.05rem;color:var(--title)}
+
+        /* Filtros y reportes */
+        .filt{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 16px;margin-bottom:12px}
+        .srch{position:relative;flex:1 1 280px}
+        .srch .ic{position:absolute;left:14px;top:50%;transform:translateY(-50%)}
+        .srch input{height:46px;padding:0 14px 0 44px;border-radius:12px}
+        .dr{display:flex;align-items:center;gap:8px;height:46px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--field)}
+        .dr label{font-size:.88rem;font-weight:600}
+        .dr input{border:0;box-shadow:none;background:transparent;padding:0 2px;width:auto;height:auto;color:var(--muted)}
+        .dr input:focus{box-shadow:none}
+        .filt .btn,.tbar .btn{height:46px;padding:0 20px;border-radius:12px}
+        .tbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;margin-bottom:14px;background:var(--gbg)}
+        .tb-note{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--title)}
+        .btn-outg{background:var(--card);color:var(--g);border:1.5px solid var(--g)}
+        .btn-outg:hover{background:var(--g);color:#fff}
+
+        /* Tabla de cuentas */
+        .tcard{padding:0;overflow:hidden}
+        #tab-asignacion .tcard .tw{border:0;border-radius:0}
+        #tab-asignacion .tcard .tw table{font-size:.92rem}
+        #tab-asignacion .tcard .tw th{background:var(--gbg);color:var(--title);font-size:.9rem;font-weight:700;padding:14px 16px;white-space:nowrap}
+        #tab-asignacion .tcard .tw td{padding:11px 16px;white-space:nowrap;border-bottom:1px solid var(--line)}
+        #tab-asignacion .tcard .tw td:nth-child(2){white-space:normal;min-width:220px;font-weight:700}
+        #tab-asignacion .tcard .tw tbody tr:hover{background:var(--gbg)}
+        .ced-link{border:0;background:none;padding:0;font:700 inherit 'Inter',sans-serif;color:var(--text);text-decoration:underline;cursor:pointer}
+        .ced-link:hover{color:var(--g)}
+        .sd{display:inline-block;min-width:94px;text-align:center;padding:6px 14px;border-radius:10px;font-weight:800}
+        .sd.pend{background:#FDE7BF;color:#DC4444}
+        .sd.ok{background:#DDF1E4;color:#16803C}
+        [data-theme=dark] .sd.pend{background:#3a2c0b;color:#f87171}
+        [data-theme=dark] .sd.ok{background:rgba(34,197,94,.16);color:#86efac}
+        .btn-ver{display:inline-flex;align-items:center;gap:8px;padding:7px 18px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:600 .88rem 'Inter',sans-serif;cursor:pointer;transition:border-color .2s,background .2s}
+        .btn-ver:hover{border-color:var(--g);background:var(--gbg)}
+        .nuevo-dot{width:8px;height:8px;border-radius:50%;background:var(--g)}
+        .tcard .pager{margin:0;padding:14px 18px;border-top:1px solid var(--line)}
+        .pnums{display:flex;align-items:center;gap:6px}
+        .pgn{min-width:34px;height:34px;padding:0 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:600 .85rem 'Inter',sans-serif;display:inline-grid;place-items:center;cursor:pointer}
+        .pgn:hover:not(:disabled){border-color:var(--g);background:var(--gbg)}
+        .pgn.on{background:var(--g);border-color:var(--g);color:#fff}
+        .pgn:disabled{opacity:.4;cursor:not-allowed}
+        .pgel{color:var(--muted);padding:0 4px}
+
+        /* Modal de nueva asignación */
+        .asig-card{width:1000px;border-top:0;padding:24px 26px 22px;min-height:420px}
+        .asig-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+        .asig-top{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+        .asig-top .f{flex:1 1 360px;max-width:520px}
+        .asig-sec{font-weight:800;color:var(--title);font-size:.92rem;margin:6px 0 10px}
+        .btn-soft{background:var(--gbg);color:var(--g)}
+        .tanda-total span{color:var(--muted);font-weight:600}
+        .tanda-total b{font-size:1.4rem;color:var(--title);margin-left:8px}
+
+        /* Responsive */
+        @media(max-width:900px){
+            .app{grid-template-columns:1fr}
+            .sidebar{position:fixed;left:0;top:0;width:240px;transform:translateX(-100%);box-shadow:0 0 40px rgba(0,0,0,.35)}
+            body.side-open .sidebar{transform:none}
+            body.side-open .side-backdrop{display:block;position:fixed;inset:0;background:rgba(8,20,12,.5);z-index:65}
+            header{padding:0 14px}
+            .hright{gap:12px}
+            .topdate,.online span{display:none}
+            main{padding:16px 14px 50px}
+            .ph-asig{flex-wrap:wrap}
+            .ph-txt h2{font-size:1.4rem}
+            .btn-new{width:100%;justify-content:center}
+        }
+        @media(max-width:560px){.brand h1{font-size:.92rem}.lang-btn b{display:none}.dr{flex-wrap:wrap;height:auto;padding:8px 12px}.filt>*{flex:1 1 100%}}
+        @media print{.app,.side-backdrop{display:none!important}}
+    </style>
+    <style>
+        /* PARCHE-AJUSTES-ASIGNACION */
+        .sidebar{overflow:visible}
+
+        /* Logotipo transparente */
+        .side-logo{background:transparent;border-radius:0;padding:4px 6px;margin:0 0 18px;box-shadow:none}
+        .side-logo img{width:100%;height:auto;max-height:62px;object-fit:contain;opacity:0;transition:opacity .2s}
+        .side-logo img.ok{opacity:1}
+
+        /* Casilla de búsqueda más corta */
+        .srch{flex:0 1 360px}
+
+        /* Menú de usuario en la barra lateral */
+        .sidebar .user{width:100%}
+        .sidebar .utrigger{display:flex;align-items:center;width:100%;gap:10px;padding:8px;border:0;border-radius:12px;background:transparent;color:#fff;text-align:left;animation:none;box-shadow:none}
+        .sidebar .utrigger:hover,.sidebar .utrigger.open{background:rgba(255,255,255,.09);border:0;box-shadow:none}
+        .sidebar .uname{display:block;flex:1;min-width:0;font-size:.86rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .sidebar .chev{color:#fff;opacity:.7}
+        .sidebar .av .on{display:block;border-color:var(--side)}
+        .sidebar .umenu{top:auto;bottom:calc(100% + 8px);left:0;right:auto;width:260px;transform-origin:bottom left}
+        #userDropdown,#userDropdown .urow,#userDropdown .theme-label{color:var(--text)!important}
+        @media(min-width:901px){
+            body.side-collapsed .sidebar .uname,body.side-collapsed .sidebar .chev{display:none}
+            body.side-collapsed .sidebar .utrigger{justify-content:center;padding:8px 0}
+        }
+
+        /* Elementos reubicados */
+        [data-hg-oculto]{display:none!important}
+        .hright .hg-presencia{position:relative;width:auto!important;margin:0!important;flex:none}
+        .hright .hg-presencia .hg-pop{position:absolute!important;top:calc(100% + 10px)!important;right:0!important;left:auto!important;bottom:auto!important;transform:none!important;z-index:90}
+        #userDropdown [data-hg-crear]{display:flex!important;align-items:center;gap:8px;width:100%!important;margin:0!important;padding:10px 12px!important;border:0!important;border-radius:10px!important;background:transparent!important;color:var(--text)!important;font:inherit;font-weight:600;font-size:.88rem;text-align:left;text-decoration:none;cursor:pointer;box-shadow:none!important}
+        #userDropdown [data-hg-crear]:hover{background:var(--gbg)!important}
+    </style>
+    <style>
+        /* PARCHE-AJUSTES-2-ASIGNACION */
+        /* Sin fila de modo oscuro en el menú de usuario (el interruptor sigue en el DOM, oculto) */
+        #userDropdown .urow{display:none!important}
+        #userDropdown .urow + .usep{display:none!important}
+
+        /* Búsqueda a la izquierda; fechas + "Ver todo" a la derecha */
+        .filt .dr{margin-left:auto}
+
+        /* Pestañas inyectadas por otros scripts (Análisis): mismo formato que las demás */
+        .sidebar .tab .ic{flex:none}
+    </style>
+    <style>
+        /* PARCHE-EMPLEADOS (estilos limitados a la pestaña Empleados y sus modales) */
+        #tab-empleados .srch{flex:1 1 320px}
+        #tab-empleados .sel-cargo{width:auto;min-width:210px;height:46px;padding:0 12px;border-radius:12px}
+        #btnLimpiarEmp[hidden]{display:none}
+        .btn-ghost{background:transparent;border-color:var(--line);color:var(--muted)}
+        .btn-ghost:hover{color:var(--text);border-color:var(--g);background:var(--gbg)}
+
+        /* Tabla */
+        #tab-empleados .tcard .tw{border:0;border-radius:0}
+        #tab-empleados .tcard .tw table{font-size:.92rem}
+        #tab-empleados .tcard .tw th{background:var(--gbg);color:var(--title);font-size:.9rem;font-weight:700;padding:14px 16px;white-space:nowrap;position:static}
+        #tab-empleados .tcard .tw td{padding:11px 16px;white-space:nowrap;border-bottom:1px solid var(--line)}
+        #tab-empleados .tcard .tw td:nth-child(3){white-space:normal;min-width:220px;font-weight:700}
+        #tab-empleados .tcard .tw tbody tr:hover{background:var(--gbg)}
+        .acc{display:flex;gap:8px;flex-wrap:nowrap}
+        .ea{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:600 .82rem 'Inter',sans-serif;cursor:pointer;transition:border-color .2s,background .2s,color .2s}
+        .ea:hover{border-color:var(--g);background:var(--gbg);color:var(--g)}
+        .ea-del{color:var(--red)}
+        .ea-del:hover{border-color:var(--red);background:rgba(220,68,68,.1);color:var(--red)}
+        #pagerEmp .pbtn{border-radius:8px;padding:7px 12px}
+
+        /* Modales */
+        .emp-card{width:620px;border-top:0;padding:24px 26px 22px}
+        .ver-card{width:560px}
+        .emp-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+        #modalEditEmpleado .mcard{border-top:0}
+        .ver-nombre{font-size:1.35rem;font-weight:800;letter-spacing:-.01em;color:var(--title);margin:2px 0 14px}
+        .ver-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 6px}
+        .ver-grid>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+        .ver-grid dt{display:flex;align-items:center;gap:6px;font-size:.72rem;font-weight:700;color:var(--muted);margin-bottom:4px}
+        .ver-grid dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+        .ver-tope{display:flex;align-items:center;gap:10px;background:var(--gbg);border-radius:12px;padding:12px 14px;color:var(--title);font-weight:600}
+        .ver-tope b{margin-left:auto}
+        .ver-fin{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+        .ver-fin>div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+        .ver-fin small{display:block;font-size:.72rem;font-weight:700;color:var(--muted);margin-bottom:4px}
+        .ver-fin b{font-size:1.1rem}
+        .ver-fin>div:last-child b{color:var(--red)}
+        @media(max-width:620px){.emp-grid,.ver-grid,.ver-fin{grid-template-columns:1fr}}
+    </style>
 </head>
 
 <body>
-    <header>
-        <div class="brand">
-            <a class="back" href="index.html" title="Volver al inicio"
-                aria-label="Volver al inicio"><span>←</span><b>Inicio</b></a>
-            <img src="logo.png" alt="Galería Hipermarket" onerror="this.onerror=null;this.src='logo.jpeg'">
-            <h1>Descuentos a Empleados</h1>
-        </div>
-        <div class="hright">
-            <button type="button" class="lang-btn" data-no-i18n onclick="cambiarIdioma()" title="Idioma / 语言"
-                aria-label="Idioma / 语言"><span aria-hidden="true">🌐</span><b>中文</b></button>
-            <div class="user" id="userMenu">
-                <div id="userAuthContainer"></div>
-                <div class="umenu" id="userDropdown" role="menu" hidden>
-                    <div class="uhead">
-                        <div class="av lg"><span id="umAvatar">U</span><i class="on"></i></div>
-                        <div><strong id="umNombre">Usuario</strong><small id="umEmail"></small></div>
-                    </div>
-                    <div class="usep"></div>
-                    <div class="urow"><span id="themeLabel">🌙 Modo oscuro</span> <button class="switch"
-                            id="themeSwitch" aria-label="Cambiar modo oscuro" aria-pressed="false"></button></div>
-                    <div class="usep"></div>
-                    <button type="button" class="uitem danger" onclick="ejecutarLogout()" role="menuitem">⎋ Cerrar
-                        sesión</button>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+    <svg class="side-leaf" viewBox="0 0 200 360" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 360C20 240 90 150 210 90 200 210 140 310-10 360Z" fill="#0d5340" opacity=".6"/><path d="M-10 360C40 280 110 235 210 215 185 305 110 350-10 360Z" fill="#116a4f" opacity=".5"/></svg>
+    <a class="side-logo" href="index.html" title="Volver al inicio"><img src="logo.png" alt="Galería Hipermarket" onerror="this.onerror=null;this.src='logo.jpeg'"></a>
+    <nav class="tabs">
+<button class="tab active" data-tab="asignacion"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg><span class="tl">Asignación</span></button>
+<button class="tab" data-tab="empleados"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="tl">Empleados</span><span class="tn" id="countEmpleados">0</span></button>
+<button class="tab" data-tab="articulos"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span class="tl">Artículos</span><span class="tn" id="countArticulos">0</span></button>
+<button class="tab" data-tab="ofertas"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m15 9-6 6"/><path d="M9 9h.01"/><path d="M15 15h.01"/></svg><span class="tl">Ofertas</span><span class="tn" id="countOfertas">0</span></button>
+<button class="tab" id="tabRrhh" data-tab="rrhh"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg><span class="tl">RRHH DESC</span></button>
+    </nav>
+    <div class="side-bottom">
+<div class="user" id="userMenu">
+            <div id="userAuthContainer"></div>
+            <div class="umenu" id="userDropdown" role="menu" hidden>
+                <div class="uhead">
+                    <div class="av lg"><span id="umAvatar">U</span><i class="on"></i></div>
+                    <div><strong id="umNombre">Usuario</strong><small id="umEmail"></small></div>
                 </div>
+                <div class="usep"></div>
+                <div class="urow"><span id="themeLabel">🌙 Modo oscuro</span> <button class="switch" id="themeSwitch" aria-label="Cambiar modo oscuro" aria-pressed="false"></button></div>
+                <div class="usep"></div>
+                <button type="button" class="uitem danger" onclick="ejecutarLogout()" role="menuitem">⎋ Cerrar sesión</button>
             </div>
         </div>
-    </header>
+        <button type="button" class="side-link" onclick="ejecutarLogout()"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg><span class="tl">Cerrar sesión</span></button>
+    </div>
+</aside>
+<div class="shell">
+<header>
+    <div class="brand">
+        <button type="button" class="icon-btn" id="btnSide" aria-label="Contraer barra lateral" aria-expanded="true" onclick="toggleSidebar()"><svg class="ic " viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg></button>
+        <h1>Descuentos a Empleados</h1>
+    </div>
+    <div class="hright">
+<span class="topdate"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span id="topDate"></span></span>
+        <button type="button" class="lang-btn" data-no-i18n onclick="cambiarIdioma()" title="Idioma / 语言" aria-label="Idioma / 语言"><span aria-hidden="true">🌐</span><b>中文</b></button>
+        <button type="button" class="icon-btn" id="btnTheme" aria-label="Cambiar entre tema claro y oscuro" onclick="document.getElementById('themeSwitch').click()"><svg class="ic i-moon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="ic i-sun" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+    </div>
+</header>
 
-    <main>
-        <section class="hero">
-            <div>
-                <h2>Descuentos a Empleados</h2>
-                <p>Asigna mercancía con descuento, controla saldos por trabajador y genera el pase de salida para
-                    Control.</p>
+<main>
+    <!-- Contadores usados por el JS (ocultos: esta pantalla no es un dashboard) -->
+    <section class="stats-off" hidden aria-hidden="true">
+        <b id="stPend">0</b><b id="stPar">0</b><b id="stLiq">0</b><b id="stCobrar">$0.00</b>
+    </section>
+
+    <!-- ASIGNACIÓN -->
+    <div id="tab-asignacion" class="panel active">
+        <section class="ph-asig">
+            <div class="ph-ico"><svg class="ic " viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg></div>
+            <div class="ph-txt">
+                <h2>Asignación de Descuentos</h2>
+                <p>Aplica descuentos y registra deudas por trabajador.</p>
             </div>
-            <img class="hero-logo" src="logo.png" alt="" aria-hidden="true"
-                onerror="this.onerror=null;this.style.display='none';">
+            <button type="button" class="btn btn-new" id="btnNuevaAsig" onclick="abrirNuevaAsignacion()"><svg class="ic " viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Nueva Asignación</button>
         </section>
 
-        <section class="stats">
-            <div class="stat"><i>⏳</i>
-                <div><small>Pend. pago</small><b id="stPend">0</b></div>
+        <h3 class="sec-title">Estado de cuentas por trabajador</h3>
+
+        <div class="card filt">
+            <div class="srch"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="text" id="inputFiltroEstado" placeholder="Buscar por cédula o nombre..." oninput="filtrarEstadoCuentas()" autocomplete="off" aria-label="Buscar por cédula o nombre"></div>
+            <div class="dr"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+                <label for="fechaDesde">Desde</label><input type="date" id="fechaDesde">
+                <span class="dsep">–</span>
+                <label for="fechaHasta">Hasta</label><input type="date" id="fechaHasta">
             </div>
-            <div class="stat"><i>🔄</i>
-                <div><small>Parciales</small><b id="stPar">0</b></div>
+            <button type="button" class="btn btn-dark" onclick="limpiarFiltroFechas()" title="Quitar el filtro de fechas y ver todas las cuentas"><svg class="ic " viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Ver todo</button>
+        </div>
+
+        <div class="card tbar">
+            <div class="tb-note"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>Reportes del período seleccionado</span></div>
+            <div class="row">
+                <button type="button" class="btn btn-outg" onclick="imprimirPlanillaHorizontal()"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>Imprimir Pase de Salida</button>
+                <button type="button" class="btn btn-outg" onclick="exportarExcelAbonados()"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg>Exportar a Excel</button>
             </div>
-            <div class="stat"><i>✅</i>
-                <div><small>Liquidados</small><b id="stLiq">0</b></div>
+        </div>
+
+        <div class="card tcard">
+            <div class="tw">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Cédula</th>
+                            <th>Empleado</th>
+                            <th>Deuda total</th>
+                            <th>Abonado</th>
+                            <th>Saldo pendiente</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaDescuentos"></tbody>
+                </table>
             </div>
-            <div class="stat"><i>💰</i>
-                <div><small>Por cobrar</small><b id="stCobrar">$0.00</b></div>
+            <div class="pager" id="pagerCuentas"></div>
+        </div>
+    </div>
+
+    <!-- EMPLEADOS -->
+    <div id="tab-empleados" class="panel">
+        <section class="ph-asig">
+            <div class="ph-ico"><svg class="ic" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+            <div class="ph-txt">
+                <h2>Empleados</h2>
+                <p>Gestiona el personal de la tienda.</p>
             </div>
+            <button type="button" class="btn btn-new" id="btnAddEmpleado" onclick="abrirAddEmpleado()"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>Agregar empleado</button>
         </section>
 
-        <nav class="tabs">
-            <button class="tab active" data-tab="asignacion">✍️ Asignación</button>
-            <button class="tab" data-tab="empleados">👥 Empleados (<span id="countEmpleados">0</span>)</button>
-            <button class="tab" data-tab="articulos">🛒 Artículos (<span id="countArticulos">0</span>)</button>
-            <button class="tab" data-tab="ofertas">🏷️ Ofertas (<span id="countOfertas">0</span>)</button>
-            <button class="tab" id="tabRrhh" data-tab="rrhh">🧾 RRHH DESC</button>
-        </nav>
-
-        <!-- ASIGNACIÓN -->
-        <div id="tab-asignacion" class="panel active">
-            <div class="card">
-                <div class="shead">
-                    <h3>🛍️ Asignar artículos con descuento</h3><label class="chk"><input type="checkbox" id="chkDesc"
-                            onchange="toggleDescuento()" style="width:16px;height:16px;padding:0;accent-color:var(--g)">
-                        Aplicar % de
-                        descuento</label>
-                </div>
-                <form id="formDescuento" onsubmit="registrarDescuento(event)">
-                    <div class="f" style="max-width:460px;margin-bottom:16px">
-                        <label for="inputBuscadorEmpleado">1. Empleado (cédula o nombre)</label>
-                        <input type="text" id="inputBuscadorEmpleado" placeholder="Busca al empleado..."
-                            autocomplete="off" oninput="filtrarEmpleadosAsignacion(this.value)" required>
-                        <div id="listaSugerenciasEmpleados" class="ac" hidden></div>
-                        <input type="hidden" id="selectedCedula"><input type="hidden" id="selectedNombreEmpleado">
-                    </div>
-                    <div id="lineas"></div>
-                    <div class="tanda-foot">
-                        <button type="button" class="btn btn-gray" onclick="agregarLinea()">➕ Añadir producto</button>
-                        <div class="tanda-right"><span>Total de la tanda: <b id="totalTanda">$0.00</b></span><button
-                                type="submit" class="btn btn-dark" id="btnAsignar">💾 Asignar deuda</button></div>
-                    </div>
-                </form>
-            </div>
-
-            <div class="card">
-                <div class="shead">
-                    <h3>💳 Estado de cuentas por trabajador</h3>
-                    <div class="row">
-                        <label for="fechaDesde">📅 Desde</label>
-                        <input type="date" id="fechaDesde" style="width:auto">
-                        <label for="fechaHasta">Hasta</label>
-                        <input type="date" id="fechaHasta" style="width:auto">
-                        <button type="button" class="btn btn-gray" onclick="limpiarFiltroFechas()"
-                            title="Quitar el filtro de fechas y ver todas las cuentas">✖ Ver todo</button>
-                        <button type="button" class="btn btn-dark" onclick="imprimirPlanillaHorizontal()">🖨️ Imprimir
-                            pase de
-                            salida</button>
-                        <button type="button" class="btn btn-dark" onclick="exportarExcelAbonados()">📊 Exportar a
-                            Excel</button>
-                    </div>
-                </div>
-                <input type="text" id="inputFiltroEstado" placeholder="🔍 Filtrar por cédula o nombre..."
-                    oninput="filtrarEstadoCuentas()" style="margin-bottom:14px">
-                <div class="tw">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Cédula</th>
-                                <th>Empleado</th>
-                                <th>Ítems</th>
-                                <th>Última asignación</th>
-                                <th>Deuda total</th>
-                                <th>Abonado</th>
-                                <th>Saldo pendiente</th>
-                                <th>Estatus</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tablaDescuentos"></tbody>
-                    </table>
-                </div>
-            </div>
+        <div class="card filt">
+            <div class="srch"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="text" id="filtroEmp" placeholder="Buscar por cédula o nombre..." oninput="pagEmp=1;renderBases()" autocomplete="off" aria-label="Buscar por cédula o nombre"></div>
+            <select id="filtroCargoEmp" class="sel-cargo" data-no-i18n aria-label="Filtrar por cargo" onchange="pagEmp=1;renderBases()"><option value="">Todos los cargos</option></select>
+            <button type="button" class="btn btn-ghost" id="btnLimpiarEmp" onclick="limpiarFiltroEmp()" hidden><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>Limpiar</button>
         </div>
 
-        <!-- EMPLEADOS -->
-        <div id="tab-empleados" class="panel">
-            <div class="card">
-                <div class="shead">
-                    <h3>👥 Lista de empleados</h3>
-                </div>
-                <div class="add">
-                    <h4>➕ Agregar empleado</h4>
-                    <form id="formAddEmpleado" onsubmit="agregarEmpleadoManual(event)" class="grid">
-                        <div class="f"><label>Cédula</label><input id="manualCedula" required></div>
-                        <div class="f wide"><label>Nombre completo</label><input id="manualNombre" required></div>
-                        <div class="f"><label>Cargo / puesto</label><select id="manualCargo" data-no-i18n></select>
-                        </div>
-                        <div class="f"><label>Fecha de ingreso</label><input type="date" id="manualFechaIngreso"></div>
-                        <div><button type="submit" class="btn btn-dark">Registrar empleado</button></div>
-                    </form>
-                </div>
-                <input type="text" id="filtroEmp" placeholder="🔍 Buscar empleado..." oninput="pagEmp=1;renderBases()"
-                    style="margin-bottom:14px">
-                <div class="tw">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Nro</th>
-                                <th>Cédula</th>
-                                <th>Nombre completo</th>
-                                <th>Cargo / puesto</th>
-                                <th>Fecha ingreso</th>
-                                <th>Tope máx.</th>
-                                <th>Acción</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tablaEmpleados"></tbody>
-                    </table>
-                </div>
-                <div class="pager" id="pagerEmp"></div>
-            </div>
-        </div>
+        <h3 class="sec-title">Directorio de empleados <span class="count" id="empCount"></span></h3>
 
-        <!-- ARTÍCULOS -->
+        <div class="card tcard">
+            <div class="tw">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>N.º</th>
+                            <th>Cédula</th>
+                            <th>Nombre completo</th>
+                            <th>Cargo / puesto</th>
+                            <th>Fecha de ingreso</th>
+                            <th>Tope máximo</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaEmpleados"></tbody>
+                </table>
+            </div>
+            <div class="pager" id="pagerEmp"></div>
+        </div>
+    </div>
+
+    <!-- ARTÍCULOS -->
         <div id="tab-articulos" class="panel">
             <div class="card">
                 <div class="shead">
@@ -2293,6 +2487,91 @@
             </div>
         </div>
     </main>
+</div>
+</div>
+
+    <!-- MODAL NUEVA ASIGNACIÓN (el mismo formulario de siempre, ahora en un modal) -->
+    <div id="modalAsignacion" class="modal">
+        <div class="mcard asig-card" role="dialog" aria-modal="true" aria-labelledby="asigTitulo">
+            <div class="asig-head">
+                <div><h3 id="asigTitulo">Nueva asignación</h3><div class="sub" style="margin:0">Selecciona al trabajador y añade uno o varios productos.</div></div>
+                <button type="button" class="icon-btn" onclick="cerrarNuevaAsignacion(false)" aria-label="Cerrar"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            </div>
+            <form id="formDescuento" onsubmit="registrarDescuento(event)">
+                <div class="asig-top">
+                    <div class="f">
+                        <label for="inputBuscadorEmpleado">Empleado (cédula o nombre)</label>
+                        <input type="text" id="inputBuscadorEmpleado" placeholder="Busca al empleado..." autocomplete="off" oninput="filtrarEmpleadosAsignacion(this.value)" required>
+                        <div id="listaSugerenciasEmpleados" class="ac" hidden></div>
+                        <input type="hidden" id="selectedCedula"><input type="hidden" id="selectedNombreEmpleado">
+                    </div>
+                    <label class="chk"><input type="checkbox" id="chkDesc" onchange="toggleDescuento()" style="width:16px;height:16px;padding:0;accent-color:var(--g)"> Aplicar % de descuento</label>
+                </div>
+                <div class="asig-sec">Productos</div>
+                <div id="lineas"></div>
+                <button type="button" class="btn btn-soft" onclick="agregarLinea()"><svg class="ic " viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Añadir producto</button>
+                <div class="tanda-foot">
+                    <div class="tanda-total"><span>Total de la tanda</span><b id="totalTanda">$0.00</b></div>
+                    <div class="row" style="margin-left:auto">
+                        <button type="button" class="btn btn-gray" onclick="cerrarNuevaAsignacion(true)">Cancelar</button>
+                        <button type="submit" class="btn btn-dark" id="btnAsignar"><svg class="ic " viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>Asignar deuda</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL AGREGAR EMPLEADO (el mismo formulario de siempre, ahora en un modal) -->
+    <div id="modalAddEmpleado" class="modal">
+        <div class="mcard emp-card" role="dialog" aria-modal="true" aria-labelledby="addEmpTitulo">
+            <div class="asig-head">
+                <div><h3 id="addEmpTitulo">Nuevo empleado</h3><div class="sub" style="margin:0">Registra a un trabajador en el directorio.</div></div>
+                <button type="button" class="icon-btn" onclick="cerrarAddEmpleado(false)" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            </div>
+            <form id="formAddEmpleado" onsubmit="agregarEmpleadoManual(event)">
+                <div class="asig-sec">Información personal</div>
+                <div class="emp-grid">
+                    <div class="f"><label for="manualCedula">Cédula</label><input id="manualCedula" required autocomplete="off"></div>
+                    <div class="f"><label for="manualNombre">Nombre completo</label><input id="manualNombre" required autocomplete="off"></div>
+                </div>
+                <div class="asig-sec">Información laboral</div>
+                <div class="emp-grid">
+                    <div class="f"><label for="manualCargo">Cargo / puesto</label><select id="manualCargo" data-no-i18n></select></div>
+                    <div class="f"><label for="manualFechaIngreso">Fecha de ingreso</label><input type="date" id="manualFechaIngreso"></div>
+                </div>
+                <div class="acts">
+                    <button type="button" class="btn btn-gray" onclick="cerrarAddEmpleado(true)">Cancelar</button>
+                    <button type="submit" class="btn btn-dark"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>Registrar empleado</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL FICHA DE EMPLEADO (solo lectura) -->
+    <div id="modalVerEmpleado" class="modal">
+        <div class="mcard emp-card ver-card" role="dialog" aria-modal="true" aria-labelledby="verEmpTitulo">
+            <div class="asig-head">
+                <h3 id="verEmpTitulo" style="margin:0">Información del trabajador</h3>
+                <button type="button" class="icon-btn" onclick="closeM('modalVerEmpleado')" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            </div>
+            <div class="ver-nombre" id="verEmpNombre"></div>
+            <dl class="ver-grid">
+                <div><dt><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10h2"/><path d="M16 14h2"/><path d="M6.17 15a3 3 0 0 1 5.66 0"/><circle cx="9" cy="11" r="2"/><rect x="2" y="5" width="20" height="14" rx="2"/></svg>Cédula</dt><dd id="verEmpCedula"></dd></div>
+                <div><dt><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12h.01"/><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M22 13a18.15 18.15 0 0 1-20 0"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg>Cargo / puesto</dt><dd id="verEmpCargo"></dd></div>
+                <div><dt><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg>Fecha de ingreso</dt><dd id="verEmpIngreso"></dd></div>
+            </dl>
+            <div class="asig-sec">Condiciones de endeudamiento</div>
+            <div class="ver-tope"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><span>Tope máximo permitido</span><b id="verEmpTope"></b></div>
+            <div class="asig-sec">Cuenta del trabajador</div>
+            <div class="ver-fin">
+                <div><small>Total asignado</small><b id="verEmpDeuda">$0.00</b></div>
+                <div><small>Total abonado</small><b id="verEmpAbonado">$0.00</b></div>
+                <div><small>Saldo pendiente</small><b id="verEmpSaldo">$0.00</b></div>
+            </div>
+            <div class="sub" id="verEmpNota" style="margin:10px 0 0"></div>
+            <div class="acts"><button type="button" class="btn btn-gray" onclick="closeM('modalVerEmpleado')">Cerrar</button></div>
+        </div>
+    </div>
 
     <!-- MODAL CLAVE -->
     <div id="modalClave" class="modal">
@@ -2696,7 +2975,7 @@
                 '<div class="f cd"><label>Precio c/ desc. ($)</label><input type="text" class="l-pcd ro-g" aria-label="Precio con descuento" value="0.00" readonly tabindex="-1"></div>' +
                 '<div class="f"><label>Cant.</label><input type="number" class="l-cant" aria-label="Cantidad" min="1" value="1"></div>' +
                 '<div class="f"><label>Total a deber ($)</label><input type="text" class="l-total ro-y" aria-label="Total a deber" value="0.00" readonly tabindex="-1"></div>' +
-                '<button type="button" class="btn btn-out btn-sm l-del" title="Quitar este producto" aria-label="Quitar producto">✕</button>';
+                '<button type="button" class="btn btn-out btn-sm l-del" title="Quitar este producto" aria-label="Quitar producto"><svg class="ic " viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>';
             $('lineas').appendChild(d);
             d.querySelector('.l-buscar').focus();
             calcTanda();
@@ -2851,8 +3130,6 @@
         const ORDEN_COLS = [
             { dir0: 'asc', txt: true, val: c => c.cedula },
             { dir0: 'asc', txt: true, val: c => c.nombreEmpleado },
-            { dir0: 'desc', val: c => c.items.length },
-            { dir0: 'desc', val: c => fechaISO(c.ultimaFecha) },
             { dir0: 'desc', val: c => c.totalDeuda },
             { dir0: 'desc', val: c => c.totalAbonado },
             { dir0: 'desc', val: c => c.totalSaldo },
@@ -4083,7 +4360,7 @@
                 const abonado = items.reduce((a, d) => a + num(d.abonado), 0);
                 const saldo = items.reduce((a, d) => a + num(d.saldoPendiente ?? d.totalADeber), 0);
 
-                $('prodSub').innerHTML = '<strong>' + esc(items[0].nombreEmpleado) + '</strong> (C.I: ' + esc(ced) + ') · ' + items.length + ' producto(s)' +
+                $('prodSub').innerHTML = '<strong>' + esc(items[0].nombreEmpleado) + '</strong> (C.I: ' + esc(ced) + ') · ' + items.length + ' producto(s) · última asignación ' + esc(fmtFecha(items[0].fecha)) +
                     (nuevos ? ' <span class="nuevo-tag"><span class="star">✨</span> ' + nuevos + ' nuevo(s)</span>' : '');
 
                 $('prodLista').innerHTML = items.map(it => {
@@ -4536,10 +4813,634 @@
             return supabaseClient.storage.from('ofertas').getPublicUrl(ruta).data.publicUrl;
         }
     </script>
+        <script>
+        /* PARCHE-REDISENO-ASIGNACION */
+        (function () {
+            const B = document.body, mq = window.matchMedia('(max-width:900px)');
+
+            // --- Barra lateral: contraer (escritorio) / cajón (móvil) ---
+            function estadoBtn() {
+                const abierto = mq.matches ? B.classList.contains('side-open') : !B.classList.contains('side-collapsed');
+                $('btnSide').setAttribute('aria-expanded', abierto);
+            }
+            window.toggleSidebar = function () {
+                if (mq.matches) B.classList.toggle('side-open');
+                else {
+                    const c = B.classList.toggle('side-collapsed');
+                    try { localStorage.setItem('hipergalerias_side', c ? '1' : '0'); } catch (e) { }
+                }
+                estadoBtn();
+            };
+            try {
+                const s = localStorage.getItem('hipergalerias_side');
+                if (s === '1' || (s === null && innerWidth > 900 && innerWidth <= 1100)) B.classList.add('side-collapsed');
+            } catch (e) { }
+            const bd = document.createElement('div');
+            bd.className = 'side-backdrop';
+            bd.onclick = () => { B.classList.remove('side-open'); estadoBtn(); };
+            document.body.appendChild(bd);
+            document.querySelector('.tabs').addEventListener('click', e => { if (e.target.closest('.tab')) { B.classList.remove('side-open'); estadoBtn(); } });
+            mq.addEventListener('change', () => { B.classList.remove('side-open'); estadoBtn(); });
+            estadoBtn();
+
+            // --- Indicador de conexión y fecha ---
+            function net() {
+                const on = navigator.onLine;
+                const ns = $('netState'); if (ns) ns.classList.toggle('off', !on);
+                const nt = $('netText'); if (nt) nt.textContent = on ? 'En línea' : 'Sin conexión';
+            }
+            window.addEventListener('online', net); window.addEventListener('offline', net); net();
+            const fecha = () => { $('topDate').textContent = fmtFecha(today()); };
+            fecha(); setInterval(fecha, 60000);
+
+            // --- Modal de Nueva Asignación ---
+            window.abrirNuevaAsignacion = function () {
+                openM('modalAsignacion');
+                setTimeout(() => $('inputBuscadorEmpleado').focus(), 80);
+            };
+            window.cerrarNuevaAsignacion = function (descartar) {
+                closeM('modalAsignacion');
+                if (descartar) setTimeout(() => {
+                    $('inputBuscadorEmpleado').value = '';
+                    $('selectedCedula').value = ''; $('selectedNombreEmpleado').value = '';
+                    $('listaSugerenciasEmpleados').hidden = true;
+                    reiniciarLineas();
+                }, 230);
+            };
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && !$('modalClave').classList.contains('open')) closeM('modalAsignacion');
+            });
+            // Al guardar con éxito (la tanda se agregó a window.descuentos) el modal se cierra
+            const regPrev = window.registrarDescuento;
+            window.registrarDescuento = async function () {
+                const n0 = window.descuentos.length;
+                const r = await regPrev.apply(this, arguments);
+                if (window.descuentos.length > n0) closeM('modalAsignacion');
+                return r;
+            };
+
+            // --- Tabla de cuentas: 7 columnas + paginación ---
+            const POR_PAG_CUENTAS = 10;
+            let pag = 1, sigPrev = '';
+
+            function numeros(p, tp) {
+                const s = new Set([1, tp, p - 1, p, p + 1].filter(n => n >= 1 && n <= tp));
+                const a = [...s].sort((x, y) => x - y), out = [];
+                a.forEach((n, i) => { if (i && n - a[i - 1] > 1) out.push('…'); out.push(n); });
+                return out;
+            }
+            function pagerHTML(total, ini, fin, tp) {
+                if (!total) return '';
+                return '<div>Mostrando <strong>' + fmtN(ini) + '–' + fmtN(fin) + '</strong> de <strong>' + fmtN(total) + '</strong> registros</div>' +
+                    '<div class="pnums"><button type="button" class="pgn" data-pg="' + (pag - 1) + '" aria-label="Página anterior" ' + (pag <= 1 ? 'disabled' : '') + '><svg class="ic " viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>' +
+                    numeros(pag, tp).map(n => n === '…' ? '<span class="pgel">…</span>'
+                        : '<button type="button" class="pgn' + (n === pag ? ' on' : '') + '" data-pg="' + n + '"' + (n === pag ? ' aria-current="page"' : '') + '>' + n + '</button>').join('') +
+                    '<button type="button" class="pgn" data-pg="' + (pag + 1) + '" aria-label="Página siguiente" ' + (pag >= tp ? 'disabled' : '') + '><svg class="ic " viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>';
+            }
+
+            window.renderizarTablaDescuentosConsolidada = function (lista) {
+                const cs = ordenarCuentas(obtenerCuentasConsolidadas(lista));
+                // Si cambian los filtros u orden, vuelve a la página 1
+                const sig = [$('inputFiltroEstado').value, $('fechaDesde').value, $('fechaHasta').value, ordenEstado.col, ordenEstado.dir].join('|');
+                if (sig !== sigPrev) { pag = 1; sigPrev = sig; }
+                const tp = Math.max(1, Math.ceil(cs.length / POR_PAG_CUENTAS));
+                pag = Math.min(Math.max(pag, 1), tp);
+                const ini = (pag - 1) * POR_PAG_CUENTAS, vis = cs.slice(ini, ini + POR_PAG_CUENTAS);
+
+                $('tablaDescuentos').innerHTML = vis.length ? vis.map((c, i) => {
+                    const liq = c.totalSaldo <= .01, par = !liq && c.totalAbonado > .01;
+                    const badge = liq ? '<span class="badge b-ok">LIQUIDADO</span>' : par ? '<span class="badge b-par">PARCIAL</span>' : '<span class="badge b-pend">PENDIENTE</span>';
+                    const ced = esc(c.cedula);
+                    const nuevo = c.items.some(esNuevo) ? ' <span class="nuevo-dot" title="Tiene productos asignados recientemente"></span>' : '';
+                    return '<tr ' + delay(i) + '><td><button type="button" class="ced-link" data-prods="' + ced + '" title="Ver detalle de la cuenta">' + ced + '</button></td>' +
+                        '<td>' + esc(c.nombreEmpleado) + '</td>' +
+                        '<td>$' + c.totalDeuda.toFixed(2) + '</td><td>$' + c.totalAbonado.toFixed(2) + '</td>' +
+                        '<td><span class="sd ' + (liq ? 'ok' : 'pend') + '">$' + c.totalSaldo.toFixed(2) + '</span></td>' +
+                        '<td>' + badge + '</td>' +
+                        '<td><button type="button" class="btn-ver" data-prods="' + ced + '" title="Ver productos y saldos de este trabajador"><svg class="ic " viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Ver' + nuevo + '</button></td></tr>';
+                }).join('') : '<tr><td colspan="7" class="empty">Aún no hay cuentas activas.</td></tr>';
+
+                $('pagerCuentas').innerHTML = pagerHTML(cs.length, cs.length ? ini + 1 : 0, Math.min(ini + POR_PAG_CUENTAS, cs.length), tp);
+            };
+            $('pagerCuentas').addEventListener('click', e => {
+                const b = e.target.closest('button[data-pg]');
+                if (!b || b.disabled) return;
+                pag = parseInt(b.dataset.pg) || 1;
+                filtrarEstadoCuentas();
+            });
+            filtrarEstadoCuentas();
+        })();
+    </script>
     <script src="editar-productos-cuenta.js"></script>
     <script src="sesion-usuario.js"></script>
     <script src="analisis.js"></script>
     <script src="i18n.js"></script>
+<script id="hg-ajustes-js">
+/* PARCHE-AJUSTES-ASIGNACION */
+(function () {
+  'use strict';
+  if (window.__hgAjustes) return;
+  window.__hgAjustes = true;
+  const g = id => document.getElementById(id);
+  const norm = t => (t || '').replace(/\s+/g, ' ').trim();
+  const RE_ONLINE = /^(En l[ií]nea|在线)\s*·?\s*\d*$/i;
+  const RE_CREAR = /crear usuario|创建用户/i;
+
+  // --- Logotipo transparente: si la imagen trae fondo blanco opaco, se quita el fondo conectado a los bordes ---
+  function quitarFondo(img) {
+    try {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h) { img.classList.add('ok'); return; }
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
+      const d = x.getImageData(0, 0, w, h), p = d.data;
+      if (p[3] < 250) { img.classList.add('ok'); return; }           // ya es transparente
+      const blanco = k => p[k * 4] > 232 && p[k * 4 + 1] > 232 && p[k * 4 + 2] > 232 && p[k * 4 + 3] > 0;
+      const vis = new Uint8Array(w * h), pila = [];
+      const push = (px, py) => { const k = py * w + px; if (!vis[k] && blanco(k)) { vis[k] = 1; pila.push(k); } };
+      for (let i = 0; i < w; i++) { push(i, 0); push(i, h - 1); }
+      for (let j = 0; j < h; j++) { push(0, j); push(w - 1, j); }
+      while (pila.length) {
+        const k = pila.pop(), px = k % w, py = (k - px) / w;
+        p[k * 4 + 3] = 0;
+        if (px > 0) push(px - 1, py); if (px < w - 1) push(px + 1, py);
+        if (py > 0) push(px, py - 1); if (py < h - 1) push(px, py + 1);
+      }
+      // Suaviza el borde: píxeles claros pegados al fondo quitado pasan a semitransparentes
+      for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+        const k = py * w + px; if (vis[k]) continue;
+        const vec = (px > 0 && vis[k - 1]) || (px < w - 1 && vis[k + 1]) || (py > 0 && vis[k - w]) || (py < h - 1 && vis[k + w]);
+        if (!vec) continue;
+        const m = Math.min(p[k * 4], p[k * 4 + 1], p[k * 4 + 2]);
+        if (m > 150) p[k * 4 + 3] = Math.round(255 * Math.max(0, (235 - m) / 85));
+      }
+      x.putImageData(d, 0, 0);
+      img.dataset.hgProc = '1';
+      img.src = c.toDataURL('image/png');
+    } catch (e) { img.classList.add('ok'); }                          // p. ej. file:// -> se muestra tal cual
+  }
+  const logo = document.querySelector('.side-logo img');
+  if (logo) {
+    const alCargar = () => { if (logo.dataset.hgProc) logo.classList.add('ok'); else quitarFondo(logo); };
+    logo.addEventListener('load', alCargar);
+    if (logo.complete && logo.naturalWidth) alCargar();
+    setTimeout(() => logo.classList.add('ok'), 1500);
+  }
+
+  // --- "En línea N" (presencia real): siempre en la barra superior ---
+  function buscarOnline() {
+    for (const el of document.querySelectorAll('.sidebar *')) {
+      if (el.closest('#userDropdown') || el.closest('[data-hg-ok]')) continue;
+      if (el.children.length > 4) continue;
+      if (RE_ONLINE.test(norm(el.textContent))) return el;
+    }
+    return null;
+  }
+  function subir(el) {
+    const sb = g('sidebar');
+    let w = el;
+    while (w.parentElement && w.parentElement !== sb) {
+      const p = w.parentElement;
+      if (p.classList.contains('side-bottom')) break;
+      if (p.querySelector('#userMenu') || p.querySelector('.tab') || p.querySelector('.side-link') || p.querySelector('#userDropdown')) break;
+      if (/Crear usuario/i.test(p.textContent)) break;
+      w = p;
+    }
+    return w;
+  }
+  function ajustarPop(w) {
+    w.querySelectorAll('*').forEach(el => {
+      if (el.classList.contains('hg-pop')) return;
+      const pos = getComputedStyle(el).position;
+      if ((pos === 'absolute' || pos === 'fixed') && norm(el.textContent).length > 25) el.classList.add('hg-pop');
+    });
+  }
+  function moverPresencia() {
+    const dest = document.querySelector('.hright');
+    if (!dest) return;
+    const el = buscarOnline();
+    if (!el) return;
+    const w = subir(el);
+    w.setAttribute('data-hg-ok', '1');
+    w.classList.add('hg-presencia');
+    dest.insertBefore(w, g('btnTheme') || null);
+    ajustarPop(w);
+    new MutationObserver(() => ajustarPop(w)).observe(w, { childList: true, subtree: true, attributes: true });
+  }
+
+  // --- "Crear usuario": fuera de la barra lateral, dentro del menú de usuario ---
+  function limpiarCrearUsuario() {
+    const dd = g('userDropdown'), sb = g('sidebar');
+    if (!dd || !sb) return;
+    const cand = [...sb.querySelectorAll('*')].find(el =>
+      !el.closest('#userDropdown') && !el.closest('[data-hg-oculto]') &&
+      !el.querySelector('.utrigger,.tab,.side-link,#userDropdown') &&
+      norm(el.textContent).length <= 30 && RE_CREAR.test(norm(el.textContent)));
+    if (!cand) return;
+    const yaEnMenu = dd.querySelector('[data-hg-crear]') || RE_CREAR.test(norm(dd.textContent));
+    if (yaEnMenu) { cand.setAttribute('data-hg-oculto', '1'); return; }
+    const btn = cand.matches('button,a,[role=button]') ? cand : (cand.querySelector('button,a,[role=button]') || cand);
+    btn.setAttribute('data-hg-crear', '1');
+    btn.classList.add('uitem');
+    btn.setAttribute('role', 'menuitem');
+    dd.insertBefore(btn, dd.querySelector('.uitem.danger') || null);
+    btn.addEventListener('click', () => setTimeout(() => { if (typeof cerrarUserMenu === 'function') cerrarUserMenu(); }, 0));
+    if (cand !== btn) cand.setAttribute('data-hg-oculto', '1');
+  }
+
+  let pendiente = false;
+  function correr() {
+    if (pendiente) return;
+    pendiente = true;
+    requestAnimationFrame(() => {
+      pendiente = false;
+      try { moverPresencia(); limpiarCrearUsuario(); } catch (e) { console.warn('hg-ajustes:', e); }
+    });
+  }
+  // sesion-usuario.js / usuarios-admin.js inyectan sus botones a veces tarde o al cambiar de sesión
+  new MutationObserver(correr).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('load', correr);
+  [300, 1000, 2500].forEach(ms => setTimeout(correr, ms));
+  correr();
+})();
+</script>
+<script id="hg-ajustes2-js">
+/* PARCHE-AJUSTES-2-ASIGNACION */
+(function () {
+  'use strict';
+  if (window.__hgAjustes2) return;
+  window.__hgAjustes2 = true;
+  const LUPA = '<svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+
+  function iconoAnalisis() {
+    const tab = [...document.querySelectorAll('.tabs .tab')].find(b => b.dataset.tab === 'analisis' || /an[aá]lisis/i.test(b.textContent));
+    if (!tab || tab.querySelector('svg.ic')) return;
+    // quita el emoji inicial y conserva solo el texto
+    const txt = tab.textContent.replace(/^[^\p{L}]+/u, '').trim() || 'Análisis';
+    tab.innerHTML = LUPA + '<span class="tl"></span>';
+    tab.querySelector('.tl').textContent = txt;
+  }
+
+  let pendiente = false;
+  function correr() {
+    if (pendiente) return;
+    pendiente = true;
+    requestAnimationFrame(() => { pendiente = false; try { iconoAnalisis(); } catch (e) { console.warn('hg-ajustes2:', e); } });
+  }
+  // analisis.js crea su pestaña al cargar (y a veces la rehace al cambiar de idioma)
+  const nav = document.querySelector('.tabs');
+  if (nav) new MutationObserver(correr).observe(nav, { childList: true, subtree: true, characterData: true });
+  window.addEventListener('load', correr);
+  [300, 1000, 2500].forEach(ms => setTimeout(correr, ms));
+  correr();
+})();
+</script>
+<script id="hg-empleados-js">
+/* PARCHE-EMPLEADOS */
+(function () {
+  'use strict';
+  const g = id => document.getElementById(id);
+  const usd = n => '$' + Number(n).toFixed(2);
+
+  // --- Listado: misma lógica de búsqueda (cédula/nombre) y paginación de siempre + filtro por cargo real ---
+  window.renderBases = function () {
+    const fe = (g('filtroEmp').value || '').toLowerCase();
+    const sel = g('filtroCargoEmp');
+    const cargos = [...new Set(window.empleados.map(e => normCargo(e.cargo)))].sort((a, b) => a.localeCompare(b, 'es'));
+    const firma = cargos.join('|');
+    if (sel.dataset.firma !== firma) {            // solo se reconstruye si cambian los cargos existentes
+      const previo = sel.value;
+      sel.innerHTML = '<option value="">Todos los cargos</option>' + cargos.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
+      sel.value = cargos.includes(previo) ? previo : '';
+      sel.dataset.firma = firma;
+    }
+    const cargo = sel.value;
+
+    const n = window.empleados.length;
+    g('countEmpleados').textContent = n;
+    g('empCount').textContent = fmtN(n) + (n === 1 ? ' trabajador' : ' trabajadores');
+    g('btnLimpiarEmp').hidden = !(g('filtroEmp').value || cargo);
+
+    const le = window.empleados.filter(e => (e.cedula + ' ' + e.nombre).toLowerCase().includes(fe) && (!cargo || normCargo(e.cargo) === cargo));
+    pagEmp = Math.min(Math.max(pagEmp, 1), Math.ceil(le.length / POR_PAG) || 1);
+    const ve = le.slice((pagEmp - 1) * POR_PAG, pagEmp * POR_PAG);
+
+    g('tablaEmpleados').innerHTML = ve.length ? ve.map((e, i) => {
+      const c = esc(e.cedula);
+      return '<tr ' + delay(i) + '><td>' + ((pagEmp - 1) * POR_PAG + i + 1) + '</td><td><strong>' + c + '</strong></td><td>' + esc(e.nombre) +
+        '</td><td>' + esc(normCargo(e.cargo)) + '</td><td>' + esc(fmtFecha(e.fechaIngreso)) + '</td><td>' + topeTexto(e) + '</td>' +
+        '<td><div class="acc">' +
+        '<button type="button" class="ea" data-ver-emp="' + c + '" title="Ver ficha del empleado"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Ver</button>' +
+        '<button type="button" class="ea" data-edit-emp="' + c + '" title="Editar empleado"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>Editar</button>' +
+        '<button type="button" class="ea ea-del" data-del-emp="' + c + '" title="Eliminar empleado"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>Eliminar</button>' +
+        '</div></td></tr>';
+    }).join('') : '<tr><td colspan="7" class="empty">' + (n ? 'No hay empleados que coincidan con la búsqueda.' : 'Aún no hay empleados registrados.') + '</td></tr>';
+    pager('pagerEmp', le.length, pagEmp, 'irPagEmp');
+  };
+
+  window.limpiarFiltroEmp = function () {
+    g('filtroEmp').value = ''; g('filtroCargoEmp').value = '';
+    pagEmp = 1; renderBases(); g('filtroEmp').focus();
+  };
+
+  // --- Agregar empleado (modal con el formulario existente) ---
+  window.abrirAddEmpleado = function () {
+    openM('modalAddEmpleado');
+    setTimeout(() => g('manualCedula').focus(), 80);
+  };
+  window.cerrarAddEmpleado = function (descartar) {
+    closeM('modalAddEmpleado');
+    if (descartar) setTimeout(() => { g('formAddEmpleado').reset(); g('manualFechaIngreso').value = today(); }, 230);
+  };
+  // Si el registro fue exitoso (el formulario se vacía), el modal se cierra
+  const addPrev = window.agregarEmpleadoManual;
+  window.agregarEmpleadoManual = async function () {
+    const ced = g('manualCedula').value.trim();
+    const r = await addPrev.apply(this, arguments);
+    if (ced && !g('manualCedula').value) closeM('modalAddEmpleado');
+    return r;
+  };
+
+  // --- Ficha de consulta (solo lectura) ---
+  window.abrirVerEmpleado = function (ced) {
+    const e = window.empleados.find(x => String(x.cedula) === String(ced));
+    if (!e) return;
+    const cu = window.descuentos.filter(d => String(d.cedula || '').trim() === String(e.cedula).trim());
+    const deuda = cu.reduce((a, d) => a + num(d.totalADeber), 0);
+    const abon = cu.reduce((a, d) => a + num(d.abonado), 0);
+    const saldo = cu.reduce((a, d) => a + num(d.saldoPendiente ?? d.totalADeber), 0);
+    g('verEmpNombre').textContent = e.nombre;
+    g('verEmpCedula').textContent = e.cedula;
+    g('verEmpCargo').textContent = normCargo(e.cargo);
+    g('verEmpIngreso').textContent = fmtFecha(e.fechaIngreso);
+    g('verEmpTope').innerHTML = topeTexto(e);
+    g('verEmpDeuda').textContent = usd(deuda);
+    g('verEmpAbonado').textContent = usd(abon);
+    g('verEmpSaldo').textContent = usd(saldo);
+    g('verEmpNota').textContent = cu.length ? cu.length + ' producto(s) asignado(s) en su cuenta.' : 'Sin productos asignados.';
+    openM('modalVerEmpleado');
+  };
+  g('tablaEmpleados').addEventListener('click', e => {
+    const b = e.target.closest('button[data-ver-emp]');
+    if (b) abrirVerEmpleado(b.dataset.verEmp);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (!g('modalClave').classList.contains('open')) closeM('modalAddEmpleado');
+    closeM('modalVerEmpleado');
+  });
+
+  renderBases();
+})();
+</script>
+<!-- HG-EMPLEADOS-COMPACTO -->
+<style id="hg-emp-compacto-css">
+  [data-hg-oculto]{display:none!important}
+  .hg-col-off{display:none!important}
+  .hg-emp-tabla{width:100%!important;min-width:0!important;table-layout:auto}
+  .hg-emp-tabla td:last-child{white-space:nowrap}
+</style>
+<script id="hg-emp-compacto-js">
+(function () {
+  'use strict';
+  if (window.__hgEmpCompacto) return;
+  window.__hgEmpCompacto = true;
+
+  var norm = function (t) { return (t || '').replace(/\s+/g, ' ').trim().toLowerCase(); };
+  var OCULTAR = [/^cargo\b/, /^fecha de ingreso/, /^tope\b/];
+
+  // 1. Titulo "Directorio de empleados" + chip de cantidad
+  function ocultarTitulo() {
+    document.querySelectorAll('h1,h2,h3,h4,h5,h6,div,span,p').forEach(function (el) {
+      if (el.hasAttribute('data-hg-oculto')) return;
+      var t = norm(el.textContent);
+      if (t.length > 80 || !/^directorio de empleados\b/.test(t)) return;
+      if (el.querySelector('table,input,select,button')) return;
+      el.setAttribute('data-hg-oculto', '1');
+    });
+  }
+
+  // 2. Columnas (sirve aunque las filas las pinte JS)
+  function compactarTablas() {
+    document.querySelectorAll('table').forEach(function (t) {
+      var hr = (t.tHead && t.tHead.rows[0]) || t.querySelector('tr');
+      if (!hr) return;
+      var ths = Array.prototype.slice.call(hr.children);
+      var txt = ths.map(function (th) { return norm(th.textContent); });
+      var esEmpleados = txt.some(function (x) { return /^c[eé]dula/.test(x); }) &&
+                        txt.some(function (x) { return /^cargo\b/.test(x); });
+      if (!esEmpleados) return;
+      t.classList.add('hg-emp-tabla');
+      var idx = [];
+      txt.forEach(function (x, i) {
+        if (OCULTAR.some(function (r) { return r.test(x); })) idx.push(i);
+      });
+      if (!idx.length) return;
+      t.querySelectorAll('tr').forEach(function (tr) {
+        var c = tr.children;
+        if (c.length !== ths.length) return; // filas con colspan (vacio / cargando)
+        idx.forEach(function (i) { c[i].classList.add('hg-col-off'); });
+      });
+    });
+  }
+
+  var pendiente = false;
+  function correr() {
+    if (pendiente) return;
+    pendiente = true;
+    requestAnimationFrame(function () {
+      pendiente = false;
+      try { ocultarTitulo(); compactarTablas(); } catch (e) { console.warn('hg-emp-compacto:', e); }
+    });
+  }
+
+  new MutationObserver(correr).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('load', correr);
+  [300, 1000, 2500].forEach(function (ms) { setTimeout(correr, ms); });
+  correr();
+})();
+</script>
+<!-- /HG-EMPLEADOS-COMPACTO -->
+<!-- HG-EMP-PAGINACION -->
+<style id="hg-emp-pag-css">
+  [data-hg-oculto]{display:none!important}
+  .hg-pg-off{display:none!important}
+  .hg-pg{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;font-size:.88rem}
+  .hg-pg-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .hg-pg-b{min-width:38px;height:38px;padding:0 10px;border:1px solid rgba(128,128,128,.35);border-radius:10px;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+  .hg-pg-b:hover:not(:disabled):not(.on){border-color:#16803C}
+  .hg-pg-b.on{background:#16803C;border-color:#16803C;color:#fff}
+  .hg-pg-b:disabled{opacity:.4;cursor:default}
+  .hg-pg-dots{padding:0 4px;opacity:.6}
+</style>
+<script id="hg-emp-pag-js">
+(function () {
+  'use strict';
+  if (window.__hgEmpPag) return;
+  window.__hgEmpPag = true;
+
+  var POR = 5;
+  var myPage = 1, Sg = 0, pager = null;
+  var norm = function (t) { return (t || '').replace(/\s+/g, ' ').trim().toLowerCase(); };
+
+  function buscarTabla() {
+    var ts = document.querySelectorAll('table');
+    for (var i = 0; i < ts.length; i++) {
+      var hr = (ts[i].tHead && ts[i].tHead.rows[0]) || ts[i].querySelector('tr');
+      if (!hr) continue;
+      var tx = Array.prototype.map.call(hr.children, function (th) { return norm(th.textContent); });
+      if (tx.some(function (x) { return /^c[eé]dula/.test(x); }) &&
+          tx.some(function (x) { return /^cargo\b/.test(x); })) return { t: ts[i], n: hr.children.length };
+    }
+    return null;
+  }
+
+  function filas(t, n) {
+    var rs = Array.prototype.slice.call(t.querySelectorAll('tbody tr'));
+    if (!rs.length) rs = Array.prototype.slice.call(t.querySelectorAll('tr')).slice(1);
+    return rs.filter(function (tr) { return tr.children.length === n; });
+  }
+
+  // Paginación original: "Mostrando a-b de N", "Página X de Y", Anterior, Siguiente
+  function buscarEn(raiz) {
+    var mejor = null, els = raiz.querySelectorAll('div,nav,footer,section,p,span');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.closest('.hg-pg')) continue;
+      var t = norm(el.textContent);
+      if (t.length > 160 || t.indexOf('mostrando') < 0 || !/p[áa]gina \d+ de \d+/.test(t)) continue;
+      var bs = el.querySelectorAll('button,a,[role=button]'), ant = null, sig = null;
+      for (var j = 0; j < bs.length; j++) {
+        var x = norm(bs[j].textContent);
+        if (/anterior/.test(x)) ant = bs[j];
+        else if (/siguiente/.test(x)) sig = bs[j];
+      }
+      if (!ant || !sig) continue;
+      if (!mejor || mejor.el.contains(el)) mejor = { el: el, ant: ant, sig: sig };
+    }
+    return mejor;
+  }
+
+  function orig(tabla) {
+    for (var a = tabla.parentElement; a; a = a.parentElement) {
+      var f = buscarEn(a);
+      if (f) return f;
+    }
+    return null;
+  }
+
+  function estado(el) {
+    var t = norm(el.textContent);
+    var a = /mostrando\s+(\d+)\s*[-–—]\s*(\d+)\s+de\s+(\d+)/.exec(t);
+    var b = /p[áa]gina\s+(\d+)\s+de\s+(\d+)/.exec(t);
+    return {
+      ini: a ? +a[1] : 0, fin: a ? +a[2] : 0, total: a ? +a[3] : 0,
+      cur: b ? +b[1] : 1, tot: Math.max(1, b ? +b[2] : 1)
+    };
+  }
+
+  function montar(elOrig) {
+    if (pager && pager.parentNode) pager.parentNode.removeChild(pager);
+    pager = document.createElement('div');
+    pager.className = 'hg-pg';
+    pager.setAttribute('data-no-i18n', '');
+    pager.innerHTML = '<span class="hg-pg-info"></span><nav class="hg-pg-nav" aria-label="Paginación"></nav>';
+    pager.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-p]');
+      if (!b || b.disabled) return;
+      myPage = parseInt(b.getAttribute('data-p'), 10) || 1;
+      correr();
+    });
+    elOrig.insertAdjacentElement('beforebegin', pager);
+  }
+
+  function pintar(N, pags, pp) {
+    var a = N ? (myPage - 1) * pp + 1 : 0, b = Math.min(myPage * pp, N);
+    pager.querySelector('.hg-pg-info').textContent = 'Mostrando ' + a + '–' + b + ' de ' + N + ' registros';
+    var set = {};
+    [1, pags, myPage - 1, myPage, myPage + 1].forEach(function (p) { if (p >= 1 && p <= pags) set[p] = 1; });
+    var lista = Object.keys(set).map(Number).sort(function (x, y) { return x - y; });
+    var h = '<button type="button" class="hg-pg-b" aria-label="Anterior" data-p="' + (myPage - 1) + '"' +
+            (myPage <= 1 ? ' disabled' : '') + '>‹</button>';
+    var prev = 0;
+    lista.forEach(function (p) {
+      if (p - prev > 1) h += '<span class="hg-pg-dots">…</span>';
+      h += '<button type="button" class="hg-pg-b' + (p === myPage ? ' on' : '') + '" data-p="' + p + '"' +
+           (p === myPage ? ' aria-current="page"' : '') + '>' + p + '</button>';
+      prev = p;
+    });
+    h += '<button type="button" class="hg-pg-b" aria-label="Siguiente" data-p="' + (myPage + 1) + '"' +
+         (myPage >= pags ? ' disabled' : '') + '>›</button>';
+    pager.querySelector('.hg-pg-nav').innerHTML = h;
+  }
+
+  function render() {
+    var ft = buscarTabla();
+    if (!ft) return;
+    var f = orig(ft.t);
+    if (!f) { if (pager && pager.parentNode) pager.parentNode.removeChild(pager); return; }
+    f.el.setAttribute('data-hg-oculto', '1');
+    if (!pager || !pager.isConnected || pager.nextElementSibling !== f.el) montar(f.el);
+
+    var e = estado(f.el);
+    // tamaño de página del original (constante de la app)
+    if (e.tot > 1) Sg = e.cur === 1 ? e.fin : Math.round((e.ini - 1) / (e.cur - 1));
+    var S = Sg || Infinity;
+    var pp = Math.min(POR, S);
+    var N = e.total, pags = Math.max(1, Math.ceil(N / pp));
+    if (myPage > pags) myPage = pags;
+    if (myPage < 1) myPage = 1;
+
+    // ¿en qué página del original está la fila que toca?
+    var need = (S === Infinity) ? 1 : Math.min(e.tot, Math.floor(((myPage - 1) * pp) / S) + 1);
+    if (e.cur !== need) {
+      var b = e.cur < need ? f.sig : f.ant;
+      if (b && !b.disabled) b.click(); // el re-render dispara otro render()
+      pintar(N, pags, pp);
+      return;
+    }
+
+    var rs = filas(ft.t, ft.n);
+    rs.forEach(function (tr) { tr.classList.remove('hg-pg-off'); });
+    var vis = rs.filter(function (tr) { return getComputedStyle(tr).display !== 'none'; });
+    var ini = (S === Infinity) ? (myPage - 1) * pp : ((myPage - 1) * pp) % S;
+    vis.forEach(function (tr, i) { if (i < ini || i >= ini + pp) tr.classList.add('hg-pg-off'); });
+    pintar(N, pags, pp);
+  }
+
+  var pendiente = false;
+  function correr() {
+    if (pendiente) return;
+    pendiente = true;
+    requestAnimationFrame(function () {
+      pendiente = false;
+      try { render(); } catch (err) { console.warn('hg-emp-pag:', err); }
+    });
+  }
+
+  new MutationObserver(function (muts) {
+    if (pager && muts.every(function (m) { return pager.contains(m.target); })) return; // cambios propios
+    correr();
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+
+  // Buscar/filtrar -> vuelve a la página 1
+  function alFiltrar(e) {
+    var el = e.target;
+    if (!el || (pager && pager.contains(el))) return;
+    if (el.closest && el.closest('form,dialog,[role=dialog],.modal,.modal-overlay')) return;
+    myPage = 1;
+    setTimeout(correr, 0);
+  }
+  document.addEventListener('input', alFiltrar);
+  document.addEventListener('change', alFiltrar);
+
+  window.addEventListener('load', correr);
+  [300, 1000, 2500].forEach(function (ms) { setTimeout(correr, ms); });
+  correr();
+})();
+</script>
+<!-- /HG-EMP-PAGINACION -->
 </body>
 
 </html>
