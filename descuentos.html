@@ -2367,12 +2367,14 @@
                                 required>
                             <div id="ofSugerencias" class="ac" hidden></div>
                         </div>
-                        <div class="f"><label for="ofCodigo">Código interno</label><input id="ofCodigo"
+                        <div class="f"><label for="ofCodigo">Código de barras</label><input id="ofCodigo"
                                 autocomplete="off"></div>
                         <div class="f"><label for="ofStock">Cantidad total</label><input type="number" id="ofStock"
                                 min="0" step="1" value="0"></div>
                         <div class="f"><label for="ofPrecio">Precio oferta ($)</label><input type="number" id="ofPrecio"
                                 min="0" step="0.01" required></div>
+                        <div class="f"><label for="ofDesde">Vigente desde</label><input type="date" id="ofDesde"></div>
+                        <div class="f"><label for="ofHasta">Vigente hasta (opcional)</label><input type="date" id="ofHasta"></div>
                         <div class="f wide"><label for="ofNota">Nota (opcional)</label><input id="ofNota"
                                 autocomplete="off"></div>
                         <div class="f"><label for="ofImagen">Imagen (opcional)</label><input type="file" id="ofImagen"
@@ -2394,7 +2396,7 @@
                         <thead>
                             <tr>
                                 <th>Nro</th>
-                                <th>Código interno</th>
+                                <th>Código de barras</th>
                                 <th>Producto</th>
                                 <th>Cantidad total</th>
                                 <th>Precio oferta</th>
@@ -2736,6 +2738,30 @@
             <div class="acts">
                 <button class="btn btn-gray" onclick="closeM('modalProductos')">Cerrar</button>
             </div>
+        </div>
+    </div>
+
+    <!-- MODAL HISTORIAL DE PRECIOS (PARCHE-PRECIO-AUTOMATICO-OFERTAS) -->
+    <div id="modalHistPrecios" class="modal">
+        <div class="mcard" style="width:760px" role="dialog" aria-modal="true" aria-labelledby="hpTitulo">
+            <h3 id="hpTitulo">Historial de precios</h3>
+            <div class="sub" id="hpSub"></div>
+            <div class="tw">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Precio anterior</th>
+                            <th>Precio nuevo</th>
+                            <th>Desde</th>
+                            <th>Hasta</th>
+                            <th>Registrado</th>
+                            <th>Usuario</th>
+                        </tr>
+                    </thead>
+                    <tbody id="hpBody"></tbody>
+                </table>
+            </div>
+            <div class="acts"><button type="button" class="btn btn-gray" onclick="closeM('modalHistPrecios')">Cerrar</button></div>
         </div>
     </div>
 
@@ -3235,6 +3261,7 @@
         async function registrarDescuento(e) {
             e.preventDefault();
             if (registrando) return;
+            if (window.hgEsperarPrecios) await window.hgEsperarPrecios();
             const cedula = $('selectedCedula').value, nombreEmpleado = $('selectedNombreEmpleado').value;
             if (!cedula || !nombreEmpleado) return toast('Selecciona un empleado de la lista de sugerencias', true);
 
@@ -3243,7 +3270,7 @@
                 const producto = (g('.l-nom').value || g('.l-buscar').value).trim();
                 let cod = g('.l-cod').value;
                 if (!cod || cod === 'S/C') cod = buscarCodigo(producto);
-                return { producto, cod, cantidad: parseInt(g('.l-cant').value) || 1, total: num(g('.l-total').value), desc: usarDesc ? num(g('.l-desc').value) : 0 };
+                return { producto, cod, cantidad: parseInt(g('.l-cant').value) || 1, total: num(g('.l-total').value), desc: usarDesc ? num(g('.l-desc').value) : 0, precioBase: num(g('.l-precio').value), hg: row._hg || null };
             }).filter(l => l.producto);
 
             if (!lineas.length) return toast('Agrega al menos un producto a la tanda', true);
@@ -3265,7 +3292,8 @@
             const fecha = today();
             const filas = lineas.map(l => ({
                 fecha, cedula, nombre_empleado: nombreEmpleado, producto: l.producto + ' (x' + l.cantidad + ')',
-                total_deuda: l.total, monto_abonado: 0, saldo_pendiente: l.total
+                total_deuda: l.total, monto_abonado: 0, saldo_pendiente: l.total,
+                ...(window.hgCamposPrecio ? window.hgCamposPrecio(l) : {})
             }));
 
             registrando = true; $('btnAsignar').disabled = true;
@@ -3279,7 +3307,8 @@
                 const nuevos = lineas.map((l, i) => ({
                     id: ids[i] ?? (Date.now() + i), fecha, cedula, nombreEmpleado, codigoArticulo: l.cod,
                     descripcionArticulo: l.producto, cantidad: l.cantidad, producto: filas[i].producto, descGerencia: l.desc,
-                    totalADeber: l.total.toFixed(2), abonado: '0.00', saldoPendiente: l.total.toFixed(2)
+                    totalADeber: l.total.toFixed(2), abonado: '0.00', saldoPendiente: l.total.toFixed(2),
+                    ofertaId: (l.hg && l.hg.modo === 'oferta' && l.hg.oferta) ? l.hg.oferta.oferta_id : null
                 }));
                 window.descuentos.unshift(...nuevos);
                 const totalTanda = lineas.reduce((a, l) => a + l.total, 0);
@@ -4620,7 +4649,7 @@
             const inp = $('ofBuscar'), box = $('ofSugerencias');
 
             // Código interno si existe; si no, el de barras
-            const codInt = a => (a.codigoInterno && a.codigoInterno !== 'S/C') ? a.codigoInterno : ((a.codigoBarras && a.codigoBarras !== 'S/C') ? a.codigoBarras : '');
+            const codInt = a => (a.codigoBarras && a.codigoBarras !== 'S/C') ? a.codigoBarras : ((a.codigoInterno && a.codigoInterno !== 'S/C') ? a.codigoInterno : '');
 
             window.cargarOfertas = async function () {
                 if (!hayDB()) { renderOfertas(); return; }
@@ -4695,6 +4724,8 @@
                 if (guardando) return;
                 const descripcion = inp.value.trim(), codigo = $('ofCodigo').value.trim();
                 const precio = num($('ofPrecio').value), stock = num($('ofStock').value), nota = $('ofNota').value.trim();
+                const vDesde = ($('ofDesde') && $('ofDesde').value) || today(), vHasta = ($('ofHasta') && $('ofHasta').value) || null;
+                if (vHasta && vHasta < vDesde) return toast('La fecha final no puede ser anterior a la de inicio', true);
                 if (!descripcion) return toast('Escribe o selecciona el producto', true);
                 if (precio <= 0) return toast('El precio de oferta debe ser mayor a $0', true);
                 if (!hayDB()) return toast('Sin conexión a Supabase: no se puede guardar', true);
@@ -4710,6 +4741,7 @@
                         catch (er) { console.error(er); toast('No se pudo subir la imagen: ' + er.message, true); return; }
                     }
                     const editando = editId !== null;
+                    const previoOf = editando ? ofertas.find(x => String(x.id) === String(editId)) : null;
                     const q = editando
                         ? supabaseClient.from(TABLA).update(fila).eq('id', editId).select()
                         : supabaseClient.from(TABLA).insert([fila]).select();
@@ -4718,6 +4750,7 @@
                     if (!data || !data.length) { toast('No se guardó ningún registro. Revisa las políticas de productos_descuento (ofertas.sql).', true); return; }
                     limpiarForm();
                     await cargarOfertas();
+                    if (window.hgRegistrarPrecio && (await window.hgRegistrarPrecio(data[0], previoOf, precio, vDesde, vHasta)) === false) return;
                     toast(editando ? 'Oferta actualizada' : 'Oferta registrada');
                     inp.focus();
                 } finally {
@@ -4731,7 +4764,9 @@
                 const grupos = new Map();
                 items.forEach(it => {
                     const d = String(it.descripcionArticulo || '').toLowerCase().trim();
-                    const o = ofertas.find(x => String(x.descripcion || '').toLowerCase().trim() === d);
+                    const o = (window.hgModoPrecios && window.hgModoPrecios())
+                        ? (it.ofertaId ? ofertas.find(x => String(x.id) === String(it.ofertaId)) : null)
+                        : ofertas.find(x => String(x.descripcion || '').toLowerCase().trim() === d);
                     if (!o) return;
                     const g = grupos.get(o.id) || { o, quitar: 0 };
                     g.quitar += parseInt(it.cantidad) || 1;
@@ -4931,7 +4966,658 @@
             filtrarEstadoCuentas();
         })();
     </script>
-    <script src="editar-productos-cuenta.js"></script>
+    <style>
+/* PARCHE-PRECIO-AUTOMATICO-OFERTAS */
+.lin .l-info{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin-top:-4px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--gbg);font-size:.8rem;color:var(--text)}
+.lin .l-info.manual{background:var(--amberbg)}
+.lin .l-info.sin{background:var(--bg)}
+.lin .l-info[hidden]{display:none!important}
+.l-info .hgi-tag{font-weight:800;color:var(--title)}
+.l-info .hgi-ok{font-weight:800;color:var(--g);background:var(--card);border:1px solid var(--g);border-radius:99px;padding:1px 9px;font-size:.72rem}
+.l-info b{font-weight:800}
+.l-info .hgi-links{margin-left:auto;display:flex;gap:14px}
+.l-info .hgi-a{border:0;background:none;padding:0;color:var(--g);font:600 .78rem 'Inter',sans-serif;text-decoration:underline;cursor:pointer}
+.l-info .hgi-a:hover{color:var(--gd)}
+</style>
+<script>
+/* PARCHE-PRECIO-AUTOMATICO-OFERTAS */
+(function () {
+  'use strict';
+  if (window.__hgPrecios) return;
+  window.__hgPrecios = true;
+
+  // listo: null = sin comprobar, true = migracion SQL ejecutada, false = no existe (modo anterior)
+  const HG = window.HG_PRECIOS = { listo: null, probando: null };
+  const usd = n => '$' + Number(n || 0).toFixed(2);
+  const faltaRpc = e => !!e && (e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(e.message || ''));
+  window.hgModoPrecios = () => HG.listo === true;
+
+  async function asegurarListo() {
+    if (HG.listo !== null) return HG.listo;
+    if (!hayDB()) return null;
+    if (HG.probando) return HG.probando;
+    HG.probando = (async () => {
+      try {
+        const { error } = await supabaseClient.rpc('precio_oferta_vigente', { p_codigos: ['__probe__'], p_fecha: today() });
+        if (!error) HG.listo = true; else if (faltaRpc(error)) HG.listo = false;
+      } catch (e) { console.warn(e); }
+      HG.probando = null;
+      return HG.listo;
+    })();
+    return HG.probando;
+  }
+  window.addEventListener('load', () => setTimeout(asegurarListo, 2000));
+
+  // ---------- Panel informativo por linea ----------
+  function asegurarPanel(row) {
+    if (!row || row.querySelector('.l-info')) return;
+    const p = document.createElement('div');
+    p.className = 'l-info'; p.hidden = true;
+    row.appendChild(p);
+  }
+
+  function pintar(row) {
+    const p = row.querySelector('.l-info'), pr = row.querySelector('.l-precio');
+    if (!p) return;
+    const s = row._hg;
+    pr.readOnly = false; pr.classList.remove('ro-g');
+    if (!s) { p.hidden = true; p.innerHTML = ''; return; }
+    const o = s.oferta;
+    p.className = 'l-info';
+    let h = '';
+    if (s.modo === 'oferta') {
+      pr.readOnly = true; pr.classList.add('ro-g');
+      h = '<span class="hgi-tag">Precio obtenido de Ofertas</span><span class="hgi-ok">● Vigente</span>' +
+        '<span>Precio vigente <b>' + usd(o.precio) + '</b></span>' +
+        '<span>Desde <b>' + esc(fmtFecha(o.vigente_desde)) + '</b></span>' +
+        '<span>' + (o.vigente_hasta ? 'Hasta <b>' + esc(fmtFecha(o.vigente_hasta)) + '</b>' : '<b>Sin fecha de finalización</b>') + '</span>' +
+        '<span class="hgi-links"><button type="button" class="hgi-a" data-hg="hist">Ver historial de precios</button>' +
+        '<button type="button" class="hgi-a" data-hg="manual">Usar precio manual</button></span>';
+    } else if (s.modo === 'manual') {
+      p.classList.add('manual');
+      h = '<span class="hgi-tag">Precio manual</span>' +
+        (o ? '<span>Se ignora la oferta vigente de <b>' + usd(o.precio) + '</b>; no se descontará stock de la oferta.</span>' +
+          '<span class="hgi-links"><button type="button" class="hgi-a" data-hg="hist">Ver historial de precios</button>' +
+          '<button type="button" class="hgi-a" data-hg="auto">Usar precio de Ofertas</button></span>' : '');
+    } else if (s.modo === 'sin') {
+      p.classList.add('sin');
+      h = '<span class="hgi-tag">Sin oferta vigente</span><span>Ingresa el precio manualmente.</span>';
+    } else {
+      p.classList.add('sin');
+      h = '<span class="hgi-tag">No se pudo consultar Ofertas</span><span>Ingresa el precio manualmente.</span>';
+    }
+    p.innerHTML = h; p.hidden = false;
+  }
+
+  // ---------- Consulta de precio vigente (por codigo interno; barras como alterno) ----------
+  async function consultar(row, a) {
+    const mine = row._hgSeq = (row._hgSeq || 0) + 1;
+    row._hg = null; row._hgTocado = false; pintar(row);
+    if (!hayDB() || HG.listo === false) return;
+    const cods = [a.codigoInterno, a.codigoBarras].map(x => String(x || '').trim()).filter(x => x && x !== 'S/C');
+    let d = null;
+    if (cods.length) {
+      let res;
+      try { res = await supabaseClient.rpc('precio_oferta_vigente', { p_codigos: cods, p_fecha: today() }); }
+      catch (er) { res = { error: er }; }
+      if (mine !== row._hgSeq) return;
+      if (res.error) {
+        if (faltaRpc(res.error)) { HG.listo = false; return; }
+        console.error(res.error);
+        row._hg = { modo: 'error', oferta: null }; pintar(row); return;
+      }
+      HG.listo = true;
+      d = (res.data && res.data[0]) || null;
+    }
+    if (!d) { row._hg = { modo: 'sin', oferta: null }; pintar(row); return; }
+    if (row._hgTocado) { row._hg = { modo: 'manual', oferta: d }; pintar(row); return; }
+    const pr = row.querySelector('.l-precio');
+    row._hg = { modo: 'oferta', oferta: d };
+    pr.value = Number(d.precio).toFixed(2);
+    pintar(row); calcLinea(row);
+    if (document.activeElement === pr) { const c = row.querySelector('.l-cant'); c.focus(); c.select(); }
+  }
+
+  // Al elegir un producto (autocompletado, escaner o Tab) se consulta su oferta
+  const selPrev = window.seleccionarEnLinea;
+  window.seleccionarEnLinea = function (row, a) {
+    const r = selPrev.apply(this, arguments);
+    try { asegurarPanel(row); row._hgP = consultar(row, a); } catch (e) { console.error(e); }
+    return r;
+  };
+
+  // Cada linea nueva trae su panel
+  const addPrev = window.agregarLinea;
+  window.agregarLinea = function () {
+    const d = addPrev.apply(this, arguments);
+    asegurarPanel(d);
+    return d;
+  };
+  document.querySelectorAll('#lineas .lin').forEach(asegurarPanel);
+
+  // Si cambia el producto escrito, se libera el precio y se descarta la oferta anterior
+  $('lineas').addEventListener('input', e => {
+    const t = e.target, row = t.closest && t.closest('.lin');
+    if (!row) return;
+    if (t.classList.contains('l-buscar')) {
+      row._hgSeq = (row._hgSeq || 0) + 1;
+      const eraAuto = row._hg && row._hg.modo === 'oferta';
+      row._hg = null; row._hgTocado = false; pintar(row);
+      if (eraAuto) { row.querySelector('.l-precio').value = '0.00'; calcLinea(row); }
+    } else if (t.classList.contains('l-precio')) {
+      row._hgTocado = true;
+    }
+  });
+
+  // Acciones del panel
+  $('lineas').addEventListener('click', e => {
+    const b = e.target.closest('.hgi-a');
+    if (!b) return;
+    const row = b.closest('.lin'), s = row && row._hg;
+    if (!s) return;
+    const pr = row.querySelector('.l-precio');
+    if (b.dataset.hg === 'hist') { if (s.oferta) window.verHistorialPrecios(s.oferta.oferta_id); }
+    else if (b.dataset.hg === 'manual') { s.modo = 'manual'; pintar(row); pr.focus(); pr.select(); }
+    else if (b.dataset.hg === 'auto' && s.oferta) { s.modo = 'oferta'; pr.value = Number(s.oferta.precio).toFixed(2); pintar(row); calcLinea(row); }
+  });
+
+  // registrarDescuento espera las consultas pendientes antes de leer los precios
+  window.hgEsperarPrecios = async function () {
+    const ps = [...document.querySelectorAll('#lineas .lin')].map(r => r._hgP).filter(Boolean);
+    if (ps.length) await Promise.allSettled(ps);
+  };
+
+  // Campos extra que se guardan en cada deuda (copia inmutable del precio aplicado)
+  window.hgCamposPrecio = function (l) {
+    if (HG.listo !== true) return {};
+    const auto = !!(l.hg && l.hg.modo === 'oferta' && l.hg.oferta);
+    return {
+      precio_unitario_aplicado: Number(Number(l.precioBase || 0).toFixed(2)),
+      oferta_id: auto ? l.hg.oferta.oferta_id : null,
+      precio_id: auto ? l.hg.oferta.precio_id : null,
+      origen_precio: auto ? 'oferta' : 'manual',
+      descuento_pct: Number(l.desc || 0)
+    };
+  };
+
+  // Envoltorio externo: evita el submit nativo y asegura saber si la migracion existe
+  const regPrev = window.registrarDescuento;
+  window.registrarDescuento = async function (e) {
+    if (e && e.preventDefault) e.preventDefault();
+    try { await asegurarListo(); } catch (er) { console.warn(er); }
+    return regPrev.apply(this, arguments);
+  };
+
+  // ---------- Pestana Ofertas: vigencia ----------
+  const fDesde = $('ofDesde');
+  const ponerDesde = () => { if ($('ofDesde')) $('ofDesde').value = today(); };
+  ponerDesde();
+  const fo = $('formOferta');
+  if (fo) fo.addEventListener('reset', () => setTimeout(ponerDesde, 0));
+
+  // Registra la vigencia del precio (llamado desde guardarOferta). Devuelve false si debe abortar.
+  window.hgRegistrarPrecio = async function (of, previo, precio, desde, hasta) {
+    if (!hayDB() || !of) return true;
+    const cambio = !previo || Math.abs(Number(previo.precio || 0) - precio) >= 0.005;
+    if (!cambio) return true;
+    let error = null;
+    try {
+      ({ error } = await supabaseClient.rpc('registrar_precio_oferta',
+        { p_oferta_id: String(of.id), p_precio: precio, p_desde: desde, p_hasta: hasta || null }));
+    } catch (e) { error = e; }
+    if (!error) { HG.listo = true; if (window.cargarOfertas) await window.cargarOfertas(); return true; }
+    if (faltaRpc(error)) { HG.listo = false; return true; } // migracion pendiente: comportamiento anterior
+    console.error(error);
+    toast('No se pudo registrar la vigencia del precio: ' + error.message, true);
+    try {
+      if (previo) await supabaseClient.from('productos_descuento').update({ precio: previo.precio }).eq('id', of.id);
+      else await supabaseClient.from('productos_descuento').delete().eq('id', of.id);
+    } catch (e2) { console.error(e2); }
+    if (window.cargarOfertas) await window.cargarOfertas();
+    return false;
+  };
+
+  // ---------- Historial de precios ----------
+  window.verHistorialPrecios = async function (ofertaId) {
+    const body = $('hpBody'), sub = $('hpSub');
+    sub.textContent = '';
+    body.innerHTML = '<tr><td colspan="6" class="empty">Cargando…</td></tr>';
+    openM('modalHistPrecios');
+    if (!hayDB()) { body.innerHTML = '<tr><td colspan="6" class="empty">Sin conexión a Supabase.</td></tr>'; return; }
+    const { data, error } = await supabaseClient.from('ofertas_precios')
+      .select('id,precio,vigente_desde,vigente_hasta,creado_en,creado_por,productos_descuento(codigo,descripcion)')
+      .eq('oferta_id', ofertaId)
+      .order('vigente_desde', { ascending: true }).order('id', { ascending: true });
+    if (error) {
+      console.error(error);
+      body.innerHTML = '<tr><td colspan="6" class="empty">No se pudo leer el historial: ' + esc(error.message) + '</td></tr>';
+      return;
+    }
+    const rows = data || [];
+    if (!rows.length) { body.innerHTML = '<tr><td colspan="6" class="empty">Sin historial de precios para este producto.</td></tr>'; return; }
+    let p0 = rows[0].productos_descuento || {};
+    if (Array.isArray(p0)) p0 = p0[0] || {};
+    sub.innerHTML = '<strong>' + esc(p0.descripcion || '') + '</strong> · Código interno: <code>' + esc(p0.codigo || 'S/C') + '</code>';
+    const hoy = today();
+    const fh = iso => { const d = new Date(iso); return isNaN(d) ? '—' : d.toLocaleString('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+    body.innerHTML = rows.map((r, i) => {
+      const vig = r.vigente_desde <= hoy && (!r.vigente_hasta || r.vigente_hasta >= hoy);
+      return '<tr><td>' + (i ? usd(rows[i - 1].precio) : '—') + '</td>' +
+        '<td><span class="saldo">' + usd(r.precio) + '</span>' + (vig ? ' <span class="badge b-ok">VIGENTE</span>' : '') + '</td>' +
+        '<td>' + esc(fmtFecha(r.vigente_desde)) + '</td>' +
+        '<td>' + (r.vigente_hasta ? esc(fmtFecha(r.vigente_hasta)) : 'Sin fecha final') + '</td>' +
+        '<td>' + esc(fh(r.creado_en)) + '</td><td>' + esc(r.creado_por || '—') + '</td></tr>';
+    }).reverse().join('');
+  };
+
+  const tOf = $('tablaOfertas');
+  if (tOf) tOf.addEventListener('click', e => {
+    const b = e.target.closest('button[data-of-hist]');
+    if (b) window.verHistorialPrecios(b.dataset.ofHist);
+  });
+
+  // Escape cierra primero el historial (sin cerrar el modal de asignacion que esta debajo)
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const m = $('modalHistPrecios');
+    if (m && m.classList.contains('open')) { closeM('modalHistPrecios'); e.stopImmediatePropagation(); }
+  }, true);
+})();
+</script>
+<style>
+/* PARCHE-OFERTAS-MODAL-ACCIONES */
+.hg-of .hg-p-precio{border:0!important;padding:0!important;min-width:0!important;background:transparent!important}
+#tablaOfertas button[data-of-del]{display:none!important}
+#modalHistPrecios{z-index:9700}
+.hg-of-actions .hgx-extra{display:flex;gap:10px;margin-right:auto}
+.hg-of-actions .hgx-extra[hidden]{display:none!important}
+.hg-of-actions button.hgx-hist{background:transparent;color:inherit;border-color:var(--line,#E1EAE4)}
+.hg-of-actions button.hgx-hist:hover{border-color:#16803C}
+.hg-of-actions button.hgx-del{background:transparent;color:#DC4444;border-color:#DC4444}
+.hg-of-actions button.hgx-del:hover{background:rgba(220,68,68,.08)}
+</style>
+<script>
+/* PARCHE-OFERTAS-MODAL-ACCIONES */
+(function () {
+  'use strict';
+  if (window.__hgOfAcciones) return;
+  window.__hgOfAcciones = true;
+
+  // Recuerda que oferta se esta editando (el boton Editar de la fila la identifica)
+  const tOf = document.getElementById('tablaOfertas');
+  if (tOf) tOf.addEventListener('click', e => {
+    const b = e.target.closest('button[data-of-edit]');
+    if (b) window.__hgOfEditId = b.dataset.ofEdit;
+  }, true);
+
+  const selDel = id => '#tablaOfertas button[data-of-del="' + String(id) + '"]';
+
+  function montar() {
+    const acts = document.querySelector('.hg-of-actions');
+    const cancelEdit = document.getElementById('btnOfertaCancel');
+    if (!acts || !cancelEdit) return false;
+    if (acts.querySelector('.hgx-extra')) return true;
+
+    const box = document.createElement('div');
+    box.className = 'hgx-extra';
+    box.hidden = true;
+    box.innerHTML =
+      '<button type="button" class="hgx-hist">Historial de precios</button>' +
+      '<button type="button" class="hgx-del">Eliminar oferta</button>';
+    acts.insertBefore(box, acts.firstChild);
+
+    // Solo visibles cuando se EDITA (el boton Cancelar original se des-oculta al editar)
+    const sync = () => {
+      box.hidden = cancelEdit.hidden;
+      if (cancelEdit.hidden) window.__hgOfEditId = null;
+    };
+    new MutationObserver(sync).observe(cancelEdit, { attributes: true, attributeFilter: ['hidden'] });
+    sync();
+
+    box.querySelector('.hgx-hist').addEventListener('click', () => {
+      const id = window.__hgOfEditId;
+      if (!id) return toast('No se pudo identificar la oferta que se está editando', true);
+      if (window.verHistorialPrecios) window.verHistorialPrecios(id);
+      else toast('El historial de precios no está disponible', true);
+    });
+
+    box.querySelector('.hgx-del').addEventListener('click', () => {
+      const id = window.__hgOfEditId;
+      if (!id) return toast('No se pudo identificar la oferta que se está editando', true);
+      const b = document.querySelector(selDel(id));
+      if (!b) return toast('No se encontró la oferta en la tabla', true);
+      b.click(); // mismo manejador de siempre: confirmacion + borrado + recarga
+      let n = 0;
+      const t = setInterval(() => {
+        n++;
+        const sigue = document.querySelector(selDel(id));
+        if (!sigue || n > 40) {
+          clearInterval(t);
+          if (!sigue) { const x = document.querySelector('.hg-of-x'); if (x) x.click(); }
+        }
+      }, 300);
+    });
+    return true;
+  }
+
+  // El modal lo construye otro script mas adelante: se reintenta hasta que exista
+  let intentos = 0;
+  const iv = setInterval(() => {
+    intentos++;
+    if (montar() || intentos > 80) clearInterval(iv);
+  }, 300);
+})();
+</script>
+<style>
+/* PARCHE-OFERTAS-MODAL-REDISENO (limitado al modal de Ofertas) */
+.hg-of-modal{align-items:center!important;padding:16px!important}
+.hg-of-dialog.hgx-dlg{width:92%;max-width:960px;max-height:90vh;overflow-y:auto;border-radius:18px;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 24px 60px -16px rgba(8,61,50,.35)}
+.hgx-dlg .hg-of-mhead{padding:20px 28px;border-bottom:1px solid var(--line)}
+.hgx-dlg .hg-of-slot{display:flex;align-items:center;gap:14px;min-width:0}
+.hgx-dlg .hgx-ico{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#FEF0D5;color:#E8890C}
+.hgx-dlg .hgx-ico svg{width:24px;height:24px}
+.hgx-dlg #ofTitulo{margin:0;font-size:1.55rem;font-weight:800;letter-spacing:-.01em;color:var(--title)}
+.hgx-dlg .hg-of-x{width:40px;height:40px;border-radius:10px;color:var(--text)}
+.hgx-dlg .hg-of-x svg{width:22px;height:22px}
+.hgx-dlg .hg-of-mbody{padding:22px 28px 24px}
+.hg-of-dialog.hgx-dlg .hg-of-mbody form{grid-template-columns:1fr 1fr!important;gap:18px 22px}
+.hgx-dlg .hg-of-mbody form > .f{min-width:0}
+.hgx-dlg .hgx-full{grid-column:1/-1}
+.hgx-dlg .hg-of-mbody form > .row{display:block!important;grid-column:1/-1}
+.hgx-dlg .hg-of-mbody label{margin:0 0 8px;font-size:.98rem;font-weight:700;color:var(--title)}
+
+/* Campos con icono */
+.hgx-dlg .hgx-in{position:relative}
+.hgx-dlg .hgx-in > svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:22px;height:22px;color:var(--g);pointer-events:none;z-index:1}
+.hg-of-dialog.hgx-dlg .hgx-in input{height:50px;padding:0 14px 0 54px;border-radius:14px;background:var(--bg);border:1px solid var(--line);color:var(--text);font-size:.98rem}
+.hg-of-dialog.hgx-dlg .hgx-in input:focus,.hg-of-dialog.hgx-dlg textarea:focus{border-color:var(--g);box-shadow:0 0 0 3px rgba(22,128,60,.18);outline:0}
+.hg-of-dialog.hgx-dlg textarea{height:96px;min-height:96px;padding:12px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--text);font:inherit;font-size:.98rem;resize:vertical}
+.hg-of-dialog.hgx-dlg #ofImagen{height:auto;padding:8px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);font-size:.9rem}
+.hg-of-dialog.hgx-dlg #ofImagen::file-selector-button{margin-right:12px;border:0;border-radius:999px;padding:8px 16px;background:var(--gbg);color:var(--title);font:700 .85rem 'Inter',sans-serif;cursor:pointer}
+.hgx-dlg .hgx-hint{display:none;margin-top:6px;color:var(--muted);font-size:.8rem}
+.hgx-dlg.hgx-edit .hgx-hint{display:block}
+
+/* Barra inferior */
+.hgx-dlg .hg-of-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px;padding-top:18px;border-top:1px solid var(--line)}
+.hgx-dlg .hg-of-actions .hgx-extra{display:flex;align-items:center;gap:14px;margin:0}
+.hgx-dlg .hg-of-actions .hgx-extra[hidden]{display:none!important}
+.hg-of-dialog.hgx-dlg .hg-of-actions button.hgx-hist{position:relative;width:42px;height:42px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:var(--gbg);color:var(--title);cursor:pointer}
+.hgx-hist svg{width:22px;height:22px}
+.hgx-hist::after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 12px);background:#14212b;color:#fff;padding:9px 14px;border-radius:10px;font:600 .85rem 'Inter',sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:5}
+.hgx-hist::before{content:'';position:absolute;left:15px;bottom:calc(100% + 6px);border:6px solid transparent;border-top-color:#14212b;border-bottom:0;opacity:0;pointer-events:none;transition:opacity .15s;z-index:5}
+.hgx-hist:hover::after,.hgx-hist:hover::before,.hgx-hist:focus-visible::after,.hgx-hist:focus-visible::before{opacity:1}
+.hgx-hist:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.hg-of-dialog.hgx-dlg .hg-of-actions button.hgx-del{display:inline-flex;align-items:center;gap:8px;padding:6px 4px;border:0;background:transparent;color:#DC4444;font:700 .98rem 'Inter',sans-serif;cursor:pointer}
+.hg-of-dialog.hgx-dlg .hg-of-actions button.hgx-del:hover{background:transparent;text-decoration:underline}
+.hgx-del svg{width:20px;height:20px}
+.hg-of-dialog.hgx-dlg .hg-of-actions .hg-of-cancel{margin-left:auto;height:46px;padding:0 28px;border-radius:999px;background:var(--card);border:1.5px solid var(--g);color:var(--g);font:700 .98rem 'Inter',sans-serif}
+.hg-of-dialog.hgx-dlg .hg-of-actions .hg-of-cancel:hover{background:var(--gbg)}
+.hg-of-dialog.hgx-dlg .hg-of-actions #btnOferta{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 26px;border:0;border-radius:999px;background:var(--g);color:#fff;font:700 .98rem 'Inter',sans-serif;cursor:pointer}
+.hg-of-dialog.hgx-dlg .hg-of-actions #btnOferta:hover{background:#0f6a31}
+.hg-of-dialog.hgx-dlg .hg-of-actions #btnOferta:disabled{opacity:.6;cursor:wait}
+.hgx-dlg #btnOferta svg{width:20px;height:20px}
+
+@media(max-width:700px){
+  .hg-of-dialog.hgx-dlg .hg-of-mbody form{grid-template-columns:1fr!important}
+  .hgx-dlg .hg-of-mhead,.hgx-dlg .hg-of-mbody{padding-left:18px;padding-right:18px}
+  .hgx-dlg #ofTitulo{font-size:1.25rem}
+  .hg-of-dialog.hgx-dlg .hg-of-actions .hg-of-cancel{margin-left:0;flex:1}
+  .hg-of-dialog.hgx-dlg .hg-of-actions #btnOferta{flex:1;justify-content:center}
+}
+</style>
+<script>
+/* PARCHE-OFERTAS-MODAL-REDISENO */
+(function () {
+  'use strict';
+  if (window.__hgOfRediseno) return;
+  window.__hgOfRediseno = true;
+
+  const svg = p => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+  const I = {
+    tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    hash: '<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
+    pkg: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+    dollar: '<circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/>',
+    cal: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/>',
+    hist: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+    trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+    save: '<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/>'
+  };
+  const $ = id => document.getElementById(id);
+
+  function construir() {
+    const dlg = document.querySelector('.hg-of-dialog');
+    const form = $('formOferta'), titulo = $('ofTitulo'), btn = $('btnOferta'), cancel = $('btnOfertaCancel');
+    const acts = document.querySelector('.hg-of-actions');
+    const extra = acts && acts.querySelector('.hgx-extra');
+    if (!dlg || !form || !titulo || !btn || !cancel || !acts || !extra) return false;
+    if (dlg.classList.contains('hgx-dlg')) return true;
+    dlg.classList.add('hgx-dlg');
+
+    // Encabezado: icono tag naranja suave + titulo dinamico
+    const slot = titulo.parentElement;
+    const ic = document.createElement('span');
+    ic.className = 'hgx-ico'; ic.innerHTML = svg(I.tag);
+    slot.insertBefore(ic, titulo);
+    const x = dlg.querySelector('.hg-of-x');
+    if (x) { x.setAttribute('aria-label', 'Cerrar'); x.title = 'Cerrar'; }
+
+    // Campos con icono (se mueve el mismo input a un contenedor: los IDs y listeners no cambian)
+    const iconos = { ofBuscar: I.search, ofCodigo: I.hash, ofStock: I.pkg, ofPrecio: I.dollar, ofDesde: I.cal, ofHasta: I.cal };
+    Object.keys(iconos).forEach(id => {
+      const inp = $(id);
+      if (!inp || inp.parentElement.classList.contains('hgx-in')) return;
+      const w = document.createElement('div');
+      w.className = 'hgx-in';
+      inp.parentNode.insertBefore(w, inp);
+      w.insertAdjacentHTML('beforeend', svg(iconos[id]));
+      w.appendChild(inp);
+    });
+    const campo = id => { const e = $(id); return e ? e.closest('.f') : null; };
+    const fBuscar = campo('ofBuscar'), fImg = campo('ofImagen'), fNota = campo('ofNota');
+    if (fBuscar) fBuscar.classList.add('hgx-full');
+    if (fImg) fImg.classList.add('hgx-full');
+    if (fNota) fNota.classList.remove('wide');
+
+    // Fecha de inicio obligatoria
+    if ($('ofDesde')) $('ofDesde').required = true;
+
+    // Nota: textarea compacto con el mismo id
+    const nota = $('ofNota');
+    if (nota && nota.tagName === 'INPUT') {
+      const ta = document.createElement('textarea');
+      ta.id = 'ofNota'; ta.rows = 3; ta.value = nota.value;
+      ta.placeholder = 'Agregar una nota...'; ta.setAttribute('autocomplete', 'off');
+      if (nota.className) ta.className = nota.className;
+      nota.replaceWith(ta);
+    }
+
+    // Imagen: aviso de conservacion al editar
+    if (fImg && !fImg.querySelector('.hgx-hint')) {
+      const h = document.createElement('small');
+      h.className = 'hgx-hint';
+      h.textContent = 'Si no eliges otra imagen, se conserva la anterior.';
+      fImg.appendChild(h);
+    }
+
+    // Acciones inferiores
+    const bh = extra.querySelector('.hgx-hist'), bd = extra.querySelector('.hgx-del');
+    if (bh) {
+      bh.innerHTML = svg(I.hist);
+      bh.title = 'Historial de Precios';
+      bh.setAttribute('aria-label', 'Historial de Precios');
+      bh.setAttribute('data-tip', 'Historial de Precios');
+    }
+    if (bd) bd.innerHTML = svg(I.trash) + '<span>Eliminar oferta</span>';
+
+    // Textos dinamicos (el codigo original los reescribe; aqui se normalizan)
+    const refrescar = () => {
+      const ed = !cancel.hidden;
+      const t = ed ? 'Editar oferta' : 'Nueva oferta';
+      if (titulo.textContent !== t) titulo.textContent = t;
+      const lab = ed ? 'Guardar cambios' : 'Guardar oferta';
+      if (btn.dataset.hgxLab !== lab || !btn.querySelector('svg') || btn.textContent.trim() !== lab) {
+        btn.dataset.hgxLab = lab;
+        btn.innerHTML = svg(I.save) + '<span>' + lab + '</span>';
+      }
+      dlg.classList.toggle('hgx-edit', ed);
+    };
+    new MutationObserver(refrescar).observe(cancel, { attributes: true, attributeFilter: ['hidden'] });
+    new MutationObserver(refrescar).observe(titulo, { childList: true, characterData: true, subtree: true });
+    new MutationObserver(refrescar).observe(btn, { childList: true, characterData: true, subtree: true });
+    refrescar();
+    return true;
+  }
+
+  // Los modales de Ofertas los construyen otros scripts: se reintenta hasta que existan
+  let n = 0;
+  const iv = setInterval(() => {
+    n++;
+    let ok = false;
+    try { ok = construir(); } catch (e) { console.warn('hg-of-rediseno:', e); }
+    if (ok || n > 80) clearInterval(iv);
+  }, 300);
+})();
+</script>
+<style>
+/* PARCHE-OFERTAS-MODAL-TAMANO (solo el modal de Ofertas) */
+.hg-of-modal .hg-of-dialog.hgx-dlg{width:min(94%,1100px);max-width:1100px;max-height:92vh}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mhead{padding:26px 36px}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hgx-ico{width:56px;height:56px;border-radius:16px}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hgx-ico svg{width:30px;height:30px}
+.hg-of-modal .hg-of-dialog.hgx-dlg #ofTitulo{font-size:2.1rem}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-x{width:48px;height:48px}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-x svg{width:28px;height:28px}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody{padding:28px 36px 30px}
+
+/* Rejilla: alinear arriba (Vigente hasta y Nota quedan a la misma altura) */
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody form{align-items:start;gap:24px 28px}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody label{font-size:1.3rem;margin:0 0 10px}
+
+/* Campos: el relleno izquierdo deja libre el icono */
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody .hgx-in > svg{left:20px;width:28px;height:28px}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody .hgx-in input:not([type=checkbox]):not([type=radio]){height:60px;padding:0 18px 0 68px;border-radius:16px;font-size:1.25rem}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody textarea{height:108px;min-height:108px;padding:16px 20px;border-radius:16px;font-size:1.25rem}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody #ofImagen{padding:10px 14px;border-radius:16px;font-size:1.05rem}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody #ofImagen::file-selector-button{padding:9px 20px;font-size:.95rem}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hgx-hint{font-size:.92rem}
+
+/* Barra inferior */
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions{margin-top:8px;padding-top:24px;gap:16px}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions button.hgx-hist{width:58px;height:58px}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hgx-hist svg{width:28px;height:28px}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hgx-hist::after{font-size:1rem;padding:11px 18px}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hgx-hist::before{left:22px}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions button.hgx-del{font-size:1.2rem;gap:10px}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hgx-del svg{width:24px;height:24px}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions .hg-of-cancel{height:56px;padding:0 34px;font-size:1.2rem}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions #btnOferta{height:56px;padding:0 34px;font-size:1.2rem;gap:10px}
+.hg-of-modal .hg-of-dialog.hgx-dlg #btnOferta svg{width:24px;height:24px}
+
+/* Pantallas medianas: medidas intermedias */
+@media(max-width:1100px){
+  .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mhead{padding:20px 26px}
+  .hg-of-modal .hg-of-dialog.hgx-dlg #ofTitulo{font-size:1.7rem}
+  .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody{padding:22px 26px 24px}
+  .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody label{font-size:1.1rem}
+  .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody .hgx-in input:not([type=checkbox]):not([type=radio]){height:54px;padding-left:60px;font-size:1.1rem}
+  .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody .hgx-in > svg{width:24px;height:24px;left:18px}
+  .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody textarea{height:96px;min-height:96px;font-size:1.1rem}
+  .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions .hg-of-cancel,
+  .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions #btnOferta{height:50px;padding:0 26px;font-size:1.05rem}
+  .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions button.hgx-hist{width:50px;height:50px}
+  .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions button.hgx-del{font-size:1.05rem}
+}
+/* Moviles: tamanos compactos */
+@media(max-width:700px){
+  .hg-of-modal .hg-of-dialog.hgx-dlg{width:96%}
+  .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mhead{padding:16px 18px}
+  .hg-of-modal .hg-of-dialog.hgx-dlg #ofTitulo{font-size:1.3rem}
+  .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody{padding:18px}
+  .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody label{font-size:1rem}
+  .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody .hgx-in input:not([type=checkbox]):not([type=radio]){height:48px;padding-left:54px;font-size:1rem}
+  .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody .hgx-in > svg{width:22px;height:22px;left:16px}
+}
+</style>
+<style>
+/* PARCHE-OFERTAS-MODAL-AJUSTE-FINAL (solo el modal de Ofertas) */
+.hg-of-modal .hg-of-dialog.hgx-dlg{max-height:94vh}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mhead{padding:20px 36px}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hgx-ico{background:transparent;color:#F59E0B;width:48px;height:48px}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hgx-ico svg{width:40px;height:40px;fill:#F59E0B;stroke:#F59E0B}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hgx-ico circle{fill:#fff;stroke:#fff;r:1.6px}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody{padding:24px 36px 26px}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions{padding-top:22px}
+
+/* Imagen compacta en la barra inferior */
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody label.hgx-imgbtn{display:inline-flex;align-items:center;gap:10px;height:48px;margin:0;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--title);font-size:1rem;font-weight:700;cursor:pointer;transition:border-color .15s,background .15s}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody label.hgx-imgbtn:hover{border-color:var(--g);background:var(--gbg)}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hgx-imgbtn:focus-within{outline:3px solid var(--y);outline-offset:2px}
+.hgx-imgbtn > svg{flex:none;width:22px;height:22px;color:var(--g)}
+.hgx-imgbtn .hgx-imgtxt{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hgx-imgbtn.has{border-color:var(--g);background:var(--gbg)}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions .hgx-imgbtn #ofImagen{position:absolute;width:1px;height:1px;padding:0;margin:0;border:0;opacity:0;overflow:hidden;pointer-events:none}
+.hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions .hgx-imgbtn{position:relative}
+
+@media(max-width:1100px){
+  .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mhead{padding:16px 26px}
+  .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody{padding:20px 26px 22px}
+  .hgx-imgbtn .hgx-imgtxt{max-width:130px}
+}
+</style>
+<script>
+/* PARCHE-OFERTAS-MODAL-AJUSTE-FINAL */
+(function () {
+  'use strict';
+  if (window.__hgOfAjusteFinal) return;
+  window.__hgOfAjusteFinal = true;
+
+  const IMG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>';
+  const $ = id => document.getElementById(id);
+  const TXT0 = 'Agregar imagen';
+
+  function mover() {
+    const inp = $('ofImagen');
+    const dlg = document.querySelector('.hg-of-dialog.hgx-dlg');
+    const acts = dlg && dlg.querySelector('.hg-of-actions');
+    const extra = acts && acts.querySelector('.hgx-extra');
+    if (!inp || !acts || !extra) return false;
+    if (inp.closest('.hgx-imgbtn')) return true;
+
+    const campo = inp.closest('.f');
+    const lab = document.createElement('label');
+    lab.className = 'hgx-imgbtn';
+    lab.title = 'Imagen (opcional). Al editar, si no eliges otra se conserva la anterior.';
+    lab.innerHTML = IMG + '<span class="hgx-imgtxt">' + TXT0 + '</span>';
+    lab.appendChild(inp);                       // el MISMO input, con su id y su logica
+    extra.insertAdjacentElement('afterend', lab);
+    if (campo) campo.style.display = 'none';    // la fila "Imagen (opcional)" ya no ocupa espacio
+
+    const txt = lab.querySelector('.hgx-imgtxt');
+    const refrescar = () => {
+      const f = inp.files && inp.files[0];
+      txt.textContent = f ? f.name : TXT0;
+      lab.classList.toggle('has', !!f);
+      lab.title = f ? f.name : 'Imagen (opcional). Al editar, si no eliges otra se conserva la anterior.';
+    };
+    inp.addEventListener('change', refrescar);
+    const fo = $('formOferta');
+    if (fo) fo.addEventListener('reset', () => setTimeout(refrescar, 0));
+    refrescar();
+    return true;
+  }
+
+  let n = 0;
+  const iv = setInterval(() => {
+    n++;
+    let ok = false;
+    try { ok = mover(); } catch (e) { console.warn('hg-of-ajuste-final:', e); }
+    if (ok || n > 80) clearInterval(iv);
+  }, 300);
+})();
+</script>
+<script src="editar-productos-cuenta.js"></script>
     <script src="sesion-usuario.js"></script>
     <script src="analisis.js"></script>
     <script src="i18n.js"></script>
@@ -6212,6 +6898,164 @@
 })();
 </script>
 <!-- /HG-OFERTAS-REDISENO -->
+<style id="hg-of-compacto-css">
+/* PARCHE-OFERTAS-MODAL-COMPACTO (solo el modal de Ofertas) */
+body .hg-of-modal{padding:12px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg{width:min(94%,860px);max-width:860px;max-height:calc(100vh - 24px);border-radius:16px}
+
+/* Encabezado */
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mhead{padding:14px 24px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-slot{gap:12px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-ico{width:36px;height:36px;border-radius:10px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-ico svg{width:30px;height:30px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg #ofTitulo{font-size:1.45rem}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-x{width:38px;height:38px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-x svg{width:22px;height:22px}
+
+/* Cuerpo y rejilla */
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody{padding:18px 24px 20px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody form{gap:14px 20px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody label{font-size:.92rem;margin:0 0 6px}
+
+/* Campos */
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody .hgx-in > svg{left:15px;width:21px;height:21px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody .hgx-in input:not([type=checkbox]):not([type=radio]){height:44px;padding:0 14px 0 50px;border-radius:12px;font-size:1rem}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody textarea{height:44px;min-height:44px;padding:10px 14px;border-radius:12px;font-size:1rem;line-height:1.3}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-hint{font-size:.82rem}
+
+/* Barra inferior */
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions{margin-top:2px;padding-top:16px;gap:12px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions .hgx-extra{gap:12px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions button.hgx-hist{width:44px;height:44px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-hist svg{width:22px;height:22px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-hist::after{font-size:.88rem;padding:8px 14px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-hist::before{left:16px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions button.hgx-del{font-size:.95rem;gap:8px;padding:4px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-del svg{width:20px;height:20px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody label.hgx-imgbtn{height:44px;padding:0 16px;font-size:.92rem;margin:0}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-imgbtn > svg{width:20px;height:20px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-imgbtn .hgx-imgtxt{max-width:150px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions .hg-of-cancel,
+body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions #btnOferta{height:44px;padding:0 24px;font-size:.98rem;gap:8px}
+body .hg-of-modal .hg-of-dialog.hgx-dlg #btnOferta svg{width:20px;height:20px}
+
+/* Pantallas bajas (laptops de ~700 px de alto o menos): un poco más compacto */
+@media (max-height:700px){
+  body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mhead{padding:10px 22px}
+  body .hg-of-modal .hg-of-dialog.hgx-dlg #ofTitulo{font-size:1.25rem}
+  body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody{padding:14px 22px 16px}
+  body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody form{gap:10px 18px}
+  body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody label{margin-bottom:4px}
+  body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody .hgx-in input:not([type=checkbox]):not([type=radio]),
+  body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody textarea{height:40px;min-height:40px}
+  body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions{padding-top:12px}
+  body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions button.hgx-hist,
+  body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody label.hgx-imgbtn,
+  body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions .hg-of-cancel,
+  body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions #btnOferta{height:40px}
+  body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions button.hgx-hist{width:40px}
+}
+/* Móviles */
+@media (max-width:700px){
+  body .hg-of-modal .hg-of-dialog.hgx-dlg{width:96%}
+  body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mhead{padding:12px 16px}
+  body .hg-of-modal .hg-of-dialog.hgx-dlg #ofTitulo{font-size:1.2rem}
+  body .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody{padding:14px 16px 16px}
+}
+</style>
+<script id="hg-ofertas-multiprecio-js">
+/* PARCHE-OFERTAS-MULTIPRECIO
+   Al crear una oferta nueva cuyo codigo ya existe, no duplica la fila:
+   agrega un nuevo periodo de precio a la oferta existente y SUMA el stock. */
+(function () {
+  'use strict';
+  if (window.__hgMultiPrecio) return;
+  window.__hgMultiPrecio = true;
+
+  const original = window.guardarOferta;
+  if (typeof original !== 'function') { console.warn('multiprecio: guardarOferta no existe'); return; }
+
+  const usd = n => '$' + Number(n || 0).toFixed(2);
+  let ocupado = false;
+
+  window.guardarOferta = async function (e) {
+    const cancel = $('btnOfertaCancel');
+    const editando = !!cancel && !cancel.hidden;          // editando = flujo de siempre
+    const codigo = ($('ofCodigo').value || '').trim();
+    if (editando || !codigo || !hayDB()) return original.apply(this, arguments);
+
+    if (e && e.preventDefault) e.preventDefault();
+    if (ocupado) return;
+    ocupado = true;
+    try {
+      // 1) Ya existe una oferta con este codigo?
+      const r1 = await supabaseClient.from('productos_descuento')
+        .select('id,codigo,descripcion,stock,nota')
+        .eq('codigo', codigo).order('id', { ascending: true }).limit(1);
+      if (r1.error) { console.error(r1.error); toast('No se pudo consultar Ofertas: ' + r1.error.message, true); return; }
+      if (!r1.data || !r1.data.length) { return await original.call(this, e); }   // producto nuevo: flujo normal
+
+      const o = r1.data[0];
+      const precio = num($('ofPrecio').value);
+      const stockNuevo = num($('ofStock').value);
+      const desde = ($('ofDesde') && $('ofDesde').value) || today();
+      const hasta = ($('ofHasta') && $('ofHasta').value) || null;
+      if (precio <= 0) return toast('El precio de oferta debe ser mayor a $0', true);
+      if (hasta && hasta < desde) return toast('La fecha final no puede ser anterior a la de inicio', true);
+
+      // 2) Periodos de precio ya registrados
+      const r2 = await supabaseClient.from('ofertas_precios')
+        .select('precio,vigente_desde,vigente_hasta')
+        .eq('oferta_id', o.id).order('vigente_desde', { ascending: true });
+      if (r2.error) { console.error(r2.error); toast('No se pudo leer el historial de precios: ' + r2.error.message, true); return; }
+      const ps = r2.data || [];
+
+      const posterior = ps.find(p => p.vigente_desde > desde);
+      if (posterior) {
+        toast('Ya hay un precio programado desde el ' + fmtFecha(posterior.vigente_desde) + '. Usa una fecha de inicio posterior a esa.', true);
+        return;
+      }
+      const mismo = ps.find(p => p.vigente_desde === desde);
+      const periodos = ps.slice(-3).map(p =>
+        '  \u2022 ' + usd(p.precio) + '  (' + fmtFecha(p.vigente_desde) + ' \u2192 ' + (p.vigente_hasta ? fmtFecha(p.vigente_hasta) : 'sin fecha final') + ')').join('\n');
+
+      const msg = 'Este producto ya tiene una oferta:\n' + o.descripcion + '\n\nPrecios recientes:\n' + periodos + '\n\n' +
+        (mismo
+          ? 'Ya existe un precio que inicia el ' + fmtFecha(desde) + ': se CORREGIR\u00c1 a ' + usd(precio) + '.'
+          : 'Se agregar\u00e1 un nuevo precio de ' + usd(precio) + ' desde el ' + fmtFecha(desde) + (hasta ? ' hasta el ' + fmtFecha(hasta) : ' sin fecha final') +
+            ' (el precio anterior se cierra el d\u00eda previo).') +
+        '\n\nStock: ' + num(o.stock) + ' + ' + stockNuevo + ' = ' + (num(o.stock) + stockNuevo) +
+        '\n\n\u00bfContinuar? (No se crear\u00e1 una oferta duplicada.)';
+      if (!confirm(msg)) return;
+
+      // 3) Se registra el periodo de precio en la oferta existente
+      const rp = await supabaseClient.rpc('registrar_precio_oferta',
+        { p_oferta_id: String(o.id), p_precio: precio, p_desde: desde, p_hasta: hasta });
+      if (rp.error) { console.error(rp.error); toast('No se pudo registrar el precio: ' + rp.error.message, true); return; }
+
+      // 4) Stock (se suma), nota e imagen solo si se completaron
+      const cambios = { stock: num(o.stock) + stockNuevo, enviado: !$('ofAvisar').checked };
+      const nota = ($('ofNota').value || '').trim();
+      if (nota) cambios.nota = nota;
+      const archivo = $('ofImagen').files[0];
+      if (archivo) {
+        try { cambios.imagen_url = await subirImagenOferta(archivo); }
+        catch (er) { console.error(er); toast('El precio se guard\u00f3, pero no se pudo subir la imagen: ' + er.message, true); }
+      }
+      const ru = await supabaseClient.from('productos_descuento').update(cambios).eq('id', o.id).select();
+      if (ru.error) { console.error(ru.error); toast('El precio se guard\u00f3, pero no se pudo actualizar el stock: ' + ru.error.message, true); }
+
+      // 5) Limpia, recarga y cierra el modal
+      if (window.cancelarEdicionOferta) window.cancelarEdicionOferta();
+      if (window.cargarOfertas) await window.cargarOfertas();
+      const x = document.querySelector('.hg-of-x'); if (x) x.click();
+      toast(mismo ? 'Precio corregido en la oferta existente' : 'Nuevo precio agregado a la oferta existente');
+    } finally {
+      ocupado = false;
+    }
+  };
+})();
+</script>
 </body>
 
 </html>
