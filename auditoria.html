@@ -561,6 +561,16 @@
       grid-column: 2/4
     }
 
+    .cg-lbl {
+      display: none;
+      font-size: .7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      opacity: .78;
+      margin-bottom: 3px
+    }
+
     .dg {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -987,12 +997,56 @@
       background: var(--redbg)
     }
 
-    @media(max-width:700px) {
+    @media(max-width:900px) {
+      header {
+        flex-wrap: wrap;
+        padding: 10px 18px;
+        gap: 10px
+      }
 
+      .hl,
+      .hr {
+        flex-wrap: wrap;
+        gap: 8px;
+        min-width: 0
+      }
+
+      .hl {
+        flex: 1 1 auto
+      }
+
+      .hr {
+        margin-left: auto
+      }
+
+      .back,
+      .lang-btn,
+      .chip {
+        white-space: nowrap
+      }
+
+      main {
+        padding: 18px 18px 40px
+      }
+
+      td.mv {
+        min-width: 220px
+      }
+    }
+
+    @media(max-width:700px) {
       header,
       main {
         padding-left: 14px;
         padding-right: 14px
+      }
+
+      .hl img {
+        height: 34px
+      }
+
+      .hl h1 {
+        font-size: .96rem
       }
 
       .cg {
@@ -1005,6 +1059,62 @@
 
       .cg .n.w {
         grid-column: auto
+      }
+
+      .cg-lbl {
+        display: block
+      }
+
+      .pg > div {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px
+      }
+    }
+
+    @media(max-width:480px) {
+      .lang-btn b {
+        display: none
+      }
+
+      .hr {
+        width: 100%;
+        justify-content: flex-end
+      }
+
+      .kpis {
+        grid-template-columns: 1fr
+      }
+
+      .filters {
+        grid-template-columns: 1fr
+      }
+
+      .panel {
+        padding: 14px
+      }
+
+      #bExcel {
+        margin-left: 0 !important;
+        width: 100%
+      }
+
+      .row .btn {
+        flex: 1 1 auto;
+        text-align: center
+      }
+
+      .card {
+        padding: 16px
+      }
+
+      .dg {
+        grid-template-columns: 1fr
+      }
+
+      .card .row .btn {
+        width: 100%
       }
     }
 
@@ -1350,7 +1460,7 @@
         cuerpo = '<h4>Qué cambió</h4><div class="cg"><span class="h">Dato</span><span class="h">Antes</span><span class="h">Ahora</span></div>' + ord(a.tabla, cambios(a)).map(k => {
           const x = antes[k], y = desp[k];
           if (esLista(x, y)) return `<div class="cg"><div class="f">${esc(campo(k))}${ayuda(a.tabla, k)}</div><div class="n w">${/ingred/i.test(k) ? ingCambios(x, y) + lista(k, y || []) : nuevos(x, y).length ? lista(k, nuevos(x, y), true) : 'Se modificaron entradas anteriores'}</div></div>`;
-          return `<div class="cg"><div class="f">${esc(campo(k))}${ayuda(a.tabla, k)}</div><div class="o">${fvH(x, k)}</div><div class="n">${fvH(y, k)}</div></div>`
+          return `<div class="cg"><div class="f">${esc(campo(k))}${ayuda(a.tabla, k)}</div><div class="o"><span class="cg-lbl">Antes</span>${fvH(x, k)}</div><div class="n"><span class="cg-lbl">Ahora</span>${fvH(y, k)}</div></div>`
         }).join('');
       } else if (a.accion !== 'evento') {
         const src = a.accion === 'delete' ? antes : desp;

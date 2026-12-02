@@ -429,8 +429,16 @@
     td {
       padding: 8px 12px;
       text-align: left;
-      border-bottom: 1px solid var(--ln);
+      border-bottom: 1px solid var(--ln)
+    }
+
+    th,
+    td:first-child {
       white-space: nowrap
+    }
+
+    td {
+      word-break: break-word
     }
 
     th {
@@ -487,6 +495,34 @@
     }
 
     @media(max-width:640px) {
+      header {
+        flex-wrap: wrap;
+        gap: 8px 12px
+      }
+
+      header h1 {
+        min-width: 0;
+        flex: 1 1 auto
+      }
+
+      .chip {
+        margin-left: auto;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap
+      }
+
+      .out,
+      .pinfo {
+        flex-wrap: wrap;
+        gap: 8px
+      }
+
+      .pinfo {
+        word-break: break-word
+      }
+
       .steps {
         flex-direction: column
       }
@@ -499,6 +535,42 @@
       main {
         padding-left: 14px;
         padding-right: 14px
+      }
+    }
+
+    @media(max-width:480px) {
+      header img {
+        height: 34px
+      }
+
+      header h1 {
+        font-size: .95rem
+      }
+
+      .chip {
+        margin-left: 0;
+        flex: 1 1 100%;
+        text-align: center
+      }
+
+      main {
+        padding-top: 16px;
+        padding-bottom: 24px
+      }
+
+      .card {
+        padding: 16px
+      }
+
+      .row input[type=text] {
+        min-width: 0;
+        width: 100%;
+        flex: 1 1 100%
+      }
+
+      .row button,
+      .acts button {
+        width: 100%
       }
     }
 

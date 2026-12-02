@@ -24,7 +24,7 @@
   body.dark .hg,body.dark-mode .hg,body.theme-dark .hg,[data-theme=dark] .hg{--bg:#121e19;--tx:#e8f2ec;--mu:#9bb2a5;--ln:#233a30;--hv:#163a28}
   .hg-wrap{position:relative;display:inline-block}
   .hg-wrap[hidden]{display:none}
-  .hg-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font-weight:700;font-size:.82rem;font-family:inherit;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+  .hg-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font-weight:700;font-size:.82rem;font-family:inherit;white-space:nowrap;flex-shrink:0;cursor:pointer;transition:border-color .2s,box-shadow .2s}
   .hg-btn:hover{border-color:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 20%,transparent)}
   .hg-dot{width:9px;height:9px;border-radius:50%;background:var(--ok);animation:hgp 2s infinite}
   @keyframes hgp{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--ok) 0%,transparent);opacity:.7}0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}}
@@ -35,22 +35,24 @@
   .hg-l{max-height:46vh;overflow:auto}
   .hg-r{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px}
   .hg-r:hover{background:var(--hv)}
+  .hg-r>div{min-width:0;overflow-wrap:anywhere}
   .hg-av{position:relative;flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;background:hsl(var(--h) 55% 42%)}
   .hg-av:after{content:"";position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;background:var(--ok);border:2px solid var(--bg)}
   .hg-r b{display:block;font-size:.88rem}.hg-r small{display:block;color:var(--mu);font-size:.74rem}
   .hg-s{height:1px;background:var(--ln);margin:6px 4px}
   .hg-a{display:flex;width:100%;align-items:center;gap:8px;padding:10px;border:0;background:none;border-radius:10px;color:var(--tx);font-weight:600;font-size:.84rem;font-family:inherit;text-align:left;cursor:pointer}
   .hg-a:hover{background:var(--hv)}
-  .hg-ov{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:16px;background:rgba(8,20,13,.6);backdrop-filter:blur(4px)}
-  .hg-c{width:400px;max-width:100%;background:var(--bg);color:var(--tx);border-radius:16px;border-top:5px solid #f4b400;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.4);animation:hgi .25s ease}
+  .hg-ov{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:16px;overflow-y:auto;background:rgba(8,20,13,.6);backdrop-filter:blur(4px)}
+  .hg-c{width:400px;max-width:100%;max-height:calc(100dvh - 32px);overflow-y:auto;background:var(--bg);color:var(--tx);border-radius:16px;border-top:5px solid #f4b400;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.4);animation:hgi .25s ease}
   .hg-c h3{margin:0 0 4px}.hg-c p{margin:0 0 14px;color:var(--mu);font-size:.84rem}
   .hg-c label{display:block;margin:10px 0 4px;font-size:.78rem;font-weight:700}
   .hg-c input{width:100%;padding:11px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
   .hg-c input:focus{outline:2px solid var(--ok);outline-offset:0}
   .hg-e{min-height:1.2em;margin-top:10px;color:#dc2626;font-size:.8rem;font-weight:600}
-  .hg-f{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+  .hg-f{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
   .hg-f button{border:0;border-radius:999px;padding:9px 18px;font-weight:700;font-size:.84rem;font-family:inherit;cursor:pointer;background:#166534;color:#fff}
   .hg-f button.o{background:none;color:var(--tx);border:1px solid var(--ln)}.hg-f button:disabled{opacity:.6;cursor:wait}
+  @media(max-width:600px){.hg-pop{position:fixed;left:12px!important;right:12px!important;top:68px;width:auto!important;max-width:360px;margin-left:auto}.hg-c{padding:18px 16px}.hg-f button{flex:1 1 120px}}
   @media(prefers-reduced-motion:reduce){.hg-dot,.hg-pop,.hg-c{animation:none}}`;
   document.head.appendChild(st);
 

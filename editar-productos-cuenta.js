@@ -5,11 +5,11 @@
 
     // Capas: clave (320) por encima del modal de edición (250) y de productos (200)
     const st = document.createElement('style');
-    st.textContent = '#modalClave{z-index:320}#modalEditItem{z-index:250}';
+    st.textContent = '#modalClave{z-index:320}#modalEditItem{z-index:250}.pit .pd2>span{flex-wrap:wrap;justify-content:flex-end}@media(max-width:480px){#modalEditItem .mcard{padding:18px 16px}#modalEditItem .acts{flex-wrap:wrap}#modalEditItem .acts .btn{flex:1 1 120px;justify-content:center}}';
     document.head.appendChild(st);
 
     document.body.insertAdjacentHTML('beforeend',
-        '<div id="modalEditItem" class="modal"><div class="mcard" style="width:440px">' +
+        '<div id="modalEditItem" class="modal"><div class="mcard" style="width:440px;max-width:100%">' +
         '<h3>✏️ Editar producto</h3><div class="sub" id="eiInfo"></div>' +
         '<div class="grid"><div class="f"><label for="eiCant">Cantidad</label><input type="number" id="eiCant" min="1"></div>' +
         '<div class="f"><label for="eiTotal">Total a deber ($)</label><input type="number" id="eiTotal" step="0.01" min="0.01"></div></div>' +

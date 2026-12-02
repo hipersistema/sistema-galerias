@@ -6,9 +6,9 @@
   let esAdmin = false, modal = null;
 
   const css = `
-.cu-ov{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:16px;background:rgba(8,20,12,.55);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s}
+.cu-ov{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:16px;overflow-y:auto;background:rgba(8,20,12,.55);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s}
 .cu-ov.on{opacity:1;pointer-events:auto}
-.cu-card{position:relative;overflow:hidden;width:100%;max-width:420px;max-height:94vh;overflow-y:auto;padding:34px 32px 22px;background:#fff;color:#1f2937;border:1px solid #e2e8f0;border-radius:22px;box-shadow:0 30px 60px -15px rgba(0,0,0,.45);transform:translateY(18px) scale(.97);transition:transform .35s cubic-bezier(.22,.8,.3,1);font-family:'Inter',system-ui,sans-serif}
+.cu-card{position:relative;overflow:hidden;width:100%;max-width:420px;max-height:calc(100dvh - 32px);overflow-y:auto;padding:34px 32px 22px;background:#fff;color:#1f2937;border:1px solid #e2e8f0;border-radius:22px;box-shadow:0 30px 60px -15px rgba(0,0,0,.45);transform:translateY(18px) scale(.97);transition:transform .35s cubic-bezier(.22,.8,.3,1);font-family:'Inter',system-ui,sans-serif}
 .cu-ov.on .cu-card{transform:none}
 .cu-card:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#22a24f,#f5b000,#22a24f)}
 .cu-card:after{content:"";position:absolute;left:50%;top:-130px;width:280px;height:280px;transform:translateX(-50%);background:radial-gradient(circle,rgba(34,162,79,.25),transparent 70%);pointer-events:none}
@@ -43,7 +43,8 @@
 body.dark-mode .cu-card,body.theme-dark .cu-card,body.dark .cu-card,[data-theme=dark] .cu-card{background:#16211a;color:#e6f0e9;border-color:#263329}
 body.dark-mode .cu-f input,body.theme-dark .cu-f input,body.dark .cu-f input,[data-theme=dark] .cu-f input{background:#101a14;border-color:#263329}
 body.dark-mode .cu-msg.err,body.theme-dark .cu-msg.err,body.dark .cu-msg.err,[data-theme=dark] .cu-msg.err{background:#7f1d1d;color:#fecaca;border-color:#b91c1c}
-body.dark-mode .cu-msg.ok,body.theme-dark .cu-msg.ok,body.dark .cu-msg.ok,[data-theme=dark] .cu-msg.ok{background:#14532d;color:#bbf7d0;border-color:#166534}`;
+body.dark-mode .cu-msg.ok,body.theme-dark .cu-msg.ok,body.dark .cu-msg.ok,[data-theme=dark] .cu-msg.ok{background:#14532d;color:#bbf7d0;border-color:#166534}
+@media(max-width:480px){.cu-card{padding:24px 18px 18px;border-radius:18px}.cu-logo{width:62px;height:62px;margin-bottom:10px}.cu-logo img{width:44px;height:44px}.cu-card h3{font-size:1.22rem}.cu-card .cu-sub{margin-bottom:16px}.cu-f input,.cu-ghost{font-size:.86rem}}`;
 
   const svg = (d) => `<svg class="cu-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = {

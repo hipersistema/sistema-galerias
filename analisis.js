@@ -23,7 +23,9 @@
   .an-2 .tw th,.an-2 .tw td{white-space:normal;padding:8px 9px}
   .an-2 .tw th:nth-child(n+3),.an-2 .tw td:nth-child(n+3){white-space:nowrap}
   .an-bw{flex:1;width:100%;display:flex;align-items:flex-end;min-height:0}
-  @media(max-width:600px){.an-chart{height:190px!important}.an-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.an-chip{flex:none}.an-2 .tw th,.an-2 .tw td{padding:8px}}
+  #tab-analisis .shead .row{flex-wrap:wrap}
+  @media(max-width:600px){.an-chart{height:190px!important}.an-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.an-chip{flex:none}.an-2 .tw th,.an-2 .tw td{padding:8px}.an-wd{grid-template-columns:repeat(4,minmax(0,1fr))}.an-w b{font-size:.78rem}.an-2 .tw td.an-prods{min-width:140px}#anTblEmp td:first-child{min-width:120px}}
+  @media(max-width:400px){.an-wd{grid-template-columns:repeat(3,minmax(0,1fr))}}
   .an-chart{display:flex;align-items:flex-end;gap:6px;height:230px;overflow-x:auto;padding:10px 4px 0;border-bottom:1px solid var(--line)}
   .an-col{flex:1 0 38px;max-width:90px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
   .an-bar{width:100%;background:linear-gradient(180deg,var(--g),var(--gd));border-radius:6px 6px 0 0;min-height:2px;transition:height .5s var(--ease)}

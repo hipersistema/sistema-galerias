@@ -70,6 +70,7 @@
             '#hgIdle button:hover{background:#166534}' +
             '#hgIdle .bar{position:absolute;left:0;bottom:0;height:5px;width:100%;background:rgba(0,0,0,.15)}' +
             '#hgIdle .bar u{display:block;height:100%;width:100%;background:#123e1b;transition:width 1s linear}' +
+            '@media(max-width:600px){#hgIdle{padding:10px 14px 14px;gap:10px;text-align:center}#hgIdle>div{flex:1 1 180px;min-width:0}#hgIdle button{width:100%;max-width:260px}}' +
             '@media(prefers-reduced-motion:reduce){#hgIdle{animation:none}}';
         (document.head || document.documentElement).appendChild(st);
         banda = document.createElement('div');
@@ -196,7 +197,7 @@
         cargarInter();
         const n = document.createElement('div');
         n.textContent = '🔒 Tu sesión se cerró por inactividad.';
-        n.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483647;padding:12px 22px;border-radius:99px;background:#123e1b;color:#fff;font:600 14px Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:opacity .4s';
+        n.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483647;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;text-align:center;line-height:1.35;padding:12px 20px;border-radius:24px;background:#123e1b;color:#fff;font:600 14px Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:opacity .4s';
         document.body.appendChild(n);
         setTimeout(() => { n.style.opacity = '0'; setTimeout(() => n.remove(), 450); }, 6000);
     }

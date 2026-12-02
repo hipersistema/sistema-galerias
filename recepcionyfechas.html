@@ -2226,6 +2226,9 @@ header{
   border:0;background:transparent;color:var(--text);border-radius:10px;cursor:pointer;
 }
 .icon-btn:hover{background:var(--mint)}
+#btnTheme .i-sun{display:none}
+body.theme-dark #btnTheme .i-moon{display:none}
+body.theme-dark #btnTheme .i-sun{display:block}
 .sys-title{display:flex;align-items:center;gap:10px}
 .sys-title b{font-size:1.05rem;font-weight:700;letter-spacing:-.01em}
 .ver-badge{padding:2px 9px;border-radius:999px;background:var(--mint);color:var(--leaf);border:1px solid color-mix(in srgb,var(--leaf) 35%,transparent);font-size:.66rem;font-weight:700}
@@ -2235,6 +2238,7 @@ header{
 .lang-btn span{display:inline-flex}
 .date-pill{display:inline-flex;align-items:center;gap:8px;padding:0 16px;height:30px;border-left:1px solid var(--border);border-right:1px solid var(--border);font-size:.86rem;font-weight:500;white-space:nowrap}
 .date-pill svg{width:20px;height:20px;color:var(--text)}
+.sep{width:1px;height:26px;background:var(--border)}
 
 /* indicador de usuarios activos ("En línea · N") llevado a la barra superior */
 [data-hg-oculto]{display:none!important}
@@ -2349,6 +2353,97 @@ tr.clickable-row:hover .ver-pill{border-color:var(--leaf)}
 .dash-card .value{color:var(--c)}
 </style>
 
+<!-- HG-HEADER-IGUAL -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Variables del index usadas por la barra superior */
+:root{ --hg-line:#E2EAE5; --hg-tx:#1C2925; --hg-soft:#E7F5EC; --hg-g4:#22a04c; --hg-g7:#14532d; }
+body.theme-dark{ --hg-line:#223a30; --hg-tx:#eaf4ee; --hg-soft:#0e1914; }
+
+/* Barra superior idéntica a .topbar del index */
+header{
+  font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  -webkit-font-smoothing:antialiased; line-height:normal;
+  min-height:64px; padding:8px 28px; gap:14px;
+  background:var(--surface);
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+  box-shadow:none; border-bottom:1px solid var(--hg-line);
+}
+header .header-brand-container{gap:14px;flex:1 1 auto;min-width:0}
+
+/* Título + v1.0 */
+header .sys-title{gap:0}
+header .sys-title b{font-size:1.08rem;font-weight:700;letter-spacing:-.02em}
+header .sys-title .ver-badge{
+  margin-left:8px;padding:2px 8px;font-size:.62rem;font-weight:700;letter-spacing:.04em;
+  color:var(--hg-g7);background:rgba(27,122,58,.12);
+  border:1px solid rgba(27,122,58,.35);border-radius:999px;
+}
+body.theme-dark header .sys-title .ver-badge{
+  color:#fff;background:rgba(34,160,76,.25);border-color:rgba(34,160,76,.6);
+}
+
+/* Zona derecha: idioma, En línea | fecha | luna */
+header .tb-right{
+  margin-left:auto;display:flex;align-items:center;gap:16px;flex-wrap:nowrap;
+  font-size:.86rem;font-weight:500;
+}
+header .tb-right .sep{display:block;width:1px;height:26px;background:var(--hg-line)}
+header .tb-right > .lang-btn + .sep{display:none}   /* el separador tras idioma sobra */
+
+/* Idioma */
+header .lang-btn{
+  display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;
+  border:1px solid var(--hg-line);border-radius:999px;background:var(--surface);
+  color:var(--hg-tx);font-size:.86rem;font-weight:700;box-shadow:none;
+}
+header .lang-btn:hover{border-color:var(--hg-g4);box-shadow:0 0 0 3px color-mix(in srgb,var(--hg-g4) 18%,transparent)}
+header .lang-btn svg{width:16px;height:16px}
+header .lang-btn span{display:inline-flex}
+
+/* "En línea · N" (lo crea sesion-usuario.js con sus propios estilos .hg-btn).
+   Solo se iguala fuente e interlineado al index; el resto ya es idéntico (40px, pill, punto verde). */
+[data-hg-oculto]{display:none!important}
+header .tb-right .hg-presencia{position:relative;width:auto!important;margin:0!important;flex:none}
+header .tb-right .hg-btn{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:normal}
+header .tb-right .hg-presencia .hg-pop{
+  position:absolute!important;top:calc(100% + 10px)!important;right:0!important;
+  left:auto!important;bottom:auto!important;transform:none!important;z-index:90;
+  font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:normal;
+}
+@media(max-width:600px){
+  header .tb-right .hg-presencia .hg-pop{
+    position:fixed!important;left:12px!important;right:12px!important;top:64px!important;
+    width:auto!important;max-width:360px!important;margin-left:auto!important;
+  }
+}
+
+/* Fecha: una sola línea a la izquierda (la que separa de "En línea") */
+header .date-pill{
+  display:inline-flex;align-items:center;gap:8px;height:26px;padding:0 0 0 16px;
+  border:0;border-left:1px solid var(--hg-line);
+  font-size:.86rem;font-weight:500;white-space:nowrap;
+}
+header .date-pill svg{width:24px;height:24px;color:var(--hg-tx)}
+
+/* Luna / sol */
+header #btnTheme{width:40px;height:40px;border-radius:10px;color:var(--hg-tx)}
+header #btnTheme:hover{background:var(--hg-soft)}
+header #btnTheme svg{width:20px;height:20px}
+
+/* Responsive igual que el index */
+@media(max-width:900px){
+  header .date-pill, header .tb-right .sep{display:none}
+}
+@media(max-width:480px){
+  header .lang-btn b{display:none}
+  header .lang-btn{padding:0 10px}
+  header .sys-title .ver-badge{display:none}
+}
+</style>
+<!-- /HG-HEADER-IGUAL -->
 </head>
 
 <body>
@@ -2414,7 +2509,10 @@ tr.clickable-row:hover .ver-pill{border-color:var(--leaf)}
         <div class="header-actions tb-right" id="tbRight">
             <button type="button" class="lang-btn" data-no-i18n onclick="cambiarIdioma()" title="Idioma / 语言"
                 aria-label="Idioma / 语言"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></span><b>中文</b></button>
+            <span class="sep"></span>
             <span class="date-pill" id="fechaPill" data-no-i18n><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg><span id="fechaHoy"></span></span>
+            <span class="sep"></span>
+            <button type="button" class="icon-btn" id="btnTheme" aria-label="Cambiar entre tema claro y oscuro" onclick="toggleTheme()"><svg class="ic i-moon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="ic i-sun" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
             <div class="btn-header-container">
                 <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" style="display:none;"
                     onchange="cargarExcel(event)">
@@ -3106,6 +3204,22 @@ tr.clickable-row:hover .ver-pill{border-color:var(--leaf)}
                 ov.querySelector('[data-r="0"]').focus();
             });
         }
+
+        function toggleTheme() {
+            const isDark = document.body.classList.toggle('theme-dark');
+            try { localStorage.setItem('hipergalerias_theme', isDark ? 'dark' : 'light'); } catch (e) { }
+        }
+
+        // --- Indicador de conexión ---
+        const netState = document.getElementById('netState');
+        const netText = document.getElementById('netText');
+        const actualizarRed = () => {
+            if (netState) netState.classList.toggle('off', !navigator.onLine);
+            if (netText) netText.textContent = navigator.onLine ? 'En línea' : 'Sin conexión';
+        };
+        window.addEventListener('online', actualizarRed);
+        window.addEventListener('offline', actualizarRed);
+        actualizarRed();
 
         function navegarSuave(url) {
             document.body.classList.add('leaving');

@@ -507,6 +507,8 @@
             font-weight: 600;
             font-size: .92rem;
             white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
             opacity: 0;
             pointer-events: none;
             transform: translate(-50%, -130%);
@@ -989,6 +991,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            overflow-y: auto;
             padding: 16px;
             background: rgba(8, 20, 14, .7);
             backdrop-filter: blur(10px);
@@ -1215,8 +1218,10 @@
 
         .login-card {
             position: relative;
-            overflow: hidden;
+            overflow-x: hidden;
+            overflow-y: auto;
             max-width: 420px;
+            max-height: calc(100dvh - 32px);
             padding: 36px 34px 24px
         }
 
@@ -1451,7 +1456,7 @@
             z-index: 60;
             flex: none;
             width: 190px;
-            height: 100vh;
+            height: 100dvh;
             display: flex;
             flex-direction: column;
             padding: 22px 12px 16px;
@@ -1480,7 +1485,10 @@
         .nav {
             display: flex;
             flex-direction: column;
-            gap: 6px
+            gap: 6px;
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto
         }
 
         .nav-i {
@@ -1631,13 +1639,28 @@
                 position: fixed;
                 left: 0;
                 top: 0;
+                width: min(240px, 82vw);
                 transform: translateX(-100%);
                 transition: transform .25s var(--ease)
+            }
+
+            .sidebar .umenu {
+                width: min(260px, calc(100vw - 24px))
             }
 
             body.side-open .sidebar {
                 transform: none;
                 box-shadow: 0 0 40px rgba(0, 0, 0, .45)
+            }
+
+            .fecha,
+            .sep {
+                display: none
+            }
+
+            .topbar {
+                padding: 8px 18px;
+                gap: 10px
             }
         }
 
@@ -1645,13 +1668,18 @@
             position: sticky;
             top: 0;
             z-index: 40;
-            height: 64px;
+            min-height: 64px;
             display: flex;
             align-items: center;
             gap: 14px;
-            padding: 0 28px;
+            padding: 8px 28px;
             background: var(--surface);
             border-bottom: 1px solid var(--line)
+        }
+
+        .titles {
+            min-width: 0;
+            flex: 1 1 auto
         }
 
         .tb-right {
@@ -1705,6 +1733,18 @@
             background: var(--soft)
         }
 
+        #btnTheme .i-sun {
+            display: none
+        }
+
+        body.dark-mode #btnTheme .i-moon {
+            display: none
+        }
+
+        body.dark-mode #btnTheme .i-sun {
+            display: block
+        }
+
         .lang-btn svg {
             width: 16px;
             height: 16px
@@ -1719,7 +1759,35 @@
             }
 
             .topbar {
-                padding: 0 14px
+                padding: 8px 14px;
+                gap: 8px
+            }
+
+            .tb-right {
+                gap: 8px;
+                flex: none
+            }
+
+            .titles h1 {
+                font-size: .96rem;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap
+            }
+
+            .tools {
+                flex-wrap: wrap;
+                width: 100%
+            }
+
+            .search {
+                flex: 1 1 200px;
+                min-width: 0
+            }
+
+            .search input {
+                width: 100%;
+                max-width: none
             }
         }
 
@@ -1737,7 +1805,7 @@
             align-items: center;
             gap: 22px;
             min-height: 104px;
-            padding: 24px 34px;
+            padding: 24px 206px 24px 34px;
             margin-bottom: 28px;
             border-radius: 18px;
             color: #fff;
@@ -1752,6 +1820,13 @@
             flex: none
         }
 
+        @media(max-width:1000px) {
+            .banner {
+                flex-wrap: wrap;
+                padding: 22px 24px
+            }
+        }
+
         @media(max-width:700px) {
             .banner {
                 flex-wrap: wrap;
@@ -1760,6 +1835,64 @@
 
             .banner-ico {
                 display: none
+            }
+        }
+
+        @media(max-width:480px) {
+            .titles h1 .version-tag {
+                display: none
+            }
+
+            .lang-btn b {
+                display: none
+            }
+
+            .lang-btn {
+                padding: 0 10px
+            }
+
+            .tb-right .hg-btn {
+                padding: 0 10px;
+                font-size: .76rem
+            }
+
+            .banner {
+                padding: 18px 16px;
+                gap: 12px;
+                margin-bottom: 20px
+            }
+
+            .welcome-text h2 {
+                font-size: 1.22rem
+            }
+
+            .welcome-text p {
+                font-size: .85rem
+            }
+
+            .tasa-bcv {
+                max-width: 100%
+            }
+
+            .sec-title {
+                font-size: 1.24rem
+            }
+
+            .mod {
+                min-height: 112px;
+                padding: 16px;
+                gap: 14px
+            }
+
+            .mod-ico {
+                width: 48px;
+                height: 48px;
+                border-radius: 12px
+            }
+
+            .login-card {
+                padding: 26px 20px 20px;
+                border-radius: 18px
             }
         }
 
@@ -2080,9 +2213,6 @@
                             <div class="slider"></div>
                         </label>
                     </div>
-                    <div class="usep"></div>
-                    <button type="button" class="uitem danger" onclick="ejecutarLogout()" role="menuitem">⎋ Cerrar
-                        sesión</button>
                 </div>
             </div>
             <button type="button" class="nav-i" onclick="ejecutarLogout()"><i data-lucide="log-out"></i><span
@@ -2105,8 +2235,24 @@
                 <span class="sep"></span>
                 <span class="fecha" data-no-i18n><i data-lucide="calendar-days"></i><span id="fechaHoy"></span></span>
                 <span class="sep"></span>
-                <button type="button" class="icon-btn" aria-label="Notificaciones" title="Sin notificaciones"><i
-                        data-lucide="bell"></i></button>
+                <button type="button" class="icon-btn" id="btnTheme" aria-label="Cambiar entre tema claro y oscuro"
+                    onclick="toggleDarkTheme(!document.body.classList.contains('dark-mode'))"><svg class="ic i-moon"
+                        viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                    </svg><svg class="ic i-sun" viewBox="0 0 24 24" width="22" height="22" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                        aria-hidden="true">
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M12 2v2" />
+                        <path d="M12 20v2" />
+                        <path d="m4.93 4.93 1.41 1.41" />
+                        <path d="m17.66 17.66 1.41 1.41" />
+                        <path d="M2 12h2" />
+                        <path d="M20 12h2" />
+                        <path d="m6.34 17.66-1.41 1.41" />
+                        <path d="m19.07 4.93-1.41 1.41" />
+                    </svg></button>
             </div>
         </div>
 
@@ -2980,6 +3126,15 @@
                 try { localStorage.setItem('hipergalerias_side', colapsado ? '1' : '0'); } catch (_) { }
             };
 
+            document.addEventListener('click', function (e) {
+                if (window.innerWidth <= 900 && document.body.classList.contains('side-open')) {
+                    const sb = document.getElementById('sidebar');
+                    if (sb && !sb.contains(e.target) && !e.target.closest('[onclick*="toggleSidebar"]')) {
+                        document.body.classList.remove('side-open');
+                    }
+                }
+            });
+
             window.irASeccion = function (id, boton) {
                 document.body.classList.remove('side-open');
                 document.querySelectorAll('.nav-i.active').forEach(el => el.classList.remove('active'));
@@ -3033,122 +3188,180 @@
     <script src="sesion-usuario.js"></script>
     <script src="i18n.js"></script>
     <!-- HG-REUBICAR -->
-<style id="hg-reubicar-css">
-  /* Elementos duplicados que se ocultan sin borrarlos (evita que otro script los vuelva a crear) */
-  [data-hg-oculto]{display:none!important}
+    <style id="hg-reubicar-css">
+        /* Elementos duplicados que se ocultan sin borrarlos (evita que otro script los vuelva a crear) */
+        [data-hg-oculto] {
+            display: none !important
+        }
 
-  /* "En linea" movido a la barra superior */
-  .tb-right .hg-presencia{position:relative;width:auto!important;margin:0!important;flex:none}
-  .tb-right .hg-presencia .hg-pop{position:absolute!important;top:calc(100% + 10px)!important;right:0!important;left:auto!important;bottom:auto!important;transform:none!important;z-index:90}
+        /* "En linea" movido a la barra superior */
+        .tb-right .hg-presencia {
+            position: relative;
+            width: auto !important;
+            margin: 0 !important;
+            flex: none
+        }
 
-  /* Menu del usuario: el sidebar fuerza color blanco y el menu tiene fondo claro -> texto invisible */
-  #userDropdown{color:var(--tx)!important}
-  #userDropdown .theme-label{color:var(--tx)!important;opacity:1!important}
-  #userDropdown .urow{color:var(--tx)!important}
+        .tb-right .hg-presencia .hg-pop {
+            position: absolute !important;
+            top: calc(100% + 10px) !important;
+            right: 0 !important;
+            left: auto !important;
+            bottom: auto !important;
+            transform: none !important;
+            z-index: 90
+        }
 
-  /* "Crear usuario" dentro del menu */
-  #userDropdown [data-hg-crear]{display:flex!important;align-items:center;gap:8px;width:100%!important;margin:0!important;padding:10px 12px!important;border:0!important;border-radius:10px!important;background:transparent!important;color:var(--tx)!important;font:inherit;font-weight:600;font-size:.88rem;text-align:left;text-decoration:none;cursor:pointer;box-shadow:none!important}
-  #userDropdown [data-hg-crear]:hover{background:color-mix(in srgb,var(--g4) 12%,var(--surface))!important}
-</style>
-<script id="hg-reubicar-js">
-(function () {
-  'use strict';
-  if (window.__hgReubicar) return;
-  window.__hgReubicar = true;
+        @media(max-width:600px) {
+            .tb-right .hg-presencia .hg-pop {
+                position: fixed !important;
+                left: 12px !important;
+                right: 12px !important;
+                top: 64px !important;
+                width: auto !important;
+                max-width: 360px !important;
+                margin-left: auto !important
+            }
+        }
 
-  const norm = t => (t || '').replace(/\s+/g, ' ').trim();
-  const RE_ONLINE = /^(En l[ií]nea|在线)\s*·?\s*\d*$/i;
-  const RE_CREAR = /crear usuario|创建用户/i;
+        /* Menu del usuario: el sidebar fuerza color blanco y el menu tiene fondo claro -> texto invisible */
+        #userDropdown {
+            color: var(--tx) !important
+        }
 
-  function buscarOnline() {
-    for (const el of document.querySelectorAll('.sidebar *')) {
-      if (el.closest('#userDropdown') || el.closest('[data-hg-ok]')) continue;
-      if (el.children.length > 4) continue;
-      if (RE_ONLINE.test(norm(el.textContent))) return el;
-    }
-    return null;
-  }
+        #userDropdown .theme-label {
+            color: var(--tx) !important;
+            opacity: 1 !important
+        }
 
-  function subir(el) {
-    const sb = document.getElementById('sidebar');
-    let w = el;
-    while (w.parentElement && w.parentElement !== sb) {
-      const p = w.parentElement;
-      if (p.classList.contains('side-foot')) break;
-      if (p.querySelector('#userMenu') || p.querySelector('.nav-i') || p.querySelector('#userDropdown')) break;
-      if (/Crear usuario/i.test(p.textContent)) break;
-      w = p;
-    }
-    return w;
-  }
+        #userDropdown .urow {
+            color: var(--tx) !important
+        }
 
-  function ajustarPop(w) {
-    w.querySelectorAll('*').forEach(el => {
-      if (el.classList.contains('hg-pop')) return;
-      const pos = getComputedStyle(el).position;
-      if ((pos === 'absolute' || pos === 'fixed') && norm(el.textContent).length > 25) el.classList.add('hg-pop');
-    });
-  }
+        /* "Crear usuario" dentro del menu */
+        #userDropdown [data-hg-crear] {
+            display: flex !important;
+            align-items: center;
+            gap: 8px;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 10px 12px !important;
+            border: 0 !important;
+            border-radius: 10px !important;
+            background: transparent !important;
+            color: var(--tx) !important;
+            font: inherit;
+            font-weight: 600;
+            font-size: .88rem;
+            text-align: left;
+            text-decoration: none;
+            cursor: pointer;
+            box-shadow: none !important
+        }
 
-  function moverPresencia() {
-    const dest = document.querySelector('.tb-right');
-    if (!dest) return;
-    const el = buscarOnline();
-    if (!el) return;
-    const w = subir(el);
-    w.setAttribute('data-hg-ok', '1');
-    w.classList.add('hg-presencia');
-    const viejo = document.getElementById('estadoRed');
-    if (viejo) { dest.insertBefore(w, viejo); viejo.remove(); }
-    else dest.insertBefore(w, dest.firstChild);
-    ajustarPop(w);
-    new MutationObserver(() => ajustarPop(w)).observe(w, { childList: true, subtree: true, attributes: true });
-  }
+        #userDropdown [data-hg-crear]:hover {
+            background: color-mix(in srgb, var(--g4) 12%, var(--surface)) !important
+        }
+    </style>
+    <script id="hg-reubicar-js">
+        (function () {
+            'use strict';
+            if (window.__hgReubicar) return;
+            window.__hgReubicar = true;
 
-  // "Crear usuario": fuera de la barra lateral. Si el menu del usuario ya tiene uno, se oculta el de la barra;
-  // si no, se mueve alli.
-  function limpiarCrearUsuario() {
-    const dd = document.getElementById('userDropdown');
-    const sb = document.getElementById('sidebar');
-    if (!dd || !sb) return;
+            const norm = t => (t || '').replace(/\s+/g, ' ').trim();
+            const RE_ONLINE = /^(En l[ií]nea|在线)\s*·?\s*\d*$/i;
+            const RE_CREAR = /crear usuario|创建用户/i;
 
-    const cand = [...sb.querySelectorAll('*')].find(el =>
-      !el.closest('#userDropdown') && !el.closest('[data-hg-oculto]') &&
-      !el.querySelector('.utrigger,.nav-i,#userDropdown') &&
-      norm(el.textContent).length <= 30 && RE_CREAR.test(norm(el.textContent))
-    );
-    if (!cand) return;
+            function buscarOnline() {
+                for (const el of document.querySelectorAll('.sidebar *')) {
+                    if (el.closest('#userDropdown') || el.closest('[data-hg-ok]')) continue;
+                    if (el.children.length > 4) continue;
+                    if (RE_ONLINE.test(norm(el.textContent))) return el;
+                }
+                return null;
+            }
 
-    const yaEnMenu = dd.querySelector('[data-hg-crear]') || RE_CREAR.test(norm(dd.textContent));
-    if (yaEnMenu) { cand.setAttribute('data-hg-oculto', '1'); return; }
+            function subir(el) {
+                const sb = document.getElementById('sidebar');
+                let w = el;
+                while (w.parentElement && w.parentElement !== sb) {
+                    const p = w.parentElement;
+                    if (p.classList.contains('side-foot')) break;
+                    if (p.querySelector('#userMenu') || p.querySelector('.nav-i') || p.querySelector('#userDropdown')) break;
+                    if (/Crear usuario/i.test(p.textContent)) break;
+                    w = p;
+                }
+                return w;
+            }
 
-    const btn = cand.matches('button,a,[role=button]') ? cand : (cand.querySelector('button,a,[role=button]') || cand);
-    btn.setAttribute('data-hg-crear', '1');
-    btn.classList.add('uitem');
-    btn.setAttribute('role', 'menuitem');
-    dd.insertBefore(btn, dd.querySelector('.uitem.danger') || null);
-    btn.addEventListener('click', () => setTimeout(() => { if (typeof cerrarUserMenu === 'function') cerrarUserMenu(); }, 0));
-    if (cand !== btn) cand.setAttribute('data-hg-oculto', '1');
-  }
+            function ajustarPop(w) {
+                w.querySelectorAll('*').forEach(el => {
+                    if (el.classList.contains('hg-pop')) return;
+                    const pos = getComputedStyle(el).position;
+                    if ((pos === 'absolute' || pos === 'fixed') && norm(el.textContent).length > 25) el.classList.add('hg-pop');
+                });
+            }
 
-  let pendiente = false;
-  function correr() {
-    if (pendiente) return;
-    pendiente = true;
-    requestAnimationFrame(() => {
-      pendiente = false;
-      try { moverPresencia(); limpiarCrearUsuario(); } catch (e) { console.warn('hg-reubicar:', e); }
-    });
-  }
+            function moverPresencia() {
+                const dest = document.querySelector('.tb-right');
+                if (!dest) return;
+                const el = buscarOnline();
+                if (!el) return;
+                const w = subir(el);
+                w.setAttribute('data-hg-ok', '1');
+                w.classList.add('hg-presencia');
+                const viejo = document.getElementById('estadoRed');
+                if (viejo) { dest.insertBefore(w, viejo); viejo.remove(); }
+                else dest.insertBefore(w, dest.firstChild);
+                ajustarPop(w);
+                new MutationObserver(() => ajustarPop(w)).observe(w, { childList: true, subtree: true, attributes: true });
+            }
 
-  // Los botones los inyectan sesion-usuario.js / usuarios-admin.js, a veces tarde o al cambiar de sesion
-  new MutationObserver(correr).observe(document.body, { childList: true, subtree: true });
-  window.addEventListener('load', correr);
-  [300, 1000, 2500].forEach(ms => setTimeout(correr, ms));
-  correr();
-})();
-</script>
-<!-- /HG-REUBICAR -->
+            // "Crear usuario": fuera de la barra lateral. Si el menu del usuario ya tiene uno, se oculta el de la barra;
+            // si no, se mueve alli.
+            function limpiarCrearUsuario() {
+                const dd = document.getElementById('userDropdown');
+                const sb = document.getElementById('sidebar');
+                if (!dd || !sb) return;
+
+                const cand = [...sb.querySelectorAll('*')].find(el =>
+                    !el.closest('#userDropdown') && !el.closest('[data-hg-oculto]') &&
+                    !el.querySelector('.utrigger,.nav-i,#userDropdown') &&
+                    norm(el.textContent).length <= 30 && RE_CREAR.test(norm(el.textContent))
+                );
+                if (!cand) return;
+
+                const yaEnMenu = dd.querySelector('[data-hg-crear]') || RE_CREAR.test(norm(dd.textContent));
+                if (yaEnMenu) { cand.setAttribute('data-hg-oculto', '1'); return; }
+
+                const btn = cand.matches('button,a,[role=button]') ? cand : (cand.querySelector('button,a,[role=button]') || cand);
+                btn.setAttribute('data-hg-crear', '1');
+                btn.classList.add('uitem');
+                btn.setAttribute('role', 'menuitem');
+                dd.insertBefore(btn, dd.querySelector('.uitem.danger') || null);
+                btn.addEventListener('click', () => setTimeout(() => { if (typeof cerrarUserMenu === 'function') cerrarUserMenu(); }, 0));
+                if (cand !== btn) cand.setAttribute('data-hg-oculto', '1');
+            }
+
+            let pendiente = false;
+            function correr() {
+                if (pendiente) return;
+                pendiente = true;
+                requestAnimationFrame(() => {
+                    pendiente = false;
+                    try { moverPresencia(); limpiarCrearUsuario(); } catch (e) { console.warn('hg-reubicar:', e); }
+                });
+            }
+
+            // Los botones los inyectan sesion-usuario.js / usuarios-admin.js, a veces tarde o al cambiar de sesion
+            new MutationObserver(correr).observe(document.body, { childList: true, subtree: true });
+            window.addEventListener('load', correr);
+            [300, 1000, 2500].forEach(ms => setTimeout(correr, ms));
+            correr();
+        })();
+    </script>
+    <!-- /HG-REUBICAR -->
 </body>
 
 </html>
