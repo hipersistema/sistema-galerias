@@ -2444,6 +2444,19 @@ header #btnTheme svg{width:20px;height:20px}
 }
 </style>
 <!-- /HG-HEADER-IGUAL -->
+
+<style id="hg-revisados-css">
+/* HG-REVISADOS */
+.vista-tabs{display:flex;gap:6px;width:max-content;max-width:100%;margin:0 0 14px;padding:5px;background:var(--surface);border:1px solid var(--border);border-radius:999px;box-shadow:var(--shadow-sm)}
+.vista-tab{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 22px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:.86rem;font-weight:700;cursor:pointer;transition:background-color .2s ease,color .2s ease,transform .12s ease}
+.vista-tab:hover:not(.active){background:var(--mint);color:var(--text)}
+.vista-tab:active{transform:scale(.97)}
+.vista-tab.active{background:var(--leaf);color:#fff}
+.tab-count{padding:1px 9px;border-radius:10px;background:var(--neutral-soft);color:var(--muted);font-size:.74rem}
+.vista-tab.active .tab-count{background:rgba(255,255,255,.25);color:#fff}
+.fv-dest{display:block;margin-top:5px;font-size:.72rem;font-weight:700;color:var(--ok)}
+.filter-search-bar #btnRevisarLote{order:4;min-height:46px;padding:8px 20px;font-size:.84rem}
+</style>
 </head>
 
 <body>
@@ -2712,11 +2725,20 @@ header #btnTheme svg{width:20px;height:20px}
                         <button type="button" class="search-clear" id="btnLimpiar"
                             aria-label="Limpiar búsqueda">✕</button>
                     </div>
+                    <button class="btn btn-save" id="btnRevisarLote" style="display:none" onclick="revisarLote()"
+                        title="Marca como revisado todo lo que se ve con el filtro actual">✔ Marcar todos como revisados</button>
                     <button class="btn btn-excel" onclick="descargarExcelFiltrado()"
                         title="Descarga en Excel lo que se ve con el filtro actual">📥 Descargar en Excel</button>
                 </div>
             </div>
 
+
+            <div class="vista-tabs" role="tablist" aria-label="Vista de la tabla">
+                <button type="button" class="vista-tab active" id="tabPendientes" role="tab" aria-selected="true"
+                    onclick="cambiarVista('pendientes')">Pendientes</button>
+                <button type="button" class="vista-tab" id="tabRevisados" role="tab" aria-selected="false"
+                    onclick="cambiarVista('revisados')">✅ Revisados <span class="tab-count" id="contadorRevisados">0</span></button>
+            </div>
 
             <!-- TABLA (8 columnas) -->
             <div class="card table-card">
@@ -2779,6 +2801,7 @@ header #btnTheme svg{width:20px;height:20px}
                 </div>
                 <div class="modal-actions">
                     <button class="btn-modal-delete" id="btnModalEliminar">🗑️ Eliminar</button>
+                    <button class="btn-modal-edit" id="btnModalRevisar" style="display:none">✔ Revisado</button>
                     <button class="btn-modal-inhabilitar" id="btnModalInhabilitar">🚫 Inhabilitar</button>
                     <button class="btn-modal-kardex" id="btnModalKardex">📘 Kardex</button>
                     <button class="btn-modal-edit" id="btnModalEditar">✏️ Editar</button>
@@ -3478,7 +3501,7 @@ header #btnTheme svg{width:20px;height:20px}
             let optimos = 0, porVencer = 0, vencidos = 0;
             registros.forEach(item => {
                 if (item.inhabilitado) return;
-                const st = calcularEstado(item.fechaVencimiento).status;
+                const st = estadoEfectivo(item);
                 if (st === 'optimo') optimos++;
                 if (st === 'por_vencer') porVencer++;
                 if (st === 'vencido') vencidos++;
@@ -3496,6 +3519,7 @@ header #btnTheme svg{width:20px;height:20px}
             item.fechaRecepcion = normalizarFechaGuardada(item.fechaRecepcion || item.fecha_recepcion);
             item.fechaVencimiento = normalizarFechaGuardada(item.fechaVencimiento || item.fecha_vencimiento);
             if (item.inhabilitado === undefined) item.inhabilitado = false;
+            if ('fecha_revision' in item) item.fecha_revision = normalizarFechaGuardada(item.fecha_revision);
             return item;
         }
 
@@ -3571,6 +3595,7 @@ header #btnTheme svg{width:20px;height:20px}
                 ...item,
                 fechaRecepcion: normalizarFechaGuardada(item.fechaRecepcion) || null,
                 fechaVencimiento: normalizarFechaGuardada(item.fechaVencimiento) || null,
+                ...('fecha_revision' in item ? { fecha_revision: normalizarFechaGuardada(item.fecha_revision) || null } : {}),
                 inhabilitado: item.inhabilitado !== undefined ? item.inhabilitado : false
             }));
 
@@ -3703,6 +3728,112 @@ header #btnTheme svg{width:20px;height:20px}
         }
 
         /* ============ ESTADO DE VENCIMIENTO ============ */
+        /* HG-REVISADOS: lotes revisados en piso (por vencer / vencidos) con su destino */
+        let vistaActual = 'pendientes';
+        const DESTINOS = ['RETORNO A PROVEEDOR', 'TIENDA GALERIA'];
+
+        // Un lote por vencer o vencido que ya fue revisado deja de contar como tal
+        function estadoEfectivo(item) {
+            const st = calcularEstado(item.fechaVencimiento).status;
+            return (item.revisado && (st === 'por_vencer' || st === 'vencido')) ? 'revisado' : st;
+        }
+
+        function fechaLocalISO() {
+            const d = new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        function pintarTabs() {
+            [['tabPendientes', 'pendientes'], ['tabRevisados', 'revisados']].forEach(([id, v]) => {
+                const b = $(id);
+                if (!b) return;
+                const on = vistaActual === v;
+                b.classList.toggle('active', on);
+                b.setAttribute('aria-selected', on);
+            });
+        }
+
+        function cambiarVista(v) {
+            vistaActual = v;
+            pintarTabs();
+            filtrarEstado('todos');
+        }
+
+        function pedirDestino(titulo, cantidad, proveedor) {
+            return new Promise(resolve => {
+                const hayProv = !!(proveedor && proveedor !== 'S/P');
+                const def = hayProv ? 0 : 1;
+                const provTxt = hayProv
+                    ? 'Proveedor: <strong>' + esc(String(proveedor).toUpperCase()) + '</strong>'
+                    : 'Este lote <strong>no tiene proveedor</strong> registrado.';
+                const ov = document.createElement('div');
+                ov.className = 'modal-overlay';
+                ov.style.display = 'flex';
+                ov.style.zIndex = 1200;
+                ov.setAttribute('role', 'dialog');
+                ov.setAttribute('aria-modal', 'true');
+                ov.innerHTML = `
+                    <div class="modal-card" style="max-width:430px">
+                        <div class="modal-header"><h3>${esc(titulo)}</h3></div>
+                        <div class="modal-body">
+                            <p class="confirm-msg">${cantidad > 1 ? 'Se marcarán <strong>' + cantidad + '</strong> productos.' : provTxt}<br>¿Qué se decidió con ${cantidad > 1 ? 'ellos' : 'este lote'}?</p>
+                            <div class="form-group" style="margin-bottom:20px">
+                                <label for="selDestino">Destino</label>
+                                <select id="selDestino" style="min-height:38px;padding:8px 11px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--text)">
+                                    ${DESTINOS.map((d, i) => '<option' + (i === def ? ' selected' : '') + '>' + esc(d) + '</option>').join('')}
+                                </select>
+                            </div>
+                            <div class="modal-actions">
+                                <button type="button" class="btn btn-ghost" data-r="0">Cancelar</button>
+                                <button type="button" class="btn btn-save" data-r="1">Confirmar</button>
+                            </div>
+                        </div>
+                    </div>`;
+                document.body.appendChild(ov);
+                const fin = v => {
+                    document.removeEventListener('keydown', onKey, true);
+                    ov.remove();
+                    resolve(v);
+                };
+                const onKey = e => { if (e.key === 'Escape') { e.stopImmediatePropagation(); fin(null); } };
+                document.addEventListener('keydown', onKey, true);
+                ov.addEventListener('click', e => { if (e.target === ov) fin(null); });
+                ov.querySelectorAll('button').forEach(b => b.onclick = () =>
+                    fin(b.dataset.r === '1' ? ov.querySelector('#selDestino').value : null));
+                ov.querySelector('[data-r="1"]').focus();
+            });
+        }
+
+        async function marcarRevisados(items, destino) {
+            const previos = items.map(i => ({ ...i }));
+            const quien = ($('umNombre') && $('umNombre').textContent) || 'S/N';
+            const hoy = fechaLocalISO();
+            const nuevos = items.map(i => ({
+                ...i, revisado: true, destino: destino,
+                fecha_revision: hoy, revisado_por: quien
+            }));
+            if (!(await guardarDatosDB(nuevos))) return;
+            toast(nuevos.length + ' producto(s) revisado(s) → ' + destino + '.', {
+                duration: 7000,
+                action: { label: 'Deshacer', fn: () => guardarDatosDB(previos) }
+            });
+        }
+
+        async function quitarRevision(item) {
+            const previo = { ...item };
+            const ok = await guardarDatosDB([{ ...item, revisado: false, destino: null, fecha_revision: null, revisado_por: null }]);
+            if (ok) toast('Revisión quitada: vuelve a su estado por fecha.', {
+                duration: 6000, action: { label: 'Deshacer', fn: () => guardarDatosDB([previo]) }
+            });
+        }
+
+        async function revisarLote() {
+            const lista = obtenerRegistrosFiltrados().filter(i => ['por_vencer', 'vencido'].includes(estadoEfectivo(i)));
+            if (!lista.length) { toast('No hay productos por revisar en el filtro actual.', { type: 'warn' }); return; }
+            const destino = await pedirDestino('Marcar como revisados', lista.length);
+            if (destino) await marcarRevisados(lista, destino);
+        }
+
         function calcularEstado(fechaVencStr) {
             const norm = normalizarFechaGuardada(fechaVencStr);
             if (!norm) return { texto: 'SIN FECHA', clase: 'badge-sin-fecha', status: 'sin_fecha' };
@@ -3744,21 +3875,24 @@ header #btnTheme svg{width:20px;height:20px}
         }
 
         function actualizarDashboard() {
-            let optimos = 0, porVencer = 0, vencidos = 0, sinFecha = 0;
+            let optimos = 0, porVencer = 0, vencidos = 0, sinFecha = 0, revisados = 0;
 
             registros.forEach(item => {
                 if (item.inhabilitado) return;
-                const st = calcularEstado(item.fechaVencimiento).status;
+                const st = estadoEfectivo(item);
                 if (st === 'optimo') optimos++;
                 else if (st === 'por_vencer') porVencer++;
                 else if (st === 'vencido') vencidos++;
                 else if (st === 'sin_fecha') sinFecha++;
+                else if (st === 'revisado') revisados++;
             });
 
             animarNumero($('dashOptimos'), optimos);
             animarNumero($('dashPorVencer'), porVencer);
             animarNumero($('dashVencidos'), vencidos);
             animarNumero($('dashSinFecha'), sinFecha);
+            const cRev = $('contadorRevisados');
+            if (cRev) cRev.textContent = revisados.toLocaleString();
 
             actualizarContadorInhabilitados();
         }
@@ -3767,6 +3901,7 @@ header #btnTheme svg{width:20px;height:20px}
         function filtrarEstado(estado) {
             paginaActual = 1;
             filtroEstadoActual = estado;
+            if (estado !== 'todos' && vistaActual !== 'pendientes') { vistaActual = 'pendientes'; pintarTabs(); }
             document.querySelectorAll('.dash-card').forEach(c => {
                 const on = c.dataset.filter === estado;
                 c.classList.toggle('selected', on);
@@ -3805,8 +3940,13 @@ header #btnTheme svg{width:20px;height:20px}
                     if (!item.inhabilitado) return false;
                 } else {
                     if (item.inhabilitado) return false;
-                    const st = calcularEstado(item.fechaVencimiento).status;
-                    if (filtroEstadoActual !== 'todos' && st !== filtroEstadoActual) return false;
+                    const st = estadoEfectivo(item);
+                    if (vistaActual === 'revisados') {
+                        if (st !== 'revisado') return false;
+                    } else {
+                        if (st === 'revisado') return false;
+                        if (filtroEstadoActual !== 'todos' && st !== filtroEstadoActual) return false;
+                    }
                 }
 
                 if (!coincideFiltroStock(item)) return false;
@@ -3888,6 +4028,12 @@ header #btnTheme svg{width:20px;height:20px}
             if (item.inhabilitado) {
                 return `<span class="badge badge-inhabilitado" title="Vence: ${formatearFechaMostrar(item.fechaVencimiento)}">INHABILITADO</span>`;
             }
+            if (estadoEfectivo(item) === 'revisado') {
+                const real = calcularEstado(item.fechaVencimiento).status;
+                const cls = real === 'vencido' ? 'fv-danger' : 'fv-warn';
+                const ico = item.destino === 'RETORNO A PROVEEDOR' ? '↩' : '✔';
+                return `<span class="fv ${cls}" title="Revisado el ${formatearFechaMostrar(item.fecha_revision)} por ${esc(item.revisado_por || 'S/N')}">${formatearFechaMostrar(item.fechaVencimiento)}</span><span class="fv-dest">${ico} ${esc(item.destino || 'TIENDA GALERIA')}</span>`;
+            }
             const e = calcularEstado(item.fechaVencimiento);
             if (e.status === 'sin_fecha') return `<span class="fv-sin">S/F</span>`;
 
@@ -3901,6 +4047,8 @@ header #btnTheme svg{width:20px;height:20px}
 
         function actualizarTabla() {
             const tbody = $('tablaRegistros');
+            const btnLote = $('btnRevisarLote');
+            if (btnLote) btnLote.style.display = (vistaActual === 'pendientes' && ['por_vencer', 'vencido'].includes(filtroEstadoActual)) ? '' : 'none';
             tbody.innerHTML = '';
 
             const filtrados = obtenerRegistrosFiltrados();
@@ -3912,9 +4060,10 @@ header #btnTheme svg{width:20px;height:20px}
 
             if (totalRegistros === 0) {
                 const hayFiltros = $('inputBuscar').value.trim() || filtroEstadoActual !== 'todos' || filtroStockActual !== 'todos';
+                const sinRev = vistaActual === 'revisados' && !hayFiltros;
                 tbody.innerHTML = `<tr><td colspan="8"><div class="empty">
-                    <strong>${hayFiltros ? 'Sin resultados para este filtro' : 'Aún no hay registros'}</strong>
-                    ${hayFiltros ? 'Prueba con otro término, consulta el stock o quita los filtros.' : 'Completa el formulario de arriba para registrar la primera recepción.'}
+                    <strong>${sinRev ? 'Aún no hay productos revisados' : hayFiltros ? 'Sin resultados para este filtro' : 'Aún no hay registros'}</strong>
+                    ${hayFiltros ? 'Prueba con otro término, consulta el stock o quita los filtros.' : (sinRev ? 'Los lotes que marques como revisados desde Pendientes aparecerán aquí.' : 'Completa el formulario de arriba para registrar la primera recepción.')}
                     ${hayFiltros ? '<br><button class="btn btn-ghost" onclick="limpiarFiltros()">Limpiar filtros</button>' : ''}
                 </div></td></tr>`;
                 renderizarPaginacion(0, 1, 1);
@@ -4020,7 +4169,10 @@ header #btnTheme svg{width:20px;height:20px}
                     "Costo Total ($)": item.costoTotal || 0,
                     "Fecha Recepción": formatearFechaMostrar(item.fechaRecepcion),
                     "Fecha Vencimiento": formatearFechaMostrar(item.fechaVencimiento),
-                    "Estatus": item.inhabilitado ? 'INHABILITADO' : calcularEstado(item.fechaVencimiento).texto,
+                    "Estatus": item.inhabilitado ? 'INHABILITADO' : (estadoEfectivo(item) === 'revisado' ? 'REVISADO' : calcularEstado(item.fechaVencimiento).texto),
+                    "Destino": item.destino || '',
+                    "Fecha Revisión": item.fecha_revision ? formatearFechaMostrar(item.fecha_revision) : '',
+                    "Revisado por": item.revisado_por || '',
                     "Recibe": item.personaRecibe || 'S/N',
                     "Observaciones": item.observaciones || ''
                 };
@@ -4031,7 +4183,7 @@ header #btnTheme svg{width:20px;height:20px}
             XLSX.utils.book_append_sheet(workbook, worksheet, "Reporte Filtrado");
 
             const sufijoStock = filtroStockActual !== 'todos' ? `_${filtroStockActual}` : '';
-            XLSX.writeFile(workbook, `reporte_productos_${filtroEstadoActual}${sufijoStock}_${hoyISO()}.xlsx`);
+            XLSX.writeFile(workbook, `reporte_productos_${vistaActual === 'revisados' ? 'revisados' : filtroEstadoActual}${sufijoStock}_${hoyISO()}.xlsx`);
             toast(`Excel descargado con ${datosFiltrados.length.toLocaleString()} registros.`);
         }
 
@@ -4046,7 +4198,7 @@ header #btnTheme svg{width:20px;height:20px}
             $('modalFacturaLote').innerText = `Fac: ${item.numFactura || 'S/F'} | Lote: ${item.lote || 'S/L'}`;
             $('modalCantCostos').innerText = `${item.cantidad || 0} uds. recibidas | Unit: $${(item.costoUnitario || 0).toFixed(2)} | Total: $${(item.costoTotal || 0).toFixed(2)}`;
             $('modalRecibe').innerText = item.personaRecibe || 'S/N';
-            $('modalObservaciones').innerText = item.observaciones || '-';
+            $('modalObservaciones').innerText = (item.observaciones || '-') + (estadoEfectivo(item) === 'revisado' ? '  |  ✔ Revisado el ' + formatearFechaMostrar(item.fecha_revision) + ' por ' + (item.revisado_por || 'S/N') + ' → ' + (item.destino || '') : '');
 
             const btnInhabilitar = $('btnModalInhabilitar');
             if (item.inhabilitado) {
@@ -4071,6 +4223,20 @@ header #btnTheme svg{width:20px;height:20px}
                     });
                 });
             };
+
+            const btnRev = $('btnModalRevisar');
+            if (btnRev) {
+                const yaRev = estadoEfectivo(item) === 'revisado';
+                const stReal = calcularEstado(item.fechaVencimiento).status;
+                btnRev.innerHTML = yaRev ? '↩ Quitar revisión' : '✔ Revisado';
+                btnRev.style.display = (!item.inhabilitado && (yaRev || stReal === 'por_vencer' || stReal === 'vencido')) ? '' : 'none';
+                btnRev.onclick = async () => {
+                    cerrarModal();
+                    if (yaRev) return quitarRevision(item);
+                    const destino = await pedirDestino('Revisado en piso', 1, item.proveedor);
+                    if (destino) marcarRevisados([item], destino);
+                };
+            }
 
             $('btnModalEditar').onclick = () => {
                 cerrarModal();
@@ -4619,3 +4785,4 @@ header #btnTheme svg{width:20px;height:20px}
 </body>
 
 </html>
+<!-- HG-REVISADOS -->
