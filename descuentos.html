@@ -5093,6 +5093,9 @@
         async function gestionarEstadoSesion(session, eventName) {
             const box = $('userAuthContainer');
             if (session && session.user) {
+                const { data: pf } = await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle();
+                const rol = (pf && pf.rol) || 'empleado';
+                if (!['admin', 'recepcion', 'rrhh'].includes(rol)) { window.location.replace('index.html'); return; }
                 cerrarModalLogin();
                 const m = session.user.user_metadata || {};
                 const nombre = m.display_name || m.full_name || session.user.email.split('@')[0];

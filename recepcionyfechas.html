@@ -5481,6 +5481,18 @@
            2) Se cargan los registros (Supabase)
            3) El stock (tabla stock_real de Supabase) se pide aparte, sin bloquear nada
            Cada paso está aislado con try/catch.                          */
+        async function hgRolPermitido(session, roles) {
+            if (!session || !session.user) return true;
+            try {
+                const { data } = await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle();
+                const rol = (data && data.rol) || 'empleado';
+                return roles.includes(rol);
+            } catch (e) {
+                console.warn('No se pudo verificar el rol:', e);
+                return false;
+            }
+        }
+
         window.addEventListener('DOMContentLoaded', async () => {
             try { inicializarTema(); } catch (e) { console.error(e); }
 
@@ -5499,9 +5511,17 @@
 
             try {
                 const { data: { session } } = await supabaseClient.auth.getSession();
+                if (session && !(await hgRolPermitido(session, ['admin', 'recepcion']))) {
+                    window.location.replace('index.html');
+                    return;
+                }
                 gestionarEstadoSesion(session);
 
-                supabaseClient.auth.onAuthStateChange((_event, s) => {
+                supabaseClient.auth.onAuthStateChange(async (_event, s) => {
+                    if (s && !(await hgRolPermitido(s, ['admin', 'recepcion']))) {
+                        window.location.replace('index.html');
+                        return;
+                    }
                     gestionarEstadoSesion(s);
                 });
             } catch (e) {

@@ -600,8 +600,8 @@
             top: 50%;
             transform: translateY(-50%);
             z-index: 3;
-            width: 158px;
-            padding: 12px 14px;
+            width: 160px;
+            padding: 10px 13px;
             border-radius: 14px;
             color: #fff;
             background: rgba(255, 255, 255, .12);
@@ -634,8 +634,8 @@
         }
 
         .tasa-bcv .tb-hoy {
-            margin: 4px 0 2px;
-            font-size: 1.45rem;
+            margin: 3px 0 1px;
+            font-size: 1.4rem;
             font-weight: 800;
             letter-spacing: -.03em;
             line-height: 1.1
@@ -650,15 +650,36 @@
 
         .tasa-bcv .tb-ayer {
             display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 6px;
-            font-size: .72rem;
+            flex-direction: column;
+            gap: 1px;
+            font-size: .68rem;
             opacity: .92
         }
 
-        .tasa-bcv .tb-var {
+        .tasa-bcv .tb-prev-dia {
+            font-weight: 600;
+            opacity: .8;
+            white-space: nowrap
+        }
+
+        .tasa-bcv .tb-prev-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px
+        }
+
+        .tasa-bcv .tb-prev-val {
             font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap
+        }
+
+        .tasa-bcv .tb-var {
+            flex: none;
+            font-size: .66rem;
+            font-weight: 700;
+            white-space: nowrap;
             padding: 1px 6px;
             border-radius: 999px;
             background: rgba(255, 255, 255, .16)
@@ -2225,7 +2246,7 @@
             <button type="button" class="icon-btn" onclick="toggleSidebar()" aria-label="Contraer o expandir menú"><i
                     data-lucide="menu"></i></button>
             <div class="titles">
-                <h1>Sistema Centralizado de Gestión <span class="version-tag" data-no-i18n>v1.0</span></h1>
+                <h1>Sistema Centralizado de Gestión <span class="version-tag" data-no-i18n>v2.3</span></h1>
             </div>
             <div class="tb-right">
                 <button type="button" class="lang-btn" data-no-i18n onclick="cambiarIdioma()" title="Idioma / 语言"
@@ -2268,7 +2289,12 @@
                 <aside class="tasa-bcv" id="tasaBcv" aria-live="polite" data-no-i18n>
                     <div class="tb-head"><span>Tasa BCV</span><span class="tb-fecha" id="tbFecha"></span></div>
                     <div class="tb-hoy" id="tbHoy"><small>Bs</small>--</div>
-                    <div class="tb-ayer"><span id="tbAyer">Anterior: --</span><span class="tb-var" id="tbVar"></span>
+                    <div class="tb-ayer">
+                        <span class="tb-prev-dia" id="tbAyer">Anterior: --</span>
+                        <span class="tb-prev-row">
+                            <span class="tb-prev-val" id="tbPrevVal"></span>
+                            <span class="tb-var" id="tbVar"></span>
+                        </span>
                     </div>
                 </aside>
             </section>
@@ -2905,23 +2931,31 @@
                 document.getElementById('tbFecha').textContent = fmtFecha(hoy.fecha);
                 document.getElementById('tbHoy').innerHTML = '<small>Bs</small>' + fmtBs(hoy.usd);
                 const elAyer = document.getElementById('tbAyer');
+                const elPrev = document.getElementById('tbPrevVal');
                 const elVar = document.getElementById('tbVar');
                 if (ayer) {
-                    elAyer.textContent = 'Anterior (' + fmtFecha(ayer.fecha) + '): ' + fmtBs(ayer.usd);
+                    if (elAyer) elAyer.textContent = 'Anterior ' + fmtFecha(ayer.fecha);
+                    if (elPrev) elPrev.textContent = fmtBs(ayer.usd);
                     const pct = (hoy.usd - ayer.usd) / ayer.usd * 100;
-                    elVar.textContent = (pct >= 0 ? '▲ ' : '▼ ') + Math.abs(pct).toFixed(2) + '%';
-                    elVar.className = 'tb-var ' + (pct >= 0 ? 'up' : 'down');
+                    if (elVar) {
+                        elVar.textContent = (pct >= 0 ? '▲ ' : '▼ ') + Math.abs(pct).toFixed(2) + '%';
+                        elVar.className = 'tb-var ' + (pct >= 0 ? 'up' : 'down');
+                    }
                 } else {
-                    elAyer.textContent = 'Anterior: no disponible';
-                    elVar.textContent = '';
-                    elVar.className = 'tb-var';
+                    if (elAyer) elAyer.textContent = 'Anterior';
+                    if (elPrev) elPrev.textContent = '--';
+                    if (elVar) { elVar.textContent = ''; elVar.className = 'tb-var'; }
                 }
             } catch (err) {
                 console.warn('Tasa BCV no disponible', err);
                 document.getElementById('tbFecha').textContent = '';
                 document.getElementById('tbHoy').innerHTML = '<small>Bs</small>--';
-                document.getElementById('tbAyer').textContent = 'Tasa no disponible';
-                document.getElementById('tbVar').textContent = '';
+                const elAyer = document.getElementById('tbAyer');
+                const elPrev = document.getElementById('tbPrevVal');
+                const elVar = document.getElementById('tbVar');
+                if (elAyer) elAyer.textContent = 'Anterior';
+                if (elPrev) elPrev.textContent = 'No disponible';
+                if (elVar) { elVar.textContent = ''; elVar.className = 'tb-var'; }
             } finally {
                 box.classList.remove('cargando');
             }
@@ -3078,12 +3112,12 @@
         (function () {
             'use strict';
             const MODULOS_PANEL = [
-                { id: 'recepcion', nombre: 'Recepción y Fechas', desc: 'Registro de mercancía y control de vencimientos.', icono: 'package-check', color: 'green', categoria: 'Inventario', ruta: 'recepcionyfechas.html', estado: 'activo' },
-                { id: 'descuentos', nombre: 'Descuentos para Empleados', desc: 'Cobro de productos al personal.', icono: 'tag', color: 'blue', categoria: 'Personal', ruta: 'descuentos.html', estado: 'activo' },
-                { id: 'recetas', nombre: 'Recetas y Costos', desc: 'Escandallos, insumos y precios sugeridos.', icono: 'calculator', color: 'violet', categoria: 'Producción', ruta: 'recetarioycostos.html', estado: 'activo' },
-                { id: 'ti', nombre: 'TI Equipos', desc: 'Inventario y mantenimiento de equipos.', icono: 'monitor', color: 'slate', categoria: 'Sistemas', ruta: 'modulo4.html', estado: 'activo' },
-                { id: 'auditoria', nombre: 'Auditoría', desc: 'Control de cambios y registro de actividad.', icono: 'shield-check', color: 'teal', categoria: 'Control', ruta: 'auditoria.html', estado: 'activo', roles: ['auditor', 'admin'] },
-                { id: 'proveedores', nombre: 'Proveedores y Devoluciones', desc: 'Gestiona proveedores y devoluciones.', icono: 'truck', color: 'orange', categoria: 'Compras', ruta: 'proveedores.html', estado: 'activo', roles: ['admin', 'compras', 'sistemas'] }
+                { id: 'consulta', nombre: 'Consulta de Productos', desc: 'Escanea códigos y consulta precios, stock y fichas.', icono: 'barcode', color: 'blue', categoria: 'Consulta', ruta: 'consulta.html', estado: 'activo', roles: ['admin', 'recepcion', 'empleado'] },
+                { id: 'recepcion', nombre: 'Recepción y Fechas', desc: 'Registro de mercancía y control de vencimientos.', icono: 'package-check', color: 'green', categoria: 'Inventario', ruta: 'recepcionyfechas.html', estado: 'activo', roles: ['admin', 'recepcion'] },
+                { id: 'recetas', nombre: 'Recetas y Costos', desc: 'Escandallos, insumos y precios sugeridos.', icono: 'calculator', color: 'violet', categoria: 'Producción', ruta: 'recetarioycostos.html', estado: 'activo', roles: ['admin', 'recepcion'] },
+                { id: 'proveedores', nombre: 'Proveedores y Devoluciones', desc: 'Gestiona proveedores y devoluciones.', icono: 'truck', color: 'orange', categoria: 'Compras', ruta: 'proveedores.html', estado: 'activo', roles: ['admin', 'compras', 'recepcion'] },
+                { id: 'descuentos', nombre: 'Descuentos para Empleados', desc: 'Cobro de productos al personal.', icono: 'tag', color: 'blue', categoria: 'Personal', ruta: 'descuentos.html', estado: 'activo', roles: ['admin', 'recepcion', 'rrhh'] },
+                { id: 'auditoria', nombre: 'Auditoría', desc: 'Control de cambios y registro de actividad.', icono: 'shield-check', color: 'teal', categoria: 'Control', ruta: 'auditoria.html', estado: 'activo', roles: ['admin'] }
             ];
             let rolPanelActual = null;
             const normalizar = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -3150,7 +3184,7 @@
                     const clienteSupabase = (typeof supabaseClient !== 'undefined') ? supabaseClient : window.supabaseClient;
                     if (session && clienteSupabase) {
                         const { data: perfil } = await clienteSupabase.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle();
-                        rolPanelActual = (perfil && perfil.rol) || null;
+                        rolPanelActual = (perfil && perfil.rol) || 'empleado';
                     }
                 } catch (error) {
                     console.warn('No se pudo consultar el rol del usuario:', error);

@@ -1,178 +1,455 @@
-/* usuarios-admin.js — "Crear usuario" en el menú de usuario de todos los módulos.
-   Se carga justo después de conexion.js. Solo aparece si perfiles.rol === 'admin'.
-   La seguridad real está en la Edge Function 'crear-usuario' (el botón oculto es solo comodidad). */
+/* usuarios-admin.js — Gestión de usuarios desde el menú de usuario.
+   Se carga después de conexion.js. Solo muestra la opción si perfiles.rol === 'admin'.
+   La seguridad real está en la Edge Function 'admin-usuarios'. */
 (function () {
-  const DOMINIO = '@hipermarket.com';
-  let esAdmin = false, modal = null;
+  'use strict';
+
+  const FN = 'admin-usuarios';
+  const ROLES = [
+    { v: 'admin', t: 'Administrador' },
+    { v: 'compras', t: 'Compras' },
+    { v: 'recepcion', t: 'Recepción' },
+    { v: 'rrhh', t: 'RRHH' },
+    { v: 'empleado', t: 'Empleado' },
+  ];
+  const ROL_TEXTO = Object.fromEntries(ROLES.map((r) => [r.v, r.t]));
+  const MODULOS_POR_ROL = {
+    admin: 'Consulta, Recepción, Recetas, Proveedores, Descuentos, Auditoría',
+    compras: 'Proveedores',
+    recepcion: 'Consulta, Recepción, Recetas, Proveedores, Descuentos',
+    rrhh: 'Descuentos',
+    empleado: 'Consulta',
+  };
+
+  let esAdmin = false;
+  let miId = null;
+  let modal = null;
+  let usuarios = [];
+  let editId = null;
+  let cargando = false;
+  let scrollPrevio = '';
 
   const css = `
-.cu-ov{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:16px;overflow-y:auto;background:rgba(8,20,12,.55);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s}
-.cu-ov.on{opacity:1;pointer-events:auto}
-.cu-card{position:relative;overflow:hidden;width:100%;max-width:420px;max-height:calc(100dvh - 32px);overflow-y:auto;padding:34px 32px 22px;background:#fff;color:#1f2937;border:1px solid #e2e8f0;border-radius:22px;box-shadow:0 30px 60px -15px rgba(0,0,0,.45);transform:translateY(18px) scale(.97);transition:transform .35s cubic-bezier(.22,.8,.3,1);font-family:'Inter',system-ui,sans-serif}
-.cu-ov.on .cu-card{transform:none}
-.cu-card:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#22a24f,#f5b000,#22a24f)}
-.cu-card:after{content:"";position:absolute;left:50%;top:-130px;width:280px;height:280px;transform:translateX(-50%);background:radial-gradient(circle,rgba(34,162,79,.25),transparent 70%);pointer-events:none}
-.cu-card>*{position:relative;z-index:1}
-.cu-card.shake{animation:cu-shake .5s cubic-bezier(.36,.07,.19,.97)}
-@keyframes cu-shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
-.cu-logo{width:76px;height:76px;margin:0 auto 14px;display:grid;place-items:center;border-radius:50%;background:#fff;border:3px solid #f5b000;box-shadow:0 12px 26px -10px rgba(0,0,0,.45),0 0 0 7px rgba(34,162,79,.14)}
-.cu-logo img{width:56px;height:56px;object-fit:contain}
-.cu-card h3{margin:0 0 4px;text-align:center;font-size:1.4rem;font-weight:800;letter-spacing:-.02em;color:inherit}
-.cu-card .cu-sub{margin:0 0 22px;text-align:center;font-size:.88rem;color:#64748b}
-.cu-g{margin-bottom:14px}
-.cu-g label{display:block;margin-bottom:6px;font-size:.82rem;font-weight:600;opacity:.85}
-.cu-f{position:relative;display:flex;align-items:center}
-.cu-f .cu-ico{position:absolute;left:14px;color:#64748b;pointer-events:none}
-.cu-f input{width:100%;padding:13px 14px 13px 44px;font:inherit;font-size:.92rem;color:inherit;background:#f4f6f8;border:1px solid #e2e8f0;border-radius:12px;transition:border-color .2s,box-shadow .2s}
-.cu-f input:focus{outline:none;border-color:#22a24f;box-shadow:0 0 0 4px rgba(34,162,79,.22)}
-.cu-ghost{position:absolute;left:45px;right:12px;overflow:hidden;white-space:pre;pointer-events:none;font:inherit;font-size:.92rem;color:#9aa5b1}
-.cu-ghost i{font-style:normal;visibility:hidden}
-.cu-f.pw input{padding-right:48px}
-.cu-eye{position:absolute;right:8px;width:34px;height:34px;display:grid;place-items:center;border:0;background:transparent;color:#64748b;border-radius:8px;cursor:pointer}
-.cu-eye:hover{background:rgba(34,162,79,.12)}
-.cu-msg{display:none;margin:2px 0 12px;padding:10px 12px;font-size:.82rem;font-weight:600;line-height:1.35;border-radius:10px}
-.cu-msg.err{color:#b91c1c;background:#fef2f2;border:1px solid #fecaca}
-.cu-msg.ok{color:#166534;background:#f0fdf4;border:1px solid #bbf7d0}
-.cu-btn{width:100%;margin-top:4px;padding:14px;font:inherit;font-weight:700;font-size:.95rem;color:#fff;background:linear-gradient(135deg,#22a24f,#14532d);border:0;border-radius:12px;cursor:pointer;box-shadow:0 12px 24px -12px rgba(20,83,45,.75);transition:transform .15s,box-shadow .2s}
-.cu-btn:hover{transform:translateY(-1px)}
-.cu-btn:active{transform:scale(.98)}
-.cu-btn:disabled{opacity:.65;cursor:wait}
-.cu-cancel{display:block;margin:12px auto 0;padding:6px 12px;border:0;background:transparent;font:inherit;font-size:.82rem;font-weight:600;color:#64748b;cursor:pointer}
-.cu-cancel:hover{text-decoration:underline}
-.cu-foot{margin:14px 0 0;text-align:center;font-size:.72rem;font-weight:600;color:#64748b;opacity:.85}
-body.dark-mode .cu-card,body.theme-dark .cu-card,body.dark .cu-card,[data-theme=dark] .cu-card{background:#16211a;color:#e6f0e9;border-color:#263329}
-body.dark-mode .cu-f input,body.theme-dark .cu-f input,body.dark .cu-f input,[data-theme=dark] .cu-f input{background:#101a14;border-color:#263329}
-body.dark-mode .cu-msg.err,body.theme-dark .cu-msg.err,body.dark .cu-msg.err,[data-theme=dark] .cu-msg.err{background:#7f1d1d;color:#fecaca;border-color:#b91c1c}
-body.dark-mode .cu-msg.ok,body.theme-dark .cu-msg.ok,body.dark .cu-msg.ok,[data-theme=dark] .cu-msg.ok{background:#14532d;color:#bbf7d0;border-color:#166534}
-@media(max-width:480px){.cu-card{padding:24px 18px 18px;border-radius:18px}.cu-logo{width:62px;height:62px;margin-bottom:10px}.cu-logo img{width:44px;height:44px}.cu-card h3{font-size:1.22rem}.cu-card .cu-sub{margin-bottom:16px}.cu-f input,.cu-ghost{font-size:.86rem}}`;
+.hu-ov{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:16px;overflow-y:auto;background:rgba(8,20,12,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .22s}
+.hu-ov.on{opacity:1;pointer-events:auto}
+.hu-card{position:relative;width:100%;max-width:760px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#fff;color:#1f2937;border:1px solid #e2e8f0;border-radius:20px;box-shadow:0 30px 60px -15px rgba(0,0,0,.45);overflow:hidden;transform:translateY(14px) scale(.98);transition:transform .28s cubic-bezier(.22,.8,.3,1);font-family:'Inter',system-ui,sans-serif}
+.hu-ov.on .hu-card{transform:none}
+.hu-card:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#22a24f,#f5b000,#22a24f);z-index:2}
+.hu-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:22px 24px 16px;border-bottom:1px solid #eef2f5}
+.hu-head h3{margin:0;font-size:1.22rem;font-weight:800;letter-spacing:-.02em;color:inherit}
+.hu-head p{margin:4px 0 0;font-size:.82rem;color:#64748b}
+.hu-x{width:36px;height:36px;flex:none;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:#64748b;font-size:1.4rem;line-height:1;cursor:pointer}
+.hu-x:hover{background:#eef2f5;color:#1f2937}
+.hu-body{padding:18px 24px 24px;overflow-y:auto}
+.hu-toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.hu-search{flex:1 1 220px;min-width:0}
+.hu-search input{width:100%;padding:11px 14px;font:inherit;font-size:.9rem;color:inherit;background:#f4f6f8;border:1px solid #e2e8f0;border-radius:11px}
+.hu-search input:focus{outline:none;border-color:#22a24f;box-shadow:0 0 0 4px rgba(34,162,79,.18)}
+.hu-btn{padding:11px 18px;border:0;border-radius:11px;font:inherit;font-weight:700;font-size:.86rem;cursor:pointer;transition:transform .15s,background .2s}
+.hu-btn:active{transform:scale(.98)}
+.hu-btn:disabled{opacity:.6;cursor:wait}
+.hu-btn.primary{background:linear-gradient(135deg,#22a24f,#14532d);color:#fff;box-shadow:0 10px 20px -12px rgba(20,83,45,.7)}
+.hu-btn.primary:hover{background:linear-gradient(135deg,#22a24f,#1b7a3a)}
+.hu-btn.ghost{background:transparent;border:1px solid #e2e8f0;color:inherit}
+.hu-btn.ghost:hover{background:#f4f6f8}
+.hu-msg{display:none;margin:0 0 12px;padding:10px 12px;font-size:.82rem;font-weight:600;line-height:1.35;border-radius:10px}
+.hu-msg.err{display:block;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca}
+.hu-msg.ok{display:block;color:#166534;background:#f0fdf4;border:1px solid #bbf7d0}
+.hu-list{display:flex;flex-direction:column;gap:8px}
+.hu-row{display:flex;align-items:center;gap:12px;padding:11px 13px;background:#fbfdfc;border:1px solid #e7edf1;border-radius:13px}
+.hu-av{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;color:#fff;font-weight:800;font-size:.95rem;background:hsl(var(--h,145) 52% 40%)}
+.hu-info{flex:1;min-width:0}
+.hu-info strong{display:block;font-size:.93rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hu-info small{display:block;font-size:.77rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hu-role{flex:none;font-size:.68rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.hu-role.r-admin{background:#dcfce7;color:#166534}
+.hu-role.r-compras{background:#e0f2fe;color:#075985}
+.hu-role.r-recepcion{background:#ede9fe;color:#5b21b6}
+.hu-role.r-rrhh{background:#fef3c7;color:#92400e}
+.hu-role.r-empleado{background:#f1f5f9;color:#475569}
+.hu-last{flex:none;min-width:92px;text-align:right;font-size:.72rem;color:#64748b;white-space:nowrap}
+.hu-gear{flex:none;width:38px;height:38px;display:grid;place-items:center;border:1px solid #e2e8f0;border-radius:10px;background:#fff;color:#475569;font-size:1rem;cursor:pointer}
+.hu-gear:hover{border-color:#22a24f;color:#166534;background:#f0fdf4}
+.hu-empty{padding:28px 16px;text-align:center;font-size:.9rem;color:#64748b}
+.hu-form{display:flex;flex-direction:column;gap:14px}
+.hu-form[hidden],#huVistaLista[hidden]{display:none}
+.hu-back{align-self:flex-start;padding:0 0 2px;border:0;background:transparent;color:#16803c;font:inherit;font-size:.84rem;font-weight:700;cursor:pointer}
+.hu-back:hover{text-decoration:underline}
+.hu-field label{display:block;margin-bottom:6px;font-size:.78rem;font-weight:700;color:#334155}
+.hu-field input,.hu-field select{width:100%;padding:12px 14px;font:inherit;font-size:.92rem;color:inherit;background:#f4f6f8;border:1px solid #e2e8f0;border-radius:11px}
+.hu-field input:focus,.hu-field select:focus{outline:none;border-color:#22a24f;box-shadow:0 0 0 4px rgba(34,162,79,.18)}
+.hu-field select:disabled{opacity:.65;cursor:not-allowed}
+.hu-pw{position:relative}
+.hu-pw input{padding-right:46px}
+.hu-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border:0;background:transparent;border-radius:8px;cursor:pointer;font-size:1rem;color:#64748b}
+.hu-eye:hover{background:rgba(34,162,79,.12)}
+.hu-note{margin:-6px 0 0;font-size:.74rem;color:#64748b}
+.hu-acciones{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+body.dark-mode .hu-card,body.dark .hu-card,body.theme-dark .hu-card,[data-theme=dark] .hu-card{background:#121e19;color:#e8f2ec;border-color:#263329}
+body.dark-mode .hu-head,body.dark .hu-head,body.theme-dark .hu-head,[data-theme=dark] .hu-head{border-color:#223329}
+body.dark-mode .hu-head p,body.dark .hu-head p,body.theme-dark .hu-head p,[data-theme=dark] .hu-head p{color:#93aa9f}
+body.dark-mode .hu-search input,body.dark .hu-search input,body.theme-dark .hu-search input,[data-theme=dark] .hu-search input,body.dark-mode .hu-field input,body.dark .hu-field input,body.theme-dark .hu-field input,[data-theme=dark] .hu-field input,body.dark-mode .hu-field select,body.dark .hu-field select,body.theme-dark .hu-field select,[data-theme=dark] .hu-field select{background:#0e1914;border-color:#263329;color:#e8f2ec}
+body.dark-mode .hu-row,body.dark .hu-row,body.theme-dark .hu-row,[data-theme=dark] .hu-row{background:#16211a;border-color:#263329}
+body.dark-mode .hu-info small,body.dark .hu-info small,body.theme-dark .hu-info small,[data-theme=dark] .hu-info small,body.dark-mode .hu-last,body.dark .hu-last,body.theme-dark .hu-last,[data-theme=dark] .hu-last,body.dark-mode .hu-note,body.dark .hu-note,body.theme-dark .hu-note,[data-theme=dark] .hu-note{color:#93aa9f}
+body.dark-mode .hu-field label,body.dark .hu-field label,body.theme-dark .hu-field label,[data-theme=dark] .hu-field label{color:#c7d8ce}
+body.dark-mode .hu-gear,body.dark .hu-gear,body.theme-dark .hu-gear,[data-theme=dark] .hu-gear{background:#16211a;border-color:#263329;color:#cbd5e1}
+body.dark-mode .hu-gear:hover,body.dark .hu-gear:hover,body.theme-dark .hu-gear:hover,[data-theme=dark] .hu-gear:hover{background:#14532d;color:#bbf7d0;border-color:#166534}
+body.dark-mode .hu-x:hover,body.dark .hu-x:hover,body.theme-dark .hu-x:hover,[data-theme=dark] .hu-x:hover{background:#223329;color:#e8f2ec}
+body.dark-mode .hu-btn.ghost,body.dark .hu-btn.ghost,body.theme-dark .hu-btn.ghost,[data-theme=dark] .hu-btn.ghost{border-color:#263329}
+body.dark-mode .hu-btn.ghost:hover,body.dark .hu-btn.ghost:hover,body.theme-dark .hu-btn.ghost:hover,[data-theme=dark] .hu-btn.ghost:hover{background:#223329}
+body.dark-mode .hu-msg.err,body.dark .hu-msg.err,body.theme-dark .hu-msg.err,[data-theme=dark] .hu-msg.err{background:#7f1d1d;border-color:#b91c1c;color:#fecaca}
+body.dark-mode .hu-msg.ok,body.dark .hu-msg.ok,body.theme-dark .hu-msg.ok,[data-theme=dark] .hu-msg.ok{background:#14532d;border-color:#166534;color:#bbf7d0}
+body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark .hu-role.r-empleado,[data-theme=dark] .hu-role.r-empleado{background:#1f2d26;color:#c7d8ce}
+@media(max-width:640px){.hu-ov{padding:0;align-items:stretch}.hu-card{max-width:100%;max-height:100dvh;border-radius:0}.hu-head{padding:18px 16px 14px}.hu-body{padding:14px 16px 20px}.hu-last{display:none}.hu-role{font-size:.62rem;padding:3px 7px}.hu-toolbar .hu-btn.primary{width:100%}}
+`;
 
-  const svg = (d) => `<svg class="cu-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-  const ICO = {
-    user: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
-    mail: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'),
-    lock: svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
-    check: svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="m9.5 16 2 2 3.5-4"/>'),
-  };
-  const EYE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const esc = (s) =>
+    String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const normalizar = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const hue = (s) => [...String(s || 'U')].reduce((t, c) => t + c.charCodeAt(0), 0) * 47 % 360;
+  const $ = (sel) => modal.querySelector(sel);
 
-  function pw(id, label, ico, auto) {
-    return `<div class="cu-g"><label for="${id}">${label}</label><div class="cu-f pw">${ico}
-      <input type="password" id="${id}" placeholder="••••••••" autocomplete="${auto}" required>
-      <button type="button" class="cu-eye" data-eye="${id}" aria-label="Mostrar contraseña">${EYE}</button></div></div>`;
+  function textoError(error) {
+    return (async () => {
+      let t = 'No se pudo completar la operación.';
+      try {
+        const j = await error.context.json();
+        t = j.error || j.message || t;
+      } catch (_) {
+        if (error && error.message) t = error.message;
+      }
+      return t;
+    })();
   }
 
   function construir() {
-    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    if (!document.getElementById('huEstilos')) {
+      const st = document.createElement('style');
+      st.id = 'huEstilos';
+      st.textContent = css;
+      document.head.appendChild(st);
+    }
+
     modal = document.createElement('div');
-    modal.className = 'cu-ov'; modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true');
-    modal.innerHTML = `<div class="cu-card">
-      <div class="cu-logo"><img src="logo solo g.png" alt="" onerror="this.onerror=null;this.src='logo.png'"></div>
-      <h3>Crear usuario</h3>
-      <p class="cu-sub">Registra una nueva cuenta corporativa.</p>
-      <form id="cuForm" novalidate>
-        <div class="cu-g"><label for="cuNombre">Nombre de usuario</label><div class="cu-f">${ICO.user}
-          <input id="cuNombre" placeholder="Ej: María Pérez" autocomplete="off" required></div></div>
-        <div class="cu-g"><label for="cuEmail">Correo electrónico</label><div class="cu-f suf">${ICO.mail}
-          <input id="cuEmail" placeholder="usuario" autocomplete="off" autocapitalize="off" required>
-          <span class="cu-ghost" aria-hidden="true"><i id="cuGhostTxt">usuario</i>${DOMINIO}</span></div></div>
-        ${pw('cuPass', 'Contraseña', ICO.lock, 'new-password')}
-        ${pw('cuPass2', 'Confirmar contraseña', ICO.check, 'new-password')}
-        <div class="cu-msg" id="cuMsg" role="alert"></div>
-        <button type="submit" class="cu-btn" id="cuBtn">Crear usuario</button>
-        <button type="button" class="cu-cancel" id="cuCancel">Cancelar</button>
-      </form>
-      <p class="cu-foot">🔒 Solo administradores · Hipergalerias C.A.</p></div>`;
+    modal.className = 'hu-ov';
+    modal.innerHTML = `
+      <div class="hu-card" role="dialog" aria-modal="true" aria-labelledby="huTitulo">
+        <div class="hu-head">
+          <div>
+            <h3 id="huTitulo">Usuarios</h3>
+            <p id="huSub">Administra cuentas, roles y accesos.</p>
+          </div>
+          <button type="button" class="hu-x" id="huCerrar" aria-label="Cerrar">×</button>
+        </div>
+        <div class="hu-body">
+          <div id="huVistaLista">
+            <div class="hu-toolbar">
+              <div class="hu-search">
+                <input id="huBuscar" type="search" placeholder="Buscar por nombre o correo..." autocomplete="off" aria-label="Buscar usuario">
+              </div>
+              <button type="button" class="hu-btn primary" id="huNuevo">＋ Nuevo usuario</button>
+            </div>
+            <div class="hu-msg" id="huMsgLista" role="alert"></div>
+            <div class="hu-list" id="huLista"></div>
+          </div>
+
+          <form id="huVistaForm" class="hu-form" hidden novalidate>
+            <button type="button" class="hu-back" id="huVolver">← Volver a la lista</button>
+            <div class="hu-field">
+              <label for="huNombre">Nombre</label>
+              <input id="huNombre" autocomplete="off" placeholder="Ej: María Pérez" required>
+            </div>
+            <div class="hu-field">
+              <label for="huEmail">Correo electrónico</label>
+              <input id="huEmail" type="email" autocomplete="off" placeholder="usuario@hipermarket.com" required>
+            </div>
+            <div class="hu-field">
+              <label for="huRol">Rol</label>
+              <select id="huRol"></select>
+            </div>
+            <div class="hu-field">
+              <label for="huPass" id="huPassLabel">Contraseña</label>
+              <div class="hu-pw">
+                <input id="huPass" type="password" autocomplete="new-password" placeholder="••••••••">
+                <button type="button" class="hu-eye" id="huEye" aria-label="Mostrar contraseña">👁️</button>
+              </div>
+              <p class="hu-note" id="huPassNote">Mínimo 8 caracteres.</p>
+            </div>
+            <div class="hu-msg" id="huMsgForm" role="alert"></div>
+            <div class="hu-acciones">
+              <button type="button" class="hu-btn ghost" id="huCancelar">Cancelar</button>
+              <button type="submit" class="hu-btn primary" id="huGuardar">Guardar</button>
+            </div>
+          </form>
+        </div>
+      </div>`;
+
     document.body.appendChild(modal);
+
+    $('#huRol').innerHTML = ROLES.map((r) => `<option value="${r.v}">${r.t} (${MODULOS_POR_ROL[r.v]})</option>`).join('');
 
     modal.addEventListener('mousedown', (e) => { if (e.target === modal) cerrar(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.classList.contains('on')) cerrar(); });
-    modal.querySelector('#cuCancel').onclick = cerrar;
-    modal.querySelectorAll('[data-eye]').forEach((b) => b.onclick = () => {
-      const i = modal.querySelector('#' + b.dataset.eye); i.type = i.type === 'password' ? 'text' : 'password';
-    });
-    // Si pegan un correo completo, nos quedamos solo con la parte antes de la @
-    modal.querySelector('#cuEmail').addEventListener('input', (e) => { e.target.value = e.target.value.split('@')[0].replace(/\s/g, '').toLowerCase(); $('cuGhostTxt').textContent = e.target.value || 'usuario'; });
-    modal.querySelector('#cuForm').addEventListener('submit', enviar);
-  }
 
-  const $ = (id) => modal.querySelector('#' + id);
-  function msg(t, tipo) { const m = $('cuMsg'); m.textContent = t; m.className = 'cu-msg ' + tipo; m.style.display = 'block'; }
-  function error(t) { msg(t, 'err'); const c = modal.querySelector('.cu-card'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
+    $('#huCerrar').onclick = cerrar;
+    $('#huCancelar').onclick = () => { if (editId) vistaLista(); else cerrar(); };
+    $('#huVolver').onclick = vistaLista;
+    $('#huNuevo').onclick = () => abrirForm(null);
+    $('#huBuscar').addEventListener('input', renderLista);
+    $('#huVistaForm').addEventListener('submit', guardar);
+    $('#huEye').onclick = () => {
+      const input = $('#huPass');
+      input.type = input.type === 'password' ? 'text' : 'password';
+      $('#huEye').textContent = input.type === 'password' ? '👁️' : '🙈';
+    };
+    $('#huLista').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-edit]');
+      if (b) abrirForm(b.dataset.edit);
+    });
+  }
 
   function abrir() {
     if (!esAdmin) return;
     if (!modal) construir();
-    modal.querySelector('#cuForm').reset(); $('cuGhostTxt').textContent = 'usuario'; $('cuMsg').style.display = 'none';
-    try { if (typeof cerrarUserMenu === 'function') cerrarUserMenu(); if (typeof toggleMenuUsuario === 'function') toggleMenuUsuario(false); } catch (_) {} // cierra el menú de usuario
+    cerrarMenus();
+    scrollPrevio = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     modal.classList.add('on');
-    setTimeout(() => $('cuNombre').focus(), 250);
+    vistaLista();
+    cargarUsuarios();
   }
-  function cerrar() { modal && modal.classList.remove('on'); }
 
-  async function enviar(e) {
-    e.preventDefault();
-    const nombre = $('cuNombre').value.trim(), local = $('cuEmail').value.trim();
-    const p1 = $('cuPass').value, p2 = $('cuPass2').value;
-    $('cuMsg').style.display = 'none';
-    if (nombre.length < 2) return error('Escribe el nombre de usuario.');
-    if (!/^[a-z0-9._-]+$/.test(local)) return error('El correo solo admite letras, números, punto, guion y guion bajo.');
-    if (p1.length < 8) return error('La contraseña debe tener al menos 8 caracteres.');
-    if (p1 !== p2) return error('Las contraseñas no coinciden.');
+  function cerrar() {
+    if (!modal) return;
+    modal.classList.remove('on');
+    document.body.style.overflow = scrollPrevio || '';
+  }
 
-    const btn = $('cuBtn'); btn.disabled = true; btn.textContent = 'Creando...';
+  function cerrarMenus() {
+    try { if (typeof cerrarUserMenu === 'function') cerrarUserMenu(); } catch (_) { }
+    try { if (typeof toggleMenuUsuario === 'function') toggleMenuUsuario(false); } catch (_) { }
+  }
+
+  function vistaLista() {
+    editId = null;
+    $('#huVistaLista').hidden = false;
+    $('#huVistaForm').hidden = true;
+    $('#huTitulo').textContent = 'Usuarios';
+    $('#huSub').textContent = 'Administra cuentas, roles y accesos.';
+  }
+
+  function abrirForm(id) {
+    editId = id || null;
+    const u = editId ? usuarios.find((x) => x.id === editId) : null;
+    $('#huVistaLista').hidden = true;
+    $('#huVistaForm').hidden = false;
+    msgForm('', '');
+    $('#huNombre').value = u ? u.nombre : '';
+    $('#huEmail').value = u ? u.email : '';
+    $('#huRol').value = u ? u.rol : 'empleado';
+    $('#huPass').value = '';
+    $('#huPass').type = 'password';
+    $('#huEye').textContent = '👁️';
+
+    const esYo = !!u && u.id === miId;
+    $('#huRol').disabled = esYo;
+    if (esYo) $('#huRol').value = 'admin';
+
+    $('#huTitulo').textContent = u ? 'Editar usuario' : 'Nuevo usuario';
+    $('#huSub').textContent = u ? u.email : 'Crea una cuenta corporativa.';
+    $('#huPassLabel').textContent = u ? 'Nueva contraseña (opcional)' : 'Contraseña';
+    $('#huPassNote').textContent = u
+      ? (esYo ? 'No puedes cambiar tu propio rol.' : 'Déjala vacía para no cambiarla.')
+      : 'Mínimo 8 caracteres.';
+
+    setTimeout(() => $('#huNombre').focus(), 60);
+  }
+
+  function renderLista() {
+    const cont = $('#huLista');
+    if (!usuarios.length) {
+      cont.innerHTML = '<div class="hu-empty">No hay usuarios para mostrar.</div>';
+      return;
+    }
+    const q = normalizar($('#huBuscar').value);
+    const filtrados = usuarios.filter((u) => !q || normalizar(u.nombre + ' ' + u.email).includes(q));
+    if (!filtrados.length) {
+      cont.innerHTML = '<div class="hu-empty">Ningún usuario coincide con la búsqueda.</div>';
+      return;
+    }
+    cont.innerHTML = filtrados.map((u) => {
+      const rol = ROL_TEXTO[u.rol] ? u.rol : 'empleado';
+      const fecha = u.last_sign_in_at
+        ? new Date(u.last_sign_in_at).toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+        : 'Nunca';
+      return `<div class="hu-row">
+        <span class="hu-av" style="--h:${hue(u.nombre)}">${esc((u.nombre || '?').charAt(0))}</span>
+        <div class="hu-info">
+          <strong>${esc(u.nombre)}${u.id === miId ? ' (tú)' : ''}</strong>
+          <small>${esc(u.email)}</small>
+        </div>
+        <span class="hu-role r-${esc(rol)}">${esc(ROL_TEXTO[u.rol] || u.rol)}</span>
+        <span class="hu-last">${esc(fecha)}</span>
+        <button type="button" class="hu-gear" data-edit="${esc(u.id)}" title="Editar usuario" aria-label="Editar ${esc(u.nombre)}">⚙️</button>
+      </div>`;
+    }).join('');
+  }
+
+  async function cargarUsuarios() {
+    if (cargando) return;
+    cargando = true;
+    msgLista('', '');
+    $('#huLista').innerHTML = '<div class="hu-empty">Cargando usuarios…</div>';
     try {
-      const { data, error: err } = await supabaseClient.functions.invoke('crear-usuario', {
-        body: { nombre, email: local + DOMINIO, password: p1 },
-      });
-      if (err) {
-        let t = 'No se pudo crear el usuario.';
-        try { t = (await err.context.json()).error || t; } catch (_) {}
-        return error(t);
-      }
-      if (data && data.error) return error(data.error);
-      msg('✅ Usuario creado: ' + local + DOMINIO, 'ok');
-      $('cuForm').reset();
-      setTimeout(cerrar, 2200);
-    } catch (ex) { error('Error de conexión: ' + ex.message); }
-    finally { btn.disabled = false; btn.textContent = 'Crear usuario'; }
+      const { data, error } = await supabaseClient.functions.invoke(FN, { body: { action: 'list' } });
+      if (error) return falloLista(await textoError(error));
+      if (data && data.error) return falloLista(data.error);
+      usuarios = Array.isArray(data && data.users) ? data.users : [];
+      renderLista();
+    } catch (ex) {
+      falloLista('Error de conexión: ' + (ex.message || ex));
+    } finally {
+      cargando = false;
+    }
   }
 
-  // ---- Inserta/quita la opción en el menú de usuario (cualquier módulo) ----
-  function sincronizar() {
-    document.querySelectorAll('button[onclick*="ejecutarLogout"]').forEach((logout) => {
-      const previo = logout.previousElementSibling;
-      const hay = previo && previo.classList.contains('cu-item');
-      if (esAdmin && !hay) {
-        const b = document.createElement('button');
-        b.type = 'button'; b.setAttribute('role', 'menuitem');
-        b.className = logout.className.replace(/\b(danger|user-item-danger)\b/g, '').trim() + ' cu-item';
-        b.textContent = '＋ Crear usuario';
-        b.onclick = abrir;
-        logout.before(b);
-      } else if (!esAdmin && hay) previo.remove();
-    });
+  function falloLista(texto) {
+    $('#huLista').innerHTML = '<div class="hu-empty">No se pudo cargar la lista.</div>';
+    msgLista(texto, 'err');
   }
+
+  function msgLista(texto, tipo) {
+    const m = $('#huMsgLista');
+    if (!texto) { m.style.display = 'none'; m.textContent = ''; m.className = 'hu-msg'; return; }
+    m.textContent = texto;
+    m.className = 'hu-msg ' + tipo;
+    m.style.display = 'block';
+  }
+
+  function msgForm(texto, tipo) {
+    const m = $('#huMsgForm');
+    if (!texto) { m.style.display = 'none'; m.textContent = ''; m.className = 'hu-msg'; return; }
+    m.textContent = texto;
+    m.className = 'hu-msg ' + tipo;
+    m.style.display = 'block';
+  }
+
+  async function guardar(e) {
+    e.preventDefault();
+    msgForm('', '');
+
+    const nombre = $('#huNombre').value.trim();
+    const email = $('#huEmail').value.trim().toLowerCase();
+    const rol = $('#huRol').value;
+    const pass = $('#huPass').value;
+
+    if (nombre.length < 2) return msgForm('Escribe el nombre del usuario.', 'err');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msgForm('Escribe un correo válido.', 'err');
+    if (!editId && pass.length < 8) return msgForm('La contraseña debe tener al menos 8 caracteres.', 'err');
+    if (editId && pass && pass.length < 8) return msgForm('La nueva contraseña debe tener al menos 8 caracteres.', 'err');
+
+    const btn = $('#huGuardar');
+    btn.disabled = true;
+    btn.textContent = editId ? 'Guardando…' : 'Creando…';
+
+    const body = editId
+      ? { action: 'update', id: editId, nombre, email, rol }
+      : { action: 'create', nombre, email, rol, password: pass };
+    if (editId && pass) body.password = pass;
+
+    try {
+      const { data, error } = await supabaseClient.functions.invoke(FN, { body });
+      if (error) return msgForm(await textoError(error), 'err');
+      if (data && data.error) return msgForm(data.error, 'err');
+
+      const u = data && data.user;
+      const fueEdicion = !!editId;
+      if (u) {
+        const i = usuarios.findIndex((x) => x.id === u.id);
+        if (i >= 0) usuarios[i] = u; else usuarios.push(u);
+        vistaLista();
+        renderLista();
+        msgLista(fueEdicion ? '✅ Usuario actualizado.' : '✅ Usuario creado.', 'ok');
+      } else {
+        const aviso = fueEdicion ? '✅ Usuario actualizado.' : '✅ Usuario creado.';
+        vistaLista();
+        await cargarUsuarios();
+        msgLista(aviso, 'ok');
+      }
+    } catch (ex) {
+      msgForm('Error de conexión: ' + (ex.message || ex), 'err');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Guardar';
+    }
+  }
+
+  /* ---------- Opción en el menú de usuario ---------- */
+  function menuContenedor() {
+    return document.getElementById('userDropdown') || document.querySelector('.user-panel') || null;
+  }
+
+  function sincronizar() {
+    const cont = menuContenedor();
+    const actuales = document.querySelectorAll('[data-hg-users]');
+
+    if (!esAdmin || !cont) {
+      actuales.forEach((el) => el.remove());
+      return;
+    }
+
+    actuales.forEach((el) => { if (el.parentElement !== cont) el.remove(); });
+    if (cont.querySelector('[data-hg-users]')) return;
+
+    const logout = cont.querySelector('.uitem.danger, .user-item-danger');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('data-hg-users', '1');
+    b.setAttribute('role', 'menuitem');
+    b.className = cont.id === 'userDropdown' ? 'uitem' : 'user-item';
+    b.textContent = '⚙️ Opciones de Usuario';
+    b.onclick = () => { cerrarMenus(); abrir(); };
+
+    if (logout) cont.insertBefore(b, logout);
+    else cont.appendChild(b);
+  }
+
   let pend = false;
-  const programar = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; sincronizar(); }); };
+  function programar() {
+    if (pend) return;
+    pend = true;
+    requestAnimationFrame(() => { pend = false; sincronizar(); });
+  }
 
   async function evaluarRol(session) {
     esAdmin = false;
+    miId = session && session.user ? session.user.id : null;
     try {
       if (session && session.user) {
-        const { data } = await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle();
+        const { data } = await supabaseClient
+          .from('perfiles')
+          .select('rol')
+          .eq('id', session.user.id)
+          .maybeSingle();
         esAdmin = !!data && data.rol === 'admin';
-        console.info('[usuarios-admin] rol en perfiles:', data ? data.rol : '(sin fila)', '→ admin:', esAdmin);
       }
-    } catch (ex) { console.warn('[usuarios-admin] no se pudo leer perfiles', ex); }
+    } catch (ex) {
+      console.warn('[usuarios-admin] no se pudo leer perfiles', ex);
+    }
     sincronizar();
+    if (!esAdmin && modal) cerrar();
   }
 
   function iniciar() {
-    console.info('[usuarios-admin] cargado');
-    if (typeof supabaseClient === 'undefined' || !supabaseClient) { console.warn('[usuarios-admin] supabaseClient no existe: revisa que conexion.js cargue antes'); return; }
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) {
+      console.warn('[usuarios-admin] supabaseClient no existe: revisa que conexion.js cargue antes');
+      return;
+    }
     new MutationObserver(programar).observe(document.body, { childList: true, subtree: true });
     supabaseClient.auth.getSession().then(({ data }) => evaluarRol(data.session));
     supabaseClient.auth.onAuthStateChange((_ev, s) => setTimeout(() => evaluarRol(s), 0));
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
+  else iniciar();
 })();

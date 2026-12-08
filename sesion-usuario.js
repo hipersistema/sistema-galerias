@@ -11,7 +11,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nombreDe = u => { const m = u.user_metadata || {}; const n = m.display_name || m.full_name || (u.email || '').split('@')[0]; return n.charAt(0).toUpperCase() + n.slice(1); };
-  const PAGINAS = { 'index.html': 'Panel principal', 'recepcionyfechas.html': 'Recepción de Producto', 'descuentos.html': 'Descuentos a empleados', 'recetarioycostos.html': 'Recetario y costos', 'auditoria.html': 'Auditoría', 'modulo4.html': 'TI Equipos' };
+  const PAGINAS = { 'index.html': 'Panel principal', 'consulta.html': 'Consulta de Productos', 'recepcionyfechas.html': 'Recepción de Producto', 'proveedores.html': 'Proveedores y Devoluciones', 'descuentos.html': 'Descuentos a empleados', 'recetarioycostos.html': 'Recetario y costos', 'auditoria.html': 'Auditoría' };
   const modulo = () => PAGINAS[location.pathname.split('/').pop() || 'index.html'] || 'Sistema';
   const hue = s => [...s].reduce((t, c) => t + c.charCodeAt(0), 0) * 47 % 360;
 

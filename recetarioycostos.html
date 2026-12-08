@@ -2860,15 +2860,28 @@
       renderizarFilasCreador();
     }
 
+    async function hgRolPermitido(session, roles) {
+      if (!session || !session.user) return true;
+      try {
+        const { data } = await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle();
+        const rol = (data && data.rol) || 'empleado';
+        return roles.includes(rol);
+      } catch (e) { console.warn('No se pudo verificar el rol:', e); return false; }
+    }
+
     document.addEventListener('DOMContentLoaded', async () => {
       initTheme();
       comprobarCategoriaSubreceta();
       agregarFilaReceta();
       if (typeof supabaseClient !== 'undefined') {
         const { data: { session } } = await supabaseClient.auth.getSession();
+        if (session && !(await hgRolPermitido(session, ['admin', 'recepcion']))) { window.location.replace('index.html'); return; }
         gestionarEstadoSesion(session);
         await cargarSiHaySesion(session);
-        supabaseClient.auth.onAuthStateChange((_e, s) => { gestionarEstadoSesion(s); cargarSiHaySesion(s); });
+        supabaseClient.auth.onAuthStateChange(async (_e, s) => {
+          if (s && !(await hgRolPermitido(s, ['admin', 'recepcion']))) { window.location.replace('index.html'); return; }
+          gestionarEstadoSesion(s); cargarSiHaySesion(s);
+        });
       } else {
         await cargarDeSupabase();
       }

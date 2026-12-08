@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Consulta de precios</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0b6e4f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Consulta">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <style>
+        :root {
+            --bg: #f3f5f4;
+            --card: #fff;
+            --tx: #14201b;
+            --mut: #64736c;
+            --line: #dde4e0;
+            --ac: #0b6e4f;
+            --ac2: #e3f3ec;
+            --warn: #b45309;
+            --bad: #b42318;
+            --r: 16px
+        }
+
+        @media (prefers-color-scheme:dark) {
+            :root {
+                --bg: #0e1512;
+                --card: #17211c;
+                --tx: #e8f0ec;
+                --mut: #8da097;
+                --line: #27352e;
+                --ac: #3ecf9a;
+                --ac2: #14352a;
+                --warn: #f5a524;
+                --bad: #ff6b5e
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0
+        }
+
+        body {
+            font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--tx);
+            padding-top: env(safe-area-inset-top)
+        }
+
+        .hide {
+            display: none !important
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px
+        }
+
+        header h1 {
+            font-size: 18px;
+            margin: 0
+        }
+
+        button,
+        input {
+            font: inherit
+        }
+
+        .btn {
+            border: 0;
+            border-radius: 12px;
+            background: var(--ac);
+            color: #fff;
+            padding: 12px 16px;
+            font-weight: 600
+        }
+
+        .btn.ghost {
+            background: var(--ac2);
+            color: var(--ac)
+        }
+
+        .btn.sm {
+            padding: 6px 12px;
+            font-size: 14px
+        }
+
+        .btn:disabled {
+            opacity: .5
+        }
+
+        input {
+            width: 100%;
+            border: 1px solid var(--line);
+            background: var(--card);
+            color: var(--tx);
+            border-radius: 12px;
+            padding: 12px 14px
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--r);
+            padding: 14px 16px;
+            margin: 0 16px 12px
+        }
+
+        #login {
+            padding: 24px 16px;
+            max-width: 420px;
+            margin: 0 auto
+        }
+
+        #login h2 {
+            margin: 8px 0 16px
+        }
+
+        #login input {
+            margin-bottom: 10px
+        }
+
+        .err {
+            color: var(--bad);
+            font-size: 14px;
+            min-height: 20px
+        }
+
+        main {
+            padding-bottom: calc(84px + env(safe-area-inset-bottom))
+        }
+
+        nav {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            background: var(--card);
+            border-top: 1px solid var(--line);
+            padding-bottom: env(safe-area-inset-bottom)
+        }
+
+        nav button {
+            flex: 1;
+            border: 0;
+            background: none;
+            color: var(--mut);
+            padding: 12px 4px;
+            font-weight: 600
+        }
+
+        nav button.on {
+            color: var(--ac)
+        }
+
+        .cam {
+            position: relative;
+            margin: 0 16px 12px;
+            border-radius: var(--r);
+            overflow: hidden;
+            background: #000;
+            aspect-ratio: 4/3;
+            display: flex;
+            align-items: center;
+            justify-content: center
+        }
+
+        .cam video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover
+        }
+
+        .cam .line {
+            position: absolute;
+            left: 10%;
+            right: 10%;
+            top: 50%;
+            height: 2px;
+            background: rgba(255, 80, 80, .85);
+            box-shadow: 0 0 8px rgba(255, 80, 80, .8)
+        }
+
+        .cam .start {
+            position: absolute
+        }
+
+        .manual {
+            display: flex;
+            gap: 8px;
+            margin: 0 16px 12px
+        }
+
+        .status {
+            margin: 0 16px 12px;
+            color: var(--mut);
+            font-size: 14px;
+            min-height: 20px
+        }
+
+        .status.bad {
+            color: var(--bad)
+        }
+
+        .name {
+            font-size: 19px;
+            font-weight: 700;
+            margin: 0
+        }
+
+        .sub {
+            color: var(--mut);
+            font-size: 14px;
+            margin: 2px 0 10px
+        }
+
+        .price {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            flex-wrap: wrap
+        }
+
+        .price b {
+            font-size: 34px;
+            color: var(--ac)
+        }
+
+        .price span {
+            font-size: 18px;
+            color: var(--mut)
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 8px 0;
+            border-top: 1px solid var(--line)
+        }
+
+        .row span:first-child {
+            color: var(--mut)
+        }
+
+        .row span:last-child {
+            font-weight: 600;
+            text-align: right
+        }
+
+        .warn {
+            color: var(--warn)
+        }
+
+        .tag {
+            display: inline-block;
+            background: var(--ac2);
+            color: var(--ac);
+            border-radius: 999px;
+            padding: 2px 10px;
+            font-size: 12px;
+            font-weight: 700
+        }
+
+        .adm {
+            border-color: var(--ac)
+        }
+
+        .adm h3 {
+            margin: 0 0 4px;
+            font-size: 13px;
+            color: var(--ac);
+            text-transform: uppercase;
+            letter-spacing: .04em
+        }
+
+        .hist-i {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 0;
+            border-top: 1px solid var(--line)
+        }
+
+        .hist-i:first-child {
+            border-top: 0
+        }
+
+        .hist-i small {
+            color: var(--mut)
+        }
+
+        .spin {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid var(--line);
+            border-top-color: var(--ac);
+            border-radius: 50%;
+            animation: s .7s linear infinite;
+            vertical-align: -2px;
+            margin-right: 6px
+        }
+
+        @keyframes s {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- LOGIN -->
+    <section id="login" class="hide">
+        <div style="text-align:right"><button class="btn ghost sm" onclick="toggleLang()" data-i18n="langBtn"></button>
+        </div>
+        <h2 data-i18n="title"></h2>
+        <input id="lEmail" type="email" autocomplete="username" autocapitalize="none" data-i18n-ph="email">
+        <input id="lPass" type="password" autocomplete="current-password" data-i18n-ph="pass">
+        <div class="err" id="lErr"></div>
+        <button class="btn" style="width:100%" id="lBtn" data-i18n="login"></button>
+    </section>
+
+    <!-- APP -->
+    <section id="app" class="hide">
+        <header>
+            <h1 data-i18n="title"></h1><span class="tag" id="roleTag"></span>
+        </header>
+        <main>
+            <div id="tab-scan">
+                <div class="cam">
+                    <video id="video" playsinline muted></video>
+                    <div class="line hide" id="camLine"></div>
+                    <button class="btn start" id="camBtn" data-i18n="startCam"></button>
+                </div>
+                <div class="manual">
+                    <input id="manual" inputmode="numeric" autocomplete="off" data-i18n-ph="manual">
+                    <button class="btn" id="goBtn" data-i18n="go"></button>
+                </div>
+                <div class="status" id="status"></div>
+                <div id="ficha"></div>
+            </div>
+
+            <div id="tab-hist" class="hide">
+                <div class="card" id="histBox"></div>
+            </div>
+
+            <div id="tab-me" class="hide">
+                <div class="card">
+                    <div class="row"><span data-i18n="account"></span><span id="meEmail"></span></div>
+                    <div class="row"><span data-i18n="role"></span><span id="meRole"></span></div>
+                </div>
+                <div class="card" style="display:flex;gap:8px">
+                    <button class="btn ghost" style="flex:1" onclick="toggleLang()" data-i18n="langBtn"></button>
+                    <button class="btn" style="flex:1" id="outBtn" data-i18n="logout"></button>
+                </div>
+            </div>
+        </main>
+        <nav>
+            <button data-tab="scan" class="on" data-i18n="tScan"></button>
+            <button data-tab="hist" data-i18n="tHist"></button>
+            <button data-tab="me" data-i18n="tMe"></button>
+        </nav>
+    </section>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+    <script>
+        // === CONFIG: copia estos dos valores de otro módulo (ej. recepcionyfechas.html) ===
+        const SUPABASE_URL = 'https://dsnihbjwhmzfgzqtvqyz.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_i1ITZ86VPmkQ6uJ_N0gmGw_-1GSyGTT';
+        // =================================================================================
+
+        const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const $ = id => document.getElementById(id);
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const store = {
+            get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+            set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+        };
+
+        /* ---------- Idiomas ---------- */
+        const T = {
+            es: {
+                title: 'Consulta de precios', email: 'Correo', pass: 'Contraseña', login: 'Iniciar sesión', loginErr: 'Usuario o contraseña incorrectos',
+                langBtn: '中文', tScan: 'Escanear', tHist: 'Historial', tMe: 'Mi cuenta', startCam: 'Activar cámara', manual: 'Código de barras o interno', go: 'Buscar',
+                sale: 'Precio venta (USD)', saleBs: 'Precio venta (Bs)', rate: 'Tasa', floor: 'Piso de venta', store: 'Depósito', total: 'Inventario total',
+                sold30: 'Ventas 30 días', cover: 'Cobertura', months: 'meses', supplier: 'Último proveedor', lastEntry: 'Última entrada',
+                cost: 'Costo (USD)', costBs: 'Costo (Bs)', margin: 'Margen', suggested: 'Pedido sugerido', admin: 'Solo administrador',
+                loading: 'Consultando…', notFound: 'Producto no encontrado', noReply: 'La PC no responde. Intenta de nuevo en un momento.', error: 'Error',
+                logout: 'Cerrar sesión', account: 'Cuenta', role: 'Rol', rAdmin: 'Administrador', rEmp: 'Empleado', empty: 'Sin consultas todavía',
+                negNote: 'sistema:', camErr: 'No se pudo abrir la cámara', stopCam: 'Detener cámara'
+            },
+            zh: {
+                title: '价格查询', email: '账号（邮箱）', pass: '密码', login: '登录', loginErr: '账号或密码错误',
+                langBtn: 'Español', tScan: '扫描', tHist: '历史', tMe: '我的', startCam: '开启相机', manual: '条码或内部编码', go: '查询',
+                sale: '售价（美元）', saleBs: '售价（Bs）', rate: '汇率', floor: '售场库存', store: '仓库库存', total: '总库存',
+                sold30: '近30天销量', cover: '可售月数', months: '个月', supplier: '最近供应商', lastEntry: '最近进货日期',
+                cost: '进货价（美元）', costBs: '进货价（Bs）', margin: '利润率', suggested: '建议订货量', admin: '仅管理员',
+                loading: '查询中…', notFound: '未找到该商品', noReply: '电脑无响应，请稍后重试。', error: '出错了',
+                logout: '退出登录', account: '账号', role: '角色', rAdmin: '管理员', rEmp: '员工', empty: '暂无记录',
+                negNote: '系统：', camErr: '无法打开相机', stopCam: '关闭相机'
+            }
+        };
+        let lang = store.get('lang') || (navigator.language || '').startsWith('zh') ? 'zh' : 'es';
+        if (store.get('lang')) lang = store.get('lang');
+        const t = k => (T[lang] && T[lang][k]) || T.es[k] || k;
+        function applyLang() {
+            document.documentElement.lang = lang;
+            document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = t(e.dataset.i18n));
+            document.querySelectorAll('[data-i18n-ph]').forEach(e => e.placeholder = t(e.dataset.i18nPh));
+            $('camBtn').textContent = scanning ? t('stopCam') : t('startCam');
+            if (user) { $('roleTag').textContent = isAdmin ? t('rAdmin') : t('rEmp'); $('meRole').textContent = $('roleTag').textContent; renderHist(); if (lastView) renderFicha(lastView.d, lastView.a); }
+        }
+        function toggleLang() { lang = lang === 'es' ? 'zh' : 'es'; store.set('lang', lang); applyLang(); }
+
+        /* ---------- Sesión ---------- */
+        let user = null, isAdmin = false;
+        async function leerRol(u) {
+            try {
+                const { data } = await sb.from('perfiles').select('rol').eq('id', u.id).maybeSingle();
+                return (data && data.rol) || 'empleado';
+            } catch (e) { return 'empleado'; }
+        }
+        async function entrar(u) {
+            const rol = await leerRol(u);
+            if (!['admin', 'recepcion', 'empleado'].includes(rol)) {
+                await sb.auth.signOut();
+                user = null; isAdmin = false;
+                $('lErr').textContent = 'Tu rol no tiene acceso a la consulta.';
+                $('login').classList.remove('hide');
+                $('app').classList.add('hide');
+                return;
+            }
+            user = u; isAdmin = rol === 'admin';
+            $('login').classList.add('hide'); $('app').classList.remove('hide');
+            $('meEmail').textContent = u.email || '';
+            applyLang();
+        }
+        $('lBtn').onclick = async () => {
+            $('lErr').textContent = '';
+            const { data, error } = await sb.auth.signInWithPassword({ email: $('lEmail').value.trim(), password: $('lPass').value });
+            if (error) { $('lErr').textContent = t('loginErr'); return; }
+            $('lPass').value = ''; entrar(data.user);
+        };
+        $('lPass').addEventListener('keydown', e => { if (e.key === 'Enter') $('lBtn').click(); });
+        $('outBtn').onclick = async () => { await stopCam(); await sb.auth.signOut(); user = null; isAdmin = false; lastView = null; $('ficha').innerHTML = ''; $('app').classList.add('hide'); $('login').classList.remove('hide'); };
+
+        /* ---------- Pestañas ---------- */
+        document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+            document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+            ['scan', 'hist', 'me'].forEach(n => $('tab-' + n).classList.toggle('hide', n !== b.dataset.tab));
+            if (b.dataset.tab !== 'scan') stopCam();
+        });
+
+        /* ---------- Sonido "pick" (sin archivos) ---------- */
+        let actx = null;
+        function initAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { } }
+        function beep() {
+            if (!actx) return;
+            const o = actx.createOscillator(), g = actx.createGain();
+            o.type = 'square'; o.frequency.value = 1900;
+            g.gain.setValueAtTime(.18, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .12);
+            o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + .12);
+        }
+
+        /* ---------- Cámara ---------- */
+        let scanning = false, stream = null, reader = null;
+        async function startCam() {
+            initAudio();
+            const v = $('video');
+            try {
+                if ('BarcodeDetector' in window) {
+                    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+                    v.srcObject = stream; await v.play();
+                    const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39'] });
+                    scanning = true;
+                    (async () => { while (scanning) { try { const r = await det.detect(v); if (r.length) onCode(r[0].rawValue); } catch (e) { } await sleep(150); } })();
+                } else {
+                    const h = new Map();
+                    h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E, ZXing.BarcodeFormat.CODE_128, ZXing.BarcodeFormat.CODE_39]);
+                    h.set(ZXing.DecodeHintType.TRY_HARDER, true);
+                    reader = new ZXing.BrowserMultiFormatReader(h, 250);
+                    scanning = true;
+                    await reader.decodeFromConstraints({ video: { facingMode: 'environment' }, audio: false }, v, (res) => { if (res) onCode(res.getText()); });
+                }
+                $('camLine').classList.remove('hide');
+            } catch (e) { scanning = false; setStatus(t('camErr'), true); }
+            applyLang();
+        }
+        async function stopCam() {
+            scanning = false;
+            try { if (reader) { reader.reset(); reader = null; } } catch (e) { }
+            if (stream) { stream.getTracks().forEach(x => x.stop()); stream = null; }
+            const v = $('video'); v.srcObject = null;
+            $('camLine').classList.add('hide');
+            applyLang();
+        }
+        $('camBtn').onclick = () => scanning ? stopCam() : startCam();
+
+        /* ---------- Consulta ---------- */
+        let busy = false, lastCode = '', lastAt = 0, lastView = null;
+        function checkOk(c) { // valida dígito de control EAN-8, UPC-A y EAN-13
+            if (!/^(\d{8}|\d{12,13})$/.test(c)) return true; // códigos internos: pasan
+            const d = c.split('').map(Number), chk = d.pop();
+            const sum = d.reverse().reduce((s, n, i) => s + n * (i % 2 === 0 ? 3 : 1), 0);
+            return (10 - sum % 10) % 10 === chk;
+        }
+
+        function onCode(raw) {
+            const c = String(raw).trim(), now = Date.now();
+            if (!c || busy || !checkOk(c) || (c === lastCode && now - lastAt < 3000)) return;
+            lastCode = c; lastAt = now; beep(); consultar(c);
+        }
+        $('goBtn').onclick = () => { initAudio(); const c = $('manual').value.trim(); if (c) { lastCode = c; lastAt = Date.now(); consultar(c); } };
+        $('manual').addEventListener('keydown', e => { if (e.key === 'Enter') $('goBtn').click(); });
+
+        function setStatus(msg, bad) { const s = $('status'); s.className = 'status' + (bad ? ' bad' : ''); s.innerHTML = msg || ''; }
+        function variantes(c) {
+            const v = [];
+            if (/^\d{12}$/.test(c)) v.push('0' + c);          // UPC-A -> EAN-13
+            if (/^0\d{12}$/.test(c)) v.push(c.slice(1));      // EAN-13 con 0 -> UPC-A
+            return v;
+        }
+        async function pedir(codigo) {
+            const { data: s, error } = await sb.from('consulta_solicitudes').insert({ codigo }).select('id').single();
+            if (error) throw error;
+            for (let i = 0; i < 20; i++) {
+                await sleep(i < 3 ? 500 : 800);
+                const { data: e } = await sb.from('consulta_solicitudes').select('estado').eq('id', s.id).single();
+                if (e && e.estado !== 'pendiente') {
+                    if (e.estado !== 'lista') return { estado: e.estado };
+                    const { data: p } = await sb.from('consulta_respuestas').select('datos').eq('solicitud_id', s.id).single();
+                    let a = null;
+                    if (isAdmin) { const { data: x } = await sb.from('consulta_respuestas_admin').select('datos').eq('solicitud_id', s.id).maybeSingle(); a = x && x.datos; }
+                    return { estado: 'lista', datos: p.datos, admin: a };
+                }
+            }
+            return { estado: 'timeout' };
+        }
+        async function consultar(codigo) {
+            busy = true; setStatus('<span class="spin"></span>' + t('loading'));
+            try {
+                let r = await pedir(codigo);
+                if (r.estado === 'no_encontrado') for (const alt of variantes(codigo)) { r = await pedir(alt); if (r.estado !== 'no_encontrado') break; }
+                if (r.estado === 'lista') { setStatus(''); lastView = { d: r.datos, a: r.admin }; renderFicha(r.datos, r.admin); addHist(r.datos); }
+                else if (r.estado === 'no_encontrado') { setStatus(t('notFound') + ': ' + esc(codigo), true); $('ficha').innerHTML = ''; }
+                else if (r.estado === 'timeout') setStatus(t('noReply'), true);
+                else setStatus(t('error'), true);
+            } catch (e) { setStatus(t('error') + ': ' + esc(e.message || e), true); }
+            busy = false;
+        }
+
+        /* ---------- Ficha ---------- */
+        const fmt = (n, d = 2) => n == null ? '—' : Number(n).toLocaleString(lang === 'zh' ? 'zh-CN' : 'es-VE', { minimumFractionDigits: d, maximumFractionDigits: d });
+        const fecha = s => { if (!s) return '—'; const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; };
+        function almacen(d, re) { return (d.stock || []).find(x => re.test(x.almacen || '')); }
+        function filaStock(label, f) {
+            if (!f) return `<div class="row"><span>${label}</span><span>—</span></div>`;
+            const neg = f.cantidad < 0;
+            return `<div class="row"><span>${label}</span><span class="${neg ? 'warn' : ''}">${neg ? '⚠ 0 <small>(' + t('negNote') + ' ' + fmt(f.cantidad, 0) + ')</small>' : fmt(f.cantidad, 0)}</span></div>`;
+        }
+        function renderFicha(d, a) {
+            const total = Math.max(0, (d.stock || []).reduce((s, f) => s + Math.max(0, f.cantidad), 0));
+            const cob = d.ventas_30d > 0 ? fmt(total / d.ventas_30d, 1) + ' ' + t('months') : '—';
+            const p = d.proveedor;
+            let h = `<div class="card">
+    <p class="name">${esc(d.nombre)}</p>
+    <p class="sub">${esc(d.codigo)} · ${esc(d.presentacion || '')}${d.activo ? '' : ' · ⚠ inactivo'}</p>
+    <div class="price"><b>$ ${fmt(d.venta_usd)}</b><span>Bs ${fmt(d.venta_bs)}</span></div>
+    <div class="row"><span>${t('rate')}</span><span>${fmt(d.tasa)}</span></div>
+    ${filaStock(t('floor'), almacen(d, /piso/i))}
+    ${filaStock(t('store'), almacen(d, /dep/i))}
+    <div class="row"><span>${t('total')}</span><span>${fmt(total, 0)}</span></div>
+    <div class="row"><span>${t('sold30')}</span><span>${fmt(d.ventas_30d, 0)}</span></div>
+    <div class="row"><span>${t('cover')}</span><span>${cob}</span></div>
+    <div class="row"><span>${t('supplier')}</span><span>${p ? esc(p.nombre) : '—'}</span></div>
+    <div class="row"><span>${t('lastEntry')}</span><span>${p ? fecha(p.fecha) : '—'}</span></div>
+  </div>`;
+            if (isAdmin && a) {
+                const m = d.venta_usd > 0 ? (d.venta_usd - a.costo_usd) / d.venta_usd * 100 : null;
+                h += `<div class="card adm"><h3>${t('admin')}</h3>
+      <div class="row"><span>${t('cost')}</span><span>$ ${fmt(a.costo_usd)}</span></div>
+      <div class="row"><span>${t('costBs')}</span><span>Bs ${fmt(a.costo_bs)}</span></div>
+      <div class="row"><span>${t('margin')}</span><span>${m == null ? '—' : fmt(m, 1) + ' %'}</span></div>
+      <div class="row"><span>${t('suggested')}</span><span>${fmt(a.pedido_sugerido, 0)}</span></div></div>`;
+            }
+            $('ficha').innerHTML = h;
+        }
+
+        /* ---------- Historial (solo datos públicos, sin costo) ---------- */
+        let hist = [];
+        try { hist = JSON.parse(store.get('hist') || '[]'); } catch (e) { }
+        function addHist(d) {
+            hist = [{ c: d.codigo, n: d.nombre, p: d.venta_usd, ts: Date.now() }].concat(hist.filter(x => x.c !== d.codigo)).slice(0, 20);
+            store.set('hist', JSON.stringify(hist)); renderHist();
+        }
+        function renderHist() {
+            const b = $('histBox');
+            if (!hist.length) { b.innerHTML = `<span class="sub">${t('empty')}</span>`; return; }
+            b.innerHTML = hist.map((x, i) => `<div class="hist-i" data-i="${i}"><div><div>${esc(x.n)}</div><small>${esc(x.c)} · ${new Date(x.ts).toLocaleString(lang === 'zh' ? 'zh-CN' : 'es-VE', { dateStyle: 'short', timeStyle: 'short' })}</small></div><b>$ ${fmt(x.p)}</b></div>`).join('');
+            b.querySelectorAll('.hist-i').forEach(e => e.onclick = () => {
+                document.querySelector('nav button[data-tab="scan"]').click();
+                consultar(hist[+e.dataset.i].c);
+            });
+        }
+
+        /* ---------- Inicio ---------- */
+        (async function init() {
+            applyLang();
+            if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+            const { data } = await sb.auth.getSession();
+            if (data.session) entrar(data.session.user); else $('login').classList.remove('hide');
+        })();
+    </script>
+</body>
+
+</html>

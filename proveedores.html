@@ -2396,11 +2396,11 @@
       supabaseClient.auth.onAuthStateChange(e => { if (e === 'SIGNED_OUT') location.href = 'index.html'; });
 
       const { data: pf } = await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle();
-      if (!pf || !['admin', 'compras', 'sistemas'].includes(pf.rol)) {
+      if (!pf || !['admin', 'compras', 'recepcion'].includes(pf.rol)) {
         location.href = 'index.html';
         return;
       }
-      puedeEditar = ['admin', 'compras', 'sistemas'].includes(pf.rol);
+      puedeEditar = ['admin', 'compras', 'recepcion'].includes(pf.rol);
 
       const m = session.user.user_metadata || {},
         n = m.display_name || m.full_name || session.user.email.split('@')[0],
