@@ -9,6 +9,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="conexion.js"></script>
+  <script src="rol-cache.js"></script>
 
   <style>
     :root {
@@ -1534,11 +1535,13 @@
       if (typeof supabaseClient === 'undefined') { location.href = 'index.html'; return }
       const { data: { session } } = await supabaseClient.auth.getSession();
       if (!session) { location.href = 'index.html'; return }
-      const { data: p } = await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle();
-      if (!p || !['auditor', 'admin'].includes(p.rol)) { location.href = 'index.html'; return }
+      const rol = (typeof window.hgRolActual === 'function')
+        ? await window.hgRolActual(session)
+        : (((await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle()).data || {}).rol);
+      if (!rol || !['auditor', 'admin'].includes(rol)) { location.href = 'index.html'; return }
       const m = session.user.user_metadata || {};
       const nombre = m.display_name || m.nombre || m.full_name || m.name || corto(session.user.email);
-      $('quien').textContent = `${nombre} · ${p.rol}`;
+      $('quien').textContent = `${nombre} · ${rol}`;
       supabaseClient.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.href = 'index.html' });
       await Promise.all([buscar(), kpis()]);
       $('gate').classList.add('done');

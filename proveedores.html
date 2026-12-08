@@ -7,6 +7,7 @@
   <title>Proveedores y devoluciones - GALERIA HIPERMARKET 1 C.A</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="conexion.js"></script>
+  <script src="rol-cache.js"></script>
 
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
@@ -2395,12 +2396,14 @@
       if (!session) { location.href = 'index.html'; return; }
       supabaseClient.auth.onAuthStateChange(e => { if (e === 'SIGNED_OUT') location.href = 'index.html'; });
 
-      const { data: pf } = await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle();
-      if (!pf || !['admin', 'compras', 'recepcion'].includes(pf.rol)) {
+      const rol = (typeof window.hgRolActual === 'function')
+        ? await window.hgRolActual(session)
+        : (((await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle()).data || {}).rol);
+      if (!rol || !['admin', 'compras', 'recepcion'].includes(rol)) {
         location.href = 'index.html';
         return;
       }
-      puedeEditar = ['admin', 'compras', 'recepcion'].includes(pf.rol);
+      puedeEditar = ['admin', 'compras', 'recepcion'].includes(rol);
 
       const m = session.user.user_metadata || {},
         n = m.display_name || m.full_name || session.user.email.split('@')[0],

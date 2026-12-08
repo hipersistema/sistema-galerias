@@ -13,6 +13,7 @@
     <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="conexion.js"></script>
+    <script src="rol-cache.js"></script>
     <script src="usuarios-admin.js"></script>
     <style>
         :root {
@@ -4459,8 +4460,10 @@
 
                 actualizarContadoresYTablas();
                 cargarArticulosPagina();
-                if (window.cargarHistorial) cargarHistorial();
-                if (window.cargarOfertas) cargarOfertas();
+                const rhHist = $('rhPaneHist');
+                if (window.cargarHistorial && rhHist && !rhHist.hidden) cargarHistorial();
+                const ofTab = $('tab-ofertas');
+                if (window.cargarOfertas && ofTab && ofTab.classList.contains('active')) cargarOfertas();
 
                 if (fallos.length) toast('No se pudo leer de Supabase: ' + fallos.join(', ') + '. Se muestran los datos guardados en este equipo.', true);
                 else if (!silent) toast('Sincronización finalizada');
@@ -4502,6 +4505,7 @@
         document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
             document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === b));
             document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + b.dataset.tab));
+            if (b.dataset.tab === 'ofertas' && window.cargarOfertas) window.cargarOfertas();
         });
 
         let usarDesc = false;
@@ -5093,8 +5097,9 @@
         async function gestionarEstadoSesion(session, eventName) {
             const box = $('userAuthContainer');
             if (session && session.user) {
-                const { data: pf } = await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle();
-                const rol = (pf && pf.rol) || 'empleado';
+                const rol = (typeof window.hgRolActual === 'function')
+                    ? await window.hgRolActual(session)
+                    : (((await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle()).data || {}).rol || 'empleado');
                 if (!['admin', 'recepcion', 'rrhh'].includes(rol)) { window.location.replace('index.html'); return; }
                 cerrarModalLogin();
                 const m = session.user.user_metadata || {};
@@ -7831,7 +7836,10 @@
                 Object.keys(vistas).forEach(k => { vistas[k].hidden = k !== v; });
                 g('rhInfo').hidden = v !== 'nomina';
                 g('rhKpis').hidden = v !== 'nomina';
-                if (v === 'hist' && typeof window.renderHistorial === 'function') window.renderHistorial();
+                if (v === 'hist') {
+                    if (typeof window.cargarHistorial === 'function') window.cargarHistorial();
+                    if (typeof window.renderHistorial === 'function') window.renderHistorial();
+                }
             }
             document.querySelector('#tab-rrhh .rh-tabs').addEventListener('click', e => {
                 const b = e.target.closest('.rh-tab');

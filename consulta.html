@@ -380,6 +380,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+    <script src="rol-cache.js"></script>
     <script>
         // === CONFIG: copia estos dos valores de otro módulo (ej. recepcionyfechas.html) ===
         const SUPABASE_URL = 'https://dsnihbjwhmzfgzqtvqyz.supabase.co';
@@ -434,6 +435,7 @@
         let user = null, isAdmin = false;
         async function leerRol(u) {
             try {
+                if (typeof window.hgRolActual === 'function') return await window.hgRolActual(u, { client: sb });
                 const { data } = await sb.from('perfiles').select('rol').eq('id', u.id).maybeSingle();
                 return (data && data.rol) || 'empleado';
             } catch (e) { return 'empleado'; }

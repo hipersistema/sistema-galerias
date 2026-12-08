@@ -11,6 +11,7 @@
     <!-- SDK de Supabase y conexion -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="conexion.js"></script>
+    <script src="rol-cache.js"></script>
 
     <script src="usuarios-admin.js"></script>
     <style>
@@ -3892,7 +3893,7 @@
         // Indicador "Stock actualizado hace X min" (avisa si la sincronización se detuvo)
         async function actualizarInfoSync() {
             const el = $('stockSyncInfo');
-            if (!el || Date.now() - syncInfoT < 30000) return;
+            if (!el || Date.now() - syncInfoT < 300000) return;
             syncInfoT = Date.now();
             try {
                 const { data, error } = await supabaseClient.from('stock_sync').select('ultima_sync').eq('id', 1).maybeSingle();
@@ -5484,8 +5485,9 @@
         async function hgRolPermitido(session, roles) {
             if (!session || !session.user) return true;
             try {
-                const { data } = await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle();
-                const rol = (data && data.rol) || 'empleado';
+                const rol = (typeof window.hgRolActual === 'function')
+                    ? await window.hgRolActual(session)
+                    : (((await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle()).data || {}).rol || 'empleado');
                 return roles.includes(rol);
             } catch (e) {
                 console.warn('No se pudo verificar el rol:', e);

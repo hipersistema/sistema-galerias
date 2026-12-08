@@ -426,12 +426,18 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
     miId = session && session.user ? session.user.id : null;
     try {
       if (session && session.user) {
-        const { data } = await supabaseClient
-          .from('perfiles')
-          .select('rol')
-          .eq('id', session.user.id)
-          .maybeSingle();
-        esAdmin = !!data && data.rol === 'admin';
+        let rol = null;
+        if (typeof window.hgRolActual === 'function') {
+          rol = await window.hgRolActual(session);
+        } else {
+          const { data } = await supabaseClient
+            .from('perfiles')
+            .select('rol')
+            .eq('id', session.user.id)
+            .maybeSingle();
+          rol = data && data.rol;
+        }
+        esAdmin = rol === 'admin';
       }
     } catch (ex) {
       console.warn('[usuarios-admin] no se pudo leer perfiles', ex);

@@ -26,6 +26,7 @@
   <!-- SDK de Supabase y conexión local -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="conexion.js"></script>
+  <script src="rol-cache.js"></script>
 
   <script src="usuarios-admin.js"></script>
 
@@ -2308,6 +2309,7 @@
         localStorage.setItem('hipergalerias_recetas_db', JSON.stringify(recetasCatalogo));
         localStorage.removeItem('insumos_recetario');
         localStorage.removeItem('catalogo_recetario');
+        localStorage.setItem('hipergalerias_recetario_sync_ts', String(Date.now()));
       } catch (e) { console.warn('No se pudo guardar la copia local:', e); }
     }
 
@@ -2863,8 +2865,9 @@
     async function hgRolPermitido(session, roles) {
       if (!session || !session.user) return true;
       try {
-        const { data } = await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle();
-        const rol = (data && data.rol) || 'empleado';
+        const rol = (typeof window.hgRolActual === 'function')
+          ? await window.hgRolActual(session)
+          : (((await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle()).data || {}).rol || 'empleado');
         return roles.includes(rol);
       } catch (e) { console.warn('No se pudo verificar el rol:', e); return false; }
     }
@@ -3091,7 +3094,24 @@
       alert("✅ Insumo guardado correctamente.");
     }
 
-    async function cargarDeSupabase() {
+    async function cargarDeSupabase(forzar = false) {
+      if (!forzar) {
+        try {
+          const ts = Number(localStorage.getItem('hipergalerias_recetario_sync_ts') || 0);
+          const storedInsumos = localStorage.getItem('hipergalerias_insumos_db') || localStorage.getItem('insumos_recetario');
+          const storedCatalogo = localStorage.getItem('hipergalerias_recetas_db') || localStorage.getItem('catalogo_recetario');
+          if (ts && Date.now() - ts < 5 * 60 * 1000 && storedInsumos && storedCatalogo) {
+            insumosBase = JSON.parse(storedInsumos).map(i => ({ ...i, nombre: limpiarNombreBase(i.nombre) }));
+            recetasCatalogo = JSON.parse(storedCatalogo);
+            renderizarTablaInsumos();
+            renderizarCatalogo();
+            if (typeof renderPend === "function") renderPend();
+            return;
+          }
+        } catch (e) {
+          console.warn('No se pudo usar la copia local reciente:', e);
+        }
+      }
       try {
         const { data: insumosData, error: errInsumos } = await supabaseClient
           .from('insumos')

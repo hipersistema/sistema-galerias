@@ -90,9 +90,10 @@
     if (uid === user.id && canal) return;
     console.info('[sesion-usuario] activo para', user.email);
     detener(); montar(); uid = user.id; yo = user; wrap.hidden = false;
-    canal = sb().channel('hg-en-linea', { config: { presence: { key: user.id } } });
-    canal.on('presence', { event: 'sync' }, pintar).subscribe(async s => {
-      if (s === 'SUBSCRIBED') await canal.track({ nombre: nombreDe(user), email: user.email, modulo: modulo(), desde: new Date().toISOString() });
+    const ch = sb().channel('hg-en-linea', { config: { presence: { key: user.id } } });
+    canal = ch;
+    ch.on('presence', { event: 'sync' }, pintar).subscribe(async s => {
+      if (s === 'SUBSCRIBED' && canal === ch) await ch.track({ nombre: nombreDe(user), email: user.email, modulo: modulo(), desde: new Date().toISOString() });
     });
     
   }
@@ -110,7 +111,16 @@
       alert('Tu sesión fue cerrada desde otro equipo. Inicia sesión de nuevo.'); location.href = 'index.html';
     }
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) verificarSesion(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (canal) { try { sb().removeChannel(canal); } catch (_) { } canal = null; }
+      if (wrap) wrap.hidden = true;
+    } else if (yo && !canal) {
+      iniciar(yo);
+    } else {
+      verificarSesion();
+    }
+  });
 
   /* ---------- cerrar mis otras sesiones ---------- */
   async function cerrarOtras(silencioso) {

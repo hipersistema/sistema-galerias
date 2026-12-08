@@ -8,6 +8,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="conexion.js"></script>
+  <script src="rol-cache.js"></script>
   <style>
     :root {
       --bg: #f4f6f3;
@@ -783,11 +784,13 @@
       if (typeof supabaseClient === 'undefined') { location.href = 'index.html'; return; }
       const { data: { session } } = await supabaseClient.auth.getSession();
       if (!session) { location.href = 'index.html'; return; }
-      const { data: perfil } = await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle();
-      if (!perfil || !['admin', 'proveedores'].includes(perfil.rol)) { location.href = 'index.html'; return; }
+      const rol = (typeof window.hgRolActual === 'function')
+        ? await window.hgRolActual(session)
+        : (((await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle()).data || {}).rol);
+      if (!rol || !['admin', 'proveedores'].includes(rol)) { location.href = 'index.html'; return; }
       const m = session.user.user_metadata || {};
       const nombre = m.display_name || m.full_name || session.user.email.split('@')[0];
-      $('quien').textContent = nombre.charAt(0).toUpperCase() + nombre.slice(1) + ' · ' + perfil.rol;
+      $('quien').textContent = nombre.charAt(0).toUpperCase() + nombre.slice(1) + ' · ' + rol;
       supabaseClient.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.href = 'index.html'; });
       const { data } = await supabaseClient.from('ultimo_proveedor').select('updated_at').order('updated_at', { ascending: false }).limit(1);
       $('sync').lastChild.textContent = data && data[0] ? 'Datos actualizados: ' + new Date(data[0].updated_at).toLocaleString('es-VE') : 'Sin datos sincronizados';
