@@ -10,9 +10,9 @@
   if (!db || !bar) return;
   const css = document.createElement('style');
   css.textContent = `
-  #hgPrintBell{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--tx);cursor:pointer} #hgPrintBell svg{width:23px;height:23px} #hgPrintBell:hover{background:var(--soft,var(--fill))} #hgPrintBell[hidden],#hgPrintCount[hidden]{display:none!important}
+  #hgPrintCount[hidden]{display:none!important}
   #hgPrintCount{position:absolute;right:-3px;top:-3px;background:#dc2626;color:white;border-radius:999px;min-width:19px;height:19px;padding:0 4px;display:grid;place-items:center;font:700 11px Inter,system-ui,sans-serif;border:2px solid var(--surface,var(--card));box-sizing:content-box}
-  #hgPrintBell.attention{color:#dc2626} #hgPrintBell.attention svg{animation:hgPrintShake 1.3s ease-in-out infinite;transform-origin:50% 10%}
+  .hg-center-icons #hgTickets.attention{color:#dc2626} #hgTickets.attention svg{animation:hgPrintShake 1.3s ease-in-out infinite;transform-origin:50% 10%}
   @keyframes hgPrintShake{0%,55%,100%{transform:none}10%,30%{transform:rotate(-16deg)}20%,40%{transform:rotate(16deg)}}
   #hgPrintDialog{width:min(980px,calc(100% - 32px));height:min(760px,88dvh);max-height:88dvh;overflow:hidden;border:1px solid var(--line);border-radius:20px;padding:0;background:var(--surface,var(--card));color:var(--tx);box-shadow:0 24px 80px #0006;font-family:inherit;flex-direction:column} #hgPrintDialog[open]{display:flex} #hgPrintDialog #hpList{flex:1;min-height:0}
   #hgPrintDialog::backdrop{background:#08140e99;backdrop-filter:blur(4px)}
@@ -48,7 +48,7 @@
   #hgPrintDialog .hp-reason{width:100%;min-height:44px;resize:vertical;border:1px solid var(--line);background:var(--surface,var(--card));color:var(--tx);border-radius:10px;padding:10px;font:inherit}
   #hgPrintDialog .hp-review-note{font-size:13px;color:var(--mu,var(--mut));margin:8px 0}
   @media(max-width:700px){#hgPrintDialog{width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}#hgPrintDialog .hp-head{padding:12px 14px 7px}#hgPrintDialog .hp-intro{padding:0 14px 10px}#hgPrintDialog .hp-tabs{padding:0 10px}#hgPrintDialog .hp-statusbar{padding:8px 14px}#hgPrintDialog .hp-workspace{display:block;height:100%}#hgPrintDialog .hp-queue,#hgPrintDialog .hp-detail-pane{height:100%;border:0;padding:12px 14px}#hgPrintDialog .hp-workspace.has-selection .hp-queue,#hgPrintDialog .hp-workspace:not(.has-selection) .hp-detail-pane{display:none}#hgPrintDialog .hp-mobile-back{display:inline-flex;align-items:center;min-height:38px;padding:7px 10px;margin-bottom:12px}#hgPrintDialog .hp-review-table,#hgPrintDialog .hp-review-table tbody,#hgPrintDialog .hp-review-table tr,#hgPrintDialog .hp-review-table td{display:block;width:100%!important;text-align:left!important}#hgPrintDialog .hp-review-table thead{display:none}#hgPrintDialog .hp-review-table tr{padding:10px 0;border-bottom:1px solid var(--line)}#hgPrintDialog .hp-review-table td{padding:3px 0;border:0}#hgPrintDialog .hp-review-table td:nth-child(2)::before{content:attr(data-label) ': ';color:var(--mu,var(--mut));font-weight:400}#hgPrintDialog .hp-review-table td:last-child{display:flex;align-items:center;justify-content:space-between;gap:12px}#hgPrintDialog .hp-review-table td:last-child::before{content:attr(data-label);color:var(--mu,var(--mut));font-weight:600}#hgPrintDialog .hp-review-actions{bottom:-12px;margin:16px -14px -12px;padding:10px 14px}#hgPrintDialog .hp-review-actions button{flex:1 1 150px}#hgPrintDialog .hp-detail-pane{scroll-padding-bottom:110px}}
-  @media(prefers-reduced-motion:reduce){#hgPrintBell.attention svg{animation:none}}
+  @media(prefers-reduced-motion:reduce){#hgTickets.attention svg{animation:none}}
   `;
   css.textContent += `
     .hg-center-icons{display:flex;align-items:center;gap:3px;flex:none}
@@ -56,56 +56,49 @@
     .hg-center-icons .hg-center-button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
     .hg-center-icons [hidden]{display:none!important}
     .hg-center-icons .hg-center-button:hover{background:var(--soft,var(--fill))}
-    #hgNoticeDialog,#hgTransferDialog{width:min(480px,calc(100% - 24px));max-height:85dvh;overflow:auto;border:1px solid var(--line);border-radius:20px;padding:20px;background:var(--surface,var(--card));color:var(--tx);box-shadow:0 20px 70px #0005;font-family:inherit}
-    #hgNoticeDialog::backdrop,#hgTransferDialog::backdrop{background:#08140e99;backdrop-filter:blur(4px)}
+    #hgTransferDialog{width:min(480px,calc(100% - 24px));max-height:85dvh;overflow:auto;border:1px solid var(--line);border-radius:20px;padding:20px;background:var(--surface,var(--card));color:var(--tx);box-shadow:0 20px 70px #0005;font-family:inherit}
+    #hgTransferDialog::backdrop{background:#08140e99;backdrop-filter:blur(4px)}
     .hg-center-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
     .hg-center-head h2{margin:0;font-size:20px;letter-spacing:-.025em}
     .hg-center-actions{display:flex;align-items:center;gap:6px;flex:none}
     .hg-center-actions button,#hgPrintDialog #hpRefresh,#hgPrintDialog #hpClose{display:grid;place-items:center;width:40px;height:44px;min-height:44px;border:0;padding:0;border-radius:12px;background:var(--soft,var(--fill));color:var(--tx);cursor:pointer}
     .hg-center-actions svg,#hpRefresh svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-    #hpRefresh[aria-busy="true"] svg,#hgNoticeRefresh[aria-busy="true"] svg{animation:hgRefreshSpin .8s linear infinite}
+    #hpRefresh[aria-busy="true"] svg{animation:hgRefreshSpin .8s linear infinite}
     @keyframes hgRefreshSpin{to{transform:rotate(360deg)}}
-    .hg-notice-row{display:flex;gap:10px;align-items:flex-start;background:var(--soft,var(--fill));padding:12px;border-radius:12px;margin:8px 0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
-    .hg-notice-row svg{width:19px;height:19px;flex:none;fill:none;stroke:#b45309;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
     .hg-center-muted{font-size:13px;line-height:1.5;color:var(--mu,var(--mut))}
     #hgPrintDialog #hpStatus:empty,#hgPrintDialog #hpIntro:empty{display:none}
     #hgPrintDialog .hp-head{flex-wrap:nowrap;align-items:center}
     #hgPrintDialog .hp-head h2{min-width:0;font-size:clamp(16px,4.7vw,21px)}
     #hgPrintDialog .hp-head .hp-actions{flex-wrap:nowrap;gap:5px;flex:none}
-    @media(max-width:480px){#app .hg-center-icons{gap:0}#app .hg-center-icons .hg-center-button,#app .hg-center-icons #hgPrintBell{width:32px;height:44px}#app .hg-center-icons .hg-center-button svg,#app .hg-center-icons #hgPrintBell svg{width:20px;height:20px}#hgPrintDialog .hp-head #hpCreate{padding:7px 8px;font-size:12px}#hgPrintDialog #hpRefresh,#hgPrintDialog #hpClose{width:34px}}
-    @media(max-width:360px){#app .hg-center-icons .hg-center-button,#app .hg-center-icons #hgPrintBell{width:27px}#app .hg-center-icons .hg-center-button svg,#app .hg-center-icons #hgPrintBell svg{width:18px;height:18px}}
-    @media(prefers-reduced-motion:reduce){#hpRefresh[aria-busy="true"] svg,#hgNoticeRefresh[aria-busy="true"] svg{animation:none}}
+    @media(max-width:480px){#app .hg-center-icons{gap:0}#app .hg-center-icons .hg-center-button{width:32px;height:44px}#app .hg-center-icons .hg-center-button svg{width:20px;height:20px}#hgPrintDialog .hp-head #hpCreate{padding:7px 8px;font-size:12px}#hgPrintDialog #hpRefresh,#hgPrintDialog #hpClose{width:34px}}
+    @media(max-width:360px){#app .hg-center-icons .hg-center-button{width:27px}#app .hg-center-icons .hg-center-button svg{width:18px;height:18px}}
+    @media(prefers-reduced-motion:reduce){#hpRefresh[aria-busy="true"] svg{animation:none}}
   `;
   document.head.append(css);
-  const bell = document.createElement('button');
-  bell.type = 'button'; bell.id = 'hgPrintBell'; bell.className = 'icon-btn'; bell.hidden = true; bell.setAttribute('data-no-i18n', ''); bell.setAttribute('aria-haspopup', 'dialog');
-  bell.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="hgPrintCount" hidden></span>';
   const anchor = panelBar ? document.getElementById('btnTheme') : document.getElementById('roleTag');
   const svg = (body) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
   const refreshIcon = svg('<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>');
   const ticketIcon = svg('<path d="M4 8h16a2 2 0 0 1 2 2v1a2 2 0 0 0 0 4v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1a2 2 0 0 0 0-4v-1a2 2 0 0 1 2-2Z"/><path d="m4 8 3-5 12 4M15 8v2m0 2v2m0 2v2"/>');
   const transferIcon = svg('<path d="M3 8h18m-5-5 5 5-5 5M21 16H3m5-5-5 5 5 5"/>');
-  const alertIcon = svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/>');
   const iconGroup = document.createElement('div'); iconGroup.className = 'hg-center-icons'; iconGroup.setAttribute('data-no-i18n', '');
   function centerButton(id, markup) { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'hg-center-button'; b.hidden = true; b.setAttribute('aria-haspopup', 'dialog'); b.innerHTML = markup; return b; }
   const tickets = centerButton('hgTickets', ticketIcon), transfers = centerButton('hgTransfers', transferIcon);
-  iconGroup.append(bell, tickets, transfers); bar.insertBefore(iconGroup, anchor?.parentNode === bar ? anchor : null);
+  tickets.insertAdjacentHTML('beforeend', '<span id="hgPrintCount" hidden></span>');
+  iconGroup.append(tickets, transfers); bar.insertBefore(iconGroup, anchor?.parentNode === bar ? anchor : null);
   const dlg = document.createElement('dialog'); dlg.id = 'hgPrintDialog'; dlg.setAttribute('data-no-i18n', ''); dlg.setAttribute('aria-labelledby', 'hpTitle');
   dlg.innerHTML = '<div class="hp-head"><h2 id="hpTitle"></h2><div class="hp-actions"><button type="button" class="hp-primary" id="hpCreate" hidden></button><button type="button" id="hpRefresh">' + refreshIcon + '</button><button type="button" id="hpClose">×</button></div></div><p class="hp-sub hp-intro" id="hpIntro"></p><div class="hp-tabs" id="hpTabs" role="tablist"></div><p id="hpStatus" class="hp-sub hp-statusbar" role="status" aria-live="polite" aria-atomic="true"></p><div id="hpList" role="tabpanel" tabindex="-1"></div>';
   document.body.append(dlg);
-  const noticeDlg = document.createElement('dialog'); noticeDlg.id = 'hgNoticeDialog'; noticeDlg.setAttribute('data-no-i18n', ''); noticeDlg.setAttribute('aria-labelledby', 'hgNoticeTitle');
-  noticeDlg.innerHTML = '<div class="hg-center-head"><h2 id="hgNoticeTitle"></h2><div class="hg-center-actions"><button type="button" id="hgNoticeRefresh">' + refreshIcon + '</button><button type="button" id="hgNoticeClose">×</button></div></div><div id="hgNoticeList" role="status" aria-live="polite"></div>';
   const transferDlg = document.createElement('dialog'); transferDlg.id = 'hgTransferDialog'; transferDlg.setAttribute('data-no-i18n', ''); transferDlg.setAttribute('aria-labelledby', 'hgTransferTitle'); transferDlg.innerHTML = '<div class="hg-center-head"><h2 id="hgTransferTitle"></h2><div class="hg-center-actions"><button type="button" id="hgTransferClose">×</button></div></div><p class="hg-center-muted" id="hgTransferInfo"></p>';
-  document.body.append(noticeDlg, transferDlg);
+  document.body.append(transferDlg);
   const $ = id => document.getElementById(id);
   const editor = consultaApp && typeof window.hgMountHabladores === 'function' ? window.hgMountHabladores(db) : null;
-  const es = { title: 'Solicitudes de impresión', intro: 'Abrir la campana silencia el aviso. Confirma la recepción para registrar que recibiste las solicitudes; esto no confirma la impresión.', close: 'Cerrar', refresh: 'Actualizar', ack: 'Confirmar recepción', pending: 'Pendientes', received: 'Recibidas / en impresión', empty: 'No hay solicitudes.', products: 'Productos', copies: 'Habladores', detail: 'Ver productos', hide: 'Ocultar productos', loading: 'Consultando…', error: 'No se pudo actualizar. Reintenta.', ackError: 'No se pudo confirmar. Revisa la conexión y vuelve a intentar.', ok: 'Recepción confirmada.', new: 'Pendiente', recibida: 'Recibida', en_impresion: 'En impresión', by: 'Solicitado por', unknown: 'Usuario', note: 'Observaciones', audio: 'El navegador requiere una interacción para reproducir la alarma.', stale: 'Datos sin actualizar; se mantienen los últimos resultados.', permission: 'No se pudo verificar el permiso de administrador.' };
-  const zh = { title: '打印申请', intro: '打开铃铛即停止提示音。确认接收仅记录已收到申请，不代表已打印。', close: '关闭', refresh: '刷新', ack: '确认接收', pending: '待接收', received: '已接收 / 打印中', empty: '暂无申请。', products: '商品数', copies: '价签数', detail: '查看商品', hide: '收起商品', loading: '查询中…', error: '更新失败，请重试。', ackError: '确认失败，请检查网络后重试。', ok: '已确认接收。', new: '待接收', recibida: '已接收', en_impresion: '打印中', by: '申请人', unknown: '用户', note: '备注', audio: '浏览器需要一次用户操作才能播放提示音。', stale: '数据尚未更新，保留上次结果。', permission: '无法验证管理员权限。' };
+  const es = { title: 'Solicitudes de impresión', intro: 'Abrir el ticket silencia el aviso. Confirma la recepción para registrar que recibiste las solicitudes; esto no confirma la impresión.', close: 'Cerrar', refresh: 'Actualizar', ack: 'Confirmar recepción', pending: 'Pendientes', received: 'Recibidas / en impresión', empty: 'No hay solicitudes.', products: 'Productos', copies: 'Habladores', detail: 'Ver productos', hide: 'Ocultar productos', loading: 'Consultando…', error: 'No se pudo actualizar. Reintenta.', ackError: 'No se pudo confirmar. Revisa la conexión y vuelve a intentar.', ok: 'Recepción confirmada.', new: 'Pendiente', recibida: 'Recibida', en_impresion: 'En impresión', by: 'Solicitado por', unknown: 'Usuario', note: 'Observaciones', audio: 'El navegador requiere una interacción para reproducir la alarma.', stale: 'Datos sin actualizar; se mantienen los últimos resultados.', permission: 'No se pudo verificar el permiso de administrador.' };
+  const zh = { title: '打印申请', intro: '打开价签图标即停止提示音。确认接收仅记录已收到申请，不代表已打印。', close: '关闭', refresh: '刷新', ack: '确认接收', pending: '待接收', received: '已接收 / 打印中', empty: '暂无申请。', products: '商品数', copies: '价签数', detail: '查看商品', hide: '收起商品', loading: '查询中…', error: '更新失败，请重试。', ackError: '确认失败，请检查网络后重试。', ok: '已确认接收。', new: '待接收', recibida: '已接收', en_impresion: '打印中', by: '申请人', unknown: '用户', note: '备注', audio: '浏览器需要一次用户操作才能播放提示音。', stale: '数据尚未更新，保留上次结果。', permission: '无法验证管理员权限。' };
   Object.assign(es, { create: '+ Habladores', prepare: 'Preparar', own: 'Por ahora solo puedes ver tus solicitudes. La recepción general y la impresión se habilitarán en la siguiente etapa.' }); Object.assign(zh, { create: '+ 价签', prepare: '准备', own: '目前仅可查看自己的申请。下一阶段开放通用接收和打印。' });
   Object.assign(es, { title: 'Centro de impresión', intro: 'Revisa las solicitudes y envíalas a la cola de impresión POS-80.', create: 'Nueva preparación', ack: 'Marcar todas recibidas', prepare: 'Revisar', own: 'Revisa los productos y decide si autorizas la impresión o rechazas la solicitud.', requested: 'Cantidad', article: 'Artículo', price: 'Precio Ref.', total: 'Total', mix: 'Intercalar habladores', print: 'Autorizar y enviar a POS-80', reject: 'Rechazar', reason: 'Motivo del rechazo', rejectYes: 'Confirmar rechazo', back: 'Volver', backList: 'Volver a solicitudes', authorized: 'Impresión autorizada. Enviada a la cola de la POS-80.', rejected: 'Solicitud rechazada. No se enviará a imprimir.', actionError: 'No se pudo completar la operación. Actualiza y comprueba el estado antes de repetir.', invalid: 'Cantidad inválida (1–999).', needReason: 'Indica un motivo de rechazo.', waitPrint: 'Orden autorizada. Esperando resultado del servicio.', completed: 'Impresa', cancelled: 'Rechazada', recent: 'Historial', retrySame: 'Si la respuesta se perdió, vuelve a intentar con las mismas cantidades.', printHint: 'Esta acción envía la orden a la POS-80; no abre una impresión local.', attention: 'Por atender', printing: 'En impresión', history: 'Historial', selectRequest: 'Selecciona una solicitud para revisar sus productos.', noAttention: 'No hay solicitudes por atender.', noPrinting: 'No hay solicitudes en impresión.', noHistory: 'No hay resultados recientes.', request: 'Solicitud', productSummary: '{products} producto(s) · {copies} hablador(es)', new: 'Nueva', recibida: 'Recibida' });
   Object.assign(zh, { title: '打印中心', intro: '审核申请并发送到 POS-80 打印队列。', create: '新建准备', ack: '全部标记为已接收', prepare: '审核', own: '查看商品，授权打印或拒绝申请。', requested: '数量', article: '商品', price: '参考售价', total: '总计', mix: '交错打印价签', print: '授权并发送至 POS-80', reject: '拒绝', reason: '拒绝原因', rejectYes: '确认拒绝', back: '返回', backList: '返回申请列表', authorized: '已授权打印，已加入 POS-80 队列。', rejected: '申请已拒绝，不会打印。', actionError: '操作未完成，请刷新并核对状态后重试。', invalid: '份数必须为 1–999 的整数。', needReason: '请输入拒绝原因。', waitPrint: '已授权，等待打印服务处理。', completed: '已打印', cancelled: '已拒绝', recent: '历史记录', retrySame: '若响应丢失，请使用相同份数重试。', printHint: '此操作将订单发送至 POS-80，不会打开本地打印窗口。', attention: '待处理', printing: '打印中', history: '历史记录', selectRequest: '请选择一项申请查看商品。', noAttention: '没有待处理的申请。', noPrinting: '没有正在打印的申请。', noHistory: '没有最近结果。', request: '申请', productSummary: '{products} 个商品 · {copies} 张价签', new: '新申请', recibida: '已接收' });
-  Object.assign(es, { noticeTitle: 'Notificaciones', transferTitle: 'Transferencias', transferInfo: 'El módulo de solicitudes de transferencia aún no está conectado.', nonePending: 'No hay avisos pendientes.', printNoticeOne: 'Atención, hay 1 solicitud de impresión en espera.', taskNoticeOne: 'Atención, {name} tiene 1 tarea vencida.', printNotice: 'Atención, hay {n} solicitudes de impresión en espera.', taskNotice: 'Atención, {name} tiene {n} tareas vencidas.', noticeUnavailable: 'No se pudieron comprobar las solicitudes de impresión. Actualiza para reintentar.', tasksUnavailable: 'No se pudieron comprobar las tareas vencidas.', changes: 'Hay cambios en las solicitudes. Pulsa la flecha para actualizar.', noticeLoading: 'Consultando avisos…' });
-  Object.assign(zh, { noticeTitle: '通知', transferTitle: '调拨申请', transferInfo: '调拨申请模块尚未连接。', nonePending: '暂无待处理通知。', printNoticeOne: '注意：有 1 项打印申请等待处理。', taskNoticeOne: '注意：{name} 有 1 项逾期任务。', printNotice: '注意：有 {n} 项打印申请等待处理。', taskNotice: '注意：{name} 有 {n} 项逾期任务。', noticeUnavailable: '无法检查打印申请，请刷新重试。', tasksUnavailable: '无法检查逾期任务。', changes: '申请有更新，请点击刷新。', noticeLoading: '正在查询通知…' });
+  Object.assign(es, { transferTitle: 'Transferencias', transferInfo: 'El módulo de solicitudes de transferencia aún no está conectado.', changes: 'Hay cambios en las solicitudes. Pulsa la flecha para actualizar.' });
+  Object.assign(zh, { transferTitle: '调拨申请', transferInfo: '调拨申请模块尚未连接。', changes: '申请有更新，请点击刷新。' });
   const tr = k => (document.documentElement.lang.startsWith('zh') ? zh : es)[k] || k;
   const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const fmt = v => v == null ? '—' : Number(v).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -113,38 +106,8 @@
   let uid = null, admin = false, printRole = null, generation = 0, channel = null, poll = null, debounce = null, alarm = null, audio = null, nodes = new Set(), requests = [], names = new Map(), details = new Map(), expanded = new Set(), loading = false, queued = false, acknowledging = false, stale = false, message = '', authSub = null;
   let drafts = new Map(), deciding = false, recent = [], activeView = 'attention', selectedId = null;
   let alertRows = [], alertKnown = false, alertError = false, alertLoading = false, alertQueued = false, revision = 0, listChanged = false, lastAlertAt = 0;
-  let indexTasks = [], indexTaskNames = new Map(), taskAlertKnown = false, taskAlertError = false, taskAlertLoading = false;
   const awaiting = () => alertRows.filter(r => ['pendiente', 'recibida'].includes(r.estado));
-  function overdueGroups() {
-    const source = consultaApp && typeof tasks !== 'undefined' ? tasks : indexTasks;
-    const groups = new Map(), now = Date.now();
-    for (const x of source) {
-      if (!['pendiente', 'en_proceso'].includes(x.estado) || !(Date.parse(x.fecha_limite) < now)) continue;
-      const key = x.asignado_a; let name = consultaApp && typeof taskName === 'function' && typeof user !== 'undefined' && user ? taskName(x, 'to') : indexTaskNames.get(x.id) || names.get(key) || tr('unknown') + ' ' + String(key || '').slice(0, 8);
-      if (!groups.has(key)) groups.set(key, { name, n: 0 }); groups.get(key).n++;
-    } return [...groups.values()];
-  }
-  function renderNotices() {
-    if (!noticeDlg.open) return;
-    $('hgNoticeTitle').textContent = tr('noticeTitle'); $('hgNoticeRefresh').setAttribute('aria-label', tr('refresh')); $('hgNoticeRefresh').title = tr('refresh'); $('hgNoticeRefresh').disabled = alertLoading || taskAlertLoading; $('hgNoticeRefresh').setAttribute('aria-busy', String(alertLoading || taskAlertLoading)); $('hgNoticeClose').setAttribute('aria-label', tr('close'));
-    const entries = [], n = awaiting().length;
-    if (n) entries.push(tr(n === 1 ? 'printNoticeOne' : 'printNotice').replace('{n}', n));
-    for (const g of overdueGroups()) entries.push(tr(g.n === 1 ? 'taskNoticeOne' : 'taskNotice').replace('{name}', g.name).replace('{n}', g.n));
-    let html = entries.map(v => '<div class="hg-notice-row">' + alertIcon + '<span>' + esc(v) + '</span></div>').join('');
-    if (alertError) html += '<p class="hg-center-muted">' + esc(tr('noticeUnavailable')) + '</p>';
-    if (taskAlertError) html += '<p class="hg-center-muted">' + esc(tr('tasksUnavailable')) + '</p>';
-    if (!html) html = '<p class="hg-center-muted">' + esc(alertLoading || taskAlertLoading || !alertKnown || (!consultaApp && !taskAlertKnown) ? tr('noticeLoading') : tr('nonePending')) + '</p>';
-    if ($('hgNoticeList').innerHTML !== html) $('hgNoticeList').innerHTML = html;
-  }
   function renderTransfer() { if (!transferDlg.open) return; $('hgTransferTitle').textContent = tr('transferTitle'); $('hgTransferInfo').textContent = tr('transferInfo'); $('hgTransferClose').setAttribute('aria-label', tr('close')); }
-  async function loadTaskAlerts() {
-    if (!admin || taskAlertLoading) return;
-    if (consultaApp) { render(); return; } // Reutiliza el estado de Consulta; no otra lectura.
-    const g = generation; taskAlertLoading = true; render();
-    try { const rows = await allRows(() => db.from('tareas').select('id,asignado_a,estado,fecha_limite').in('estado', ['pendiente', 'en_proceso']).lt('fecha_limite', new Date().toISOString()).order('id')); if (g !== generation) return; indexTasks = rows; taskAlertKnown = true; taskAlertError = false; indexTaskNames.clear(); if (rows.length) { const { data, error } = await db.rpc('tareas_nombres_visibles', { p_tareas_ids: rows.map(x => x.id) }); if (g !== generation) return; if (!error) for (const x of data || []) indexTaskNames.set(x.tarea_id, x.asignada_a_nombre); } }
-    catch (e) { if (g === generation) { taskAlertError = true; console.warn('Avisos tareas:', e); } }
-    finally { if (g === generation) { taskAlertLoading = false; render(); } }
-  }
   async function refreshAlerts() {
     if (!admin) return; if (alertLoading) { alertQueued = true; return; } const g = generation; alertLoading = true; render();
     try { const rows = await allRows(() => db.from('impresion_solicitudes').select('id,estado').in('estado', ['pendiente', 'recibida']).order('id')); if (g !== generation) return; alertRows = rows; alertKnown = true; alertError = false; lastAlertAt = Date.now(); }
@@ -156,7 +119,7 @@
   let viewed = new Set();
   const viewedKey = () => uid ? 'hg_print_viewed_v2:' + uid : null;
   function readViewed() { const k = viewedKey(); if (!k) return; try { const a = JSON.parse(localStorage.getItem(k) || '[]'); if (Array.isArray(a)) for (const id of a) if (typeof id === 'string') viewed.add(id); } catch (_) { } }
-  function markViewed() { if (!admin || !hostVisible() || (!dlg.open && !noticeDlg.open) || document.hidden) return; readViewed(); let changed = false; for (const r of alertRows.filter(x => x.estado === 'pendiente')) { if (!viewed.has(r.id)) { viewed.add(r.id); changed = true; } } if (changed) { try { localStorage.setItem(viewedKey(), JSON.stringify([...viewed].slice(-10000))); } catch (_) { } } }
+  function markViewed() { if (!admin || !hostVisible() || !dlg.open || document.hidden) return; readViewed(); let changed = false; for (const r of alertRows.filter(x => x.estado === 'pendiente')) { if (!viewed.has(r.id)) { viewed.add(r.id); changed = true; } } if (changed) { try { localStorage.setItem(viewedKey(), JSON.stringify([...viewed].slice(-10000))); } catch (_) { } } }
   const hasUnseen = () => admin && hostVisible() && alertRows.some(r => r.estado === 'pendiente' && !viewed.has(r.id));
   window.addEventListener('storage', e => { if (e.key === viewedKey() && uid) { readViewed(); render(); } });
   function stopAlarm() { clearInterval(alarm); alarm = null; for (const o of nodes) { try { o.stop(); } catch (_) { } } nodes.clear(); }
@@ -165,7 +128,7 @@
   function unlock() { try { const fresh = !audio; audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume().then(() => { if (hasUnseen()) tone(); }).catch(() => { }); else if (fresh && hasUnseen()) tone(); } catch (_) { } }
   document.addEventListener('pointerdown', unlock, { passive: true }); document.addEventListener('keydown', unlock, { passive: true });
   function render() {
-    if (!hostVisible()) { if (dlg.open) dlg.close(); if (noticeDlg.open) noticeDlg.close(); if (transferDlg.open) transferDlg.close(); editor?.reset(); } markViewed(); const n = pending().length, alerts = awaiting().length + overdueGroups().reduce((sum, g) => sum + g.n, 0); bell.hidden = tickets.hidden = transfers.hidden = !admin || !hostVisible(); bell.classList.toggle('attention', hasUnseen()); $('hgPrintCount').hidden = !alerts; $('hgPrintCount').textContent = alerts > 99 ? '99+' : String(alerts); bell.title = tr('noticeTitle') + (alerts ? ' (' + alerts + ')' : ''); bell.setAttribute('aria-label', bell.title); tickets.title = tr('title'); tickets.setAttribute('aria-label', tickets.title); transfers.title = tr('transferTitle'); transfers.setAttribute('aria-label', transfers.title); syncAlarm(); renderNotices(); renderTransfer(); if (!dlg.open) return;
+    if (!hostVisible()) { if (dlg.open) dlg.close(); if (transferDlg.open) transferDlg.close(); editor?.reset(); } markViewed(); const n = pending().length, alerts = awaiting().length; tickets.hidden = transfers.hidden = !admin || !hostVisible(); tickets.classList.toggle('attention', hasUnseen()); $('hgPrintCount').hidden = !alerts; $('hgPrintCount').textContent = alerts > 99 ? '99+' : String(alerts); tickets.title = tr('title') + (alerts ? ' (' + alerts + ')' : ''); tickets.setAttribute('aria-label', tickets.title); transfers.title = tr('transferTitle'); transfers.setAttribute('aria-label', transfers.title); syncAlarm(); renderTransfer(); if (!dlg.open) return;
     $('hpTitle').textContent = tr('title'); $('hpIntro').textContent = tr('intro'); $('hpCreate').hidden = !editor; $('hpCreate').textContent = tr('create'); $('hpClose').setAttribute('aria-label', tr('close')); $('hpRefresh').title = tr('refresh'); $('hpRefresh').setAttribute('aria-label', tr('refresh')); $('hpRefresh').setAttribute('aria-busy', String(loading)); $('hpRefresh').disabled = loading || acknowledging || deciding;
     $('hpStatus').textContent = loading ? tr('loading') : [message ? tr(message) : '', stale ? tr('stale') : listChanged ? tr('changes') : ''].filter(Boolean).join(' · '); $('hpStatus').classList.toggle('hp-error', stale || message === 'ackError' || message === 'error' || message === 'actionError');
     const buckets = { attention: requests.filter(x => ['pendiente', 'recibida'].includes(x.estado)), printing: requests.filter(x => x.estado === 'en_impresion'), history: recent };
@@ -207,7 +170,7 @@
     } catch (e) { if (g === generation) { message = 'actionError'; console.warn('Decisión impresión:', e); } } finally { if (g === generation) { deciding = false; render(); await refresh(true); } }
   }
   async function allRows(build) { const out = []; for (let from = 0; ; from += 500) { const { data, error } = await build().range(from, from + 499); if (error) throw error; out.push(...(data || [])); if (!data || data.length < 500) return out; } }
-  function reset() { generation++; admin = false; printRole = null; uid = null; editor?.reset(); clearInterval(poll); poll = null; clearTimeout(debounce); debounce = null; stopAlarm(); if (channel) { db.removeChannel(channel); channel = null; } requests = []; recent = []; alertRows = []; alertKnown = false; alertError = false; alertLoading = false; alertQueued = false; revision = 0; listChanged = false; lastAlertAt = 0; indexTasks = []; indexTaskNames.clear(); taskAlertKnown = false; taskAlertError = false; taskAlertLoading = false; drafts.clear(); deciding = false; activeView = 'attention'; selectedId = null; viewed.clear(); names.clear(); namesAttempted.clear(); details.clear(); expanded.clear(); loading = false; queued = false; acknowledging = false; stale = false; message = ''; if (dlg.open) dlg.close(); if (noticeDlg.open) noticeDlg.close(); if (transferDlg.open) transferDlg.close(); render(); }
+  function reset() { generation++; admin = false; printRole = null; uid = null; editor?.reset(); clearInterval(poll); poll = null; clearTimeout(debounce); debounce = null; stopAlarm(); if (channel) { db.removeChannel(channel); channel = null; } requests = []; recent = []; alertRows = []; alertKnown = false; alertError = false; alertLoading = false; alertQueued = false; revision = 0; listChanged = false; lastAlertAt = 0; drafts.clear(); deciding = false; activeView = 'attention'; selectedId = null; viewed.clear(); names.clear(); namesAttempted.clear(); details.clear(); expanded.clear(); loading = false; queued = false; acknowledging = false; stale = false; message = ''; if (dlg.open) dlg.close(); if (transferDlg.open) transferDlg.close(); render(); }
   async function refresh(keepMessage = false) {
     if (!admin) return; if (loading || acknowledging || deciding) { queued = true; return; } const g = generation, rev = revision; loading = true; if (keepMessage !== true && !['authorized', 'rejected', 'actionError'].includes(message)) message = ''; render(); try {
       const { data: p, error: pe } = await db.from('perfiles').select('rol').eq('id', uid).maybeSingle(); if (g !== generation) return; if (pe) throw pe; if (p?.rol !== printRole) { reset(); return; }
@@ -219,15 +182,12 @@
   let namesLoading = -1, namesAttempted = new Set();
   async function loadNames(g) { if (namesLoading === g) return; const missing = requests.filter(x => !names.has(x.solicitado_por) && !namesAttempted.has(x.solicitado_por)); if (!missing.length) return; namesLoading = g; try { const { data, error } = await db.functions.invoke('admin-usuarios', { body: { action: 'list' } }); if (g !== generation || !admin) return; if (error || !data?.ok) throw error || new Error('list'); for (const u of data.users || []) names.set(u.id, u.nombre); for (const r of missing) namesAttempted.add(r.solicitado_por); render(); } catch (e) { console.warn('Nombres solicitantes:', e); } finally { if (namesLoading === g) namesLoading = -1; } }
   function schedule() { if (!admin) return; clearTimeout(debounce); debounce = setTimeout(refreshAlerts, 350); }
-  async function applySession(session) { const next = session?.user?.id || null; reset(); if (!next) return; uid = next; readViewed(); const g = generation; try { const { data, error } = await db.from('perfiles').select('rol,nombre_visible').eq('id', next).maybeSingle(); if (g !== generation) return; if (error) throw error; if (!['admin', 'supervisor'].includes(data?.rol)) return; printRole = data.rol; if (data.nombre_visible) names.set(next, data.nombre_visible); admin = true; render(); channel = db.channel('hg-impresion-admin-' + next + '-' + g).on('postgres_changes', { event: '*', schema: 'public', table: 'impresion_solicitudes' }, () => { if (g === generation) { revision++; listChanged = true; render(); schedule(); } }).subscribe(status => { if (g === generation && status === 'SUBSCRIBED') schedule(); }); refreshAlerts(); if (!consultaApp) loadTaskAlerts(); } catch (e) { if (g === generation) { console.warn('Permiso impresión:', e); poll = setTimeout(() => { if (g === generation) applySession(session); }, 15000); } } }
+  async function applySession(session, verifiedProfile) { const next = session?.user?.id || null; reset(); if (!next) return; uid = next; readViewed(); const g = generation; try { const { data, error } = verifiedProfile !== undefined ? { data: verifiedProfile, error: null } : await db.from('perfiles').select('rol,nombre_visible').eq('id', next).maybeSingle(); if (g !== generation) return; if (error) throw error; if (!['admin', 'supervisor'].includes(data?.rol)) return; printRole = data.rol; if (data.nombre_visible) names.set(next, data.nombre_visible); admin = true; render(); channel = db.channel('hg-impresion-admin-' + next + '-' + g).on('postgres_changes', { event: '*', schema: 'public', table: 'impresion_solicitudes' }, () => { if (g === generation) { revision++; listChanged = true; render(); schedule(); } }).subscribe(status => { if (g === generation && status === 'SUBSCRIBED') schedule(); }); refreshAlerts(); } catch (e) { if (g === generation) { console.warn('Permiso impresión:', e); poll = setTimeout(() => { if (g === generation) applySession(session); }, 15000); } } }
   function openCenter(d) { if (!admin || !hostVisible()) return false; if (consultaApp && typeof stopCam === 'function') stopCam(); if (!d.open) d.showModal(); render(); unlock(); return true; }
-  bell.onclick = () => { if (openCenter(noticeDlg)) { if (!alertKnown || alertError) refreshAlerts(); loadTaskAlerts(); } };
   tickets.onclick = () => { if (openCenter(dlg)) refresh(); };
   transfers.onclick = () => openCenter(transferDlg);
-  $('hgNoticeClose').onclick = () => noticeDlg.close(); $('hgTransferClose').onclick = () => transferDlg.close();
-  $('hgNoticeRefresh').onclick = () => { refreshAlerts(); if (consultaApp && typeof loadTasks === 'function') loadTasks(); else loadTaskAlerts(); };
+  $('hgTransferClose').onclick = () => transferDlg.close();
   $('hpClose').onclick = () => dlg.close(); dlg.addEventListener('close', render); $('hpRefresh').onclick = () => refresh();
-  window.addEventListener('hg:tasks-updated', () => { if (admin && consultaApp) render(); });
   async function openEditor(r) { if (!editor || !admin || !hostVisible()) return; const g = generation; try { await editor.open(uid, printRole, r); } catch (e) { if (g === generation) { message = 'error'; render(); console.warn('Habladores:', e); } } }
   $('hpCreate').onclick = () => openEditor(null);
   function activateTab(key) { if (deciding || !['attention', 'printing', 'history'].includes(key)) return; activeView = key; selectedId = null; expanded.clear(); render(); requestAnimationFrame(() => $('hpTabs').querySelector(`[data-tab="${key}"]`)?.focus()); }
@@ -241,8 +201,27 @@
   window.addEventListener('online', schedule); document.addEventListener('visibilitychange', () => { if (!document.hidden && admin) { render(); if (!alertKnown || alertError || Date.now() - lastAlertAt > 60000) schedule(); } });
   // No consultas dentro del callback de Auth: se difieren para evitar el bloqueo interno del SDK.
   let authVersion = 0;
-  const sub = db.auth.onAuthStateChange((event, session) => { if (event === 'TOKEN_REFRESHED' && session?.user?.id === uid) return; if (event === 'SIGNED_IN' && session?.user?.id === uid && admin) return; const v = ++authVersion; reset(); setTimeout(() => { if (v === authVersion) applySession(session); }, 0); }); authSub = sub.data?.subscription;
-  const v = authVersion; db.auth.getSession().then(({ data, error }) => { if (!error && v === authVersion) applySession(data.session); }).catch(console.warn);
+  if (consultaApp) {
+    // Consulta ya leyó el perfil desde Supabase. No repetir esa lectura al iniciar.
+    window.hgSyncImpresionConsulta = (u, profile) => {
+      ++authVersion;
+      if (!u || !profile || !['admin', 'supervisor'].includes(profile.rol)) { reset(); return; }
+      if (admin && uid === u.id && printRole === profile.rol) { render(); return; }
+      // Con perfil explícito, applySession muestra los iconos antes de cualquier await de red.
+      void applySession({ user: u }, profile);
+    };
+    const sub = db.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT' || (uid && session?.user?.id && session.user.id !== uid)) { ++authVersion; reset(); }
+    });
+    authSub = sub.data?.subscription;
+    // Si el HTML terminó su inicio antes de cargar este JS, recuperar el perfil ya validado.
+    if (typeof user !== 'undefined' && user && typeof hasProfile !== 'undefined' && hasProfile && hostVisible()) {
+      window.hgSyncImpresionConsulta(user, { rol: role, nombre_visible: $('meName')?.textContent || '' });
+    }
+  } else {
+    const sub = db.auth.onAuthStateChange((event, session) => { if (event === 'TOKEN_REFRESHED' && session?.user?.id === uid) return; if (event === 'SIGNED_IN' && session?.user?.id === uid && admin) return; const v = ++authVersion; reset(); setTimeout(() => { if (v === authVersion) applySession(session); }, 0); }); authSub = sub.data?.subscription;
+    const v = authVersion; db.auth.getSession().then(({ data, error }) => { if (!error && v === authVersion) applySession(data.session); }).catch(console.warn);
+  }
   window.addEventListener('pagehide', () => { ++authVersion; reset(); });
   window.addEventListener('pageshow', event => { if (event.persisted) { const v = ++authVersion; db.auth.getSession().then(({ data, error }) => { if (!error && v === authVersion) applySession(data.session); }).catch(console.warn); } });
 })();

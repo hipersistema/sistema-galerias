@@ -740,7 +740,7 @@
         .login-remember { display:flex; align-items:center; gap:9px; margin:13px 0 0; min-height:32px; font-size:14px; color:var(--tx); cursor:pointer; }
         #login #lRemember { width:19px; height:19px; min-height:0; margin:0; padding:0; flex:0 0 19px; accent-color:var(--ac); }
         @media(max-width:360px) { #login .login-domain { font-size:12px; padding-right:8px; } #login .login-email input { padding-inline:9px; font-size:15px; } #login .brand-logo { width:126px; height:47px; } #app > header .brand-logo { width:80px; height:30px; } }
-            @media(max-width:480px){#app > header:has(.hg-center-icons #hgPrintBell:not([hidden])) h1{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2;font-size:clamp(13px,4vw,19px)} }
+            @media(max-width:480px){#app > header:has(.hg-center-icons #hgTickets:not([hidden])) h1{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2;font-size:clamp(13px,4vw,19px)} }
     </style>
 </head>
 
@@ -997,6 +997,7 @@
             $('meEmail').textContent=u.email || '';
             hist=[]; try { const h=JSON.parse(store.get('hist:'+u.id)||'[]'); if(Array.isArray(h)) hist=h.slice(0,10); } catch(e){}
             $('login').classList.add('hide'); $('app').classList.remove('hide');
+            window.hgSyncImpresionConsulta?.(u, perfil);
             document.querySelectorAll('nav button[data-tab="cart"],nav button[data-tab="tasks"]').forEach(b=>b.classList.toggle('hide',!canFeatures()));
             syncTaskNew();
             $('lErr').textContent=''; applyLang(); startFeatures();
@@ -1043,7 +1044,7 @@
         async function resetSession() {
             $('lPass').value=''; hideLoginPassword();
             finishTaskConfirm(false); ++epoch; user=null; role=null; hasProfile=false; isAdmin=false; lastView=null; hist=[]; lastCode=''; lastAt=0;
-            $('app').classList.add('hide'); stopFeatures(); setScanPanel(null); await stopCam(); $('ficha').innerHTML=''; $('histBox').innerHTML='';
+            $('app').classList.add('hide'); window.hgSyncImpresionConsulta?.(null, null); stopFeatures(); setScanPanel(null); await stopCam(); $('ficha').innerHTML=''; $('histBox').innerHTML='';
             $('app').classList.add('hide'); $('login').classList.remove('hide'); selectTab('scan'); setStatus('');
         }
         $('outBtn').onclick=async()=>{ await resetSession(); await sb.auth.signOut(); };
@@ -1722,7 +1723,7 @@
         })();
     </script>
     <script src="habladores.js?v=etiqueta80x40-1"></script>
-    <script src="impresion-admin.js?v=centros16"></script>
+    <script src="impresion-admin.js?v=iconos21"></script>
 </body>
 
 </html>
