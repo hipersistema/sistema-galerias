@@ -1,5 +1,7 @@
 .env
 bot-ofertas/auth/
 bot-ofertas/node_modules/
+.opencode
+migrations
 .env
 *.bak

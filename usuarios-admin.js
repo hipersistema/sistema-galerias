@@ -10,6 +10,7 @@
     { v: 'compras', t: 'Compras' },
     { v: 'recepcion', t: 'Recepción' },
     { v: 'rrhh', t: 'RRHH' },
+    { v: 'supervisor', t: 'Supervisor' },
     { v: 'empleado', t: 'Empleado' },
   ];
   const ROL_TEXTO = Object.fromEntries(ROLES.map((r) => [r.v, r.t]));
@@ -18,6 +19,7 @@
     compras: 'Proveedores',
     recepcion: 'Consulta, Recepción, Recetas, Proveedores, Descuentos',
     rrhh: 'Descuentos',
+    supervisor: 'Consulta',
     empleado: 'Consulta',
   };
 
@@ -66,6 +68,7 @@
 .hu-role.r-compras{background:#e0f2fe;color:#075985}
 .hu-role.r-recepcion{background:#ede9fe;color:#5b21b6}
 .hu-role.r-rrhh{background:#fef3c7;color:#92400e}
+.hu-role.r-supervisor{background:#e0f2fe;color:#075985}
 .hu-role.r-empleado{background:#f1f5f9;color:#475569}
 .hu-last{flex:none;min-width:92px;text-align:right;font-size:.72rem;color:#64748b;white-space:nowrap}
 .hu-gear{flex:none;width:38px;height:38px;display:grid;place-items:center;border:1px solid #e2e8f0;border-radius:10px;background:#fff;color:#475569;font-size:1rem;cursor:pointer}
@@ -99,6 +102,7 @@ body.dark-mode .hu-btn.ghost,body.dark .hu-btn.ghost,body.theme-dark .hu-btn.gho
 body.dark-mode .hu-btn.ghost:hover,body.dark .hu-btn.ghost:hover,body.theme-dark .hu-btn.ghost:hover,[data-theme=dark] .hu-btn.ghost:hover{background:#223329}
 body.dark-mode .hu-msg.err,body.dark .hu-msg.err,body.theme-dark .hu-msg.err,[data-theme=dark] .hu-msg.err{background:#7f1d1d;border-color:#b91c1c;color:#fecaca}
 body.dark-mode .hu-msg.ok,body.dark .hu-msg.ok,body.theme-dark .hu-msg.ok,[data-theme=dark] .hu-msg.ok{background:#14532d;border-color:#166534;color:#bbf7d0}
+body.dark-mode .hu-role.r-supervisor,body.dark .hu-role.r-supervisor,body.theme-dark .hu-role.r-supervisor,[data-theme=dark] .hu-role.r-supervisor{background:#16405a;color:#bae6fd}
 body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark .hu-role.r-empleado,[data-theme=dark] .hu-role.r-empleado{background:#1f2d26;color:#c7d8ce}
 @media(max-width:640px){.hu-ov{padding:0;align-items:stretch}.hu-card{max-width:100%;max-height:100dvh;border-radius:0}.hu-head{padding:18px 16px 14px}.hu-body{padding:14px 16px 20px}.hu-last{display:none}.hu-role{font-size:.62rem;padding:3px 7px}.hu-toolbar .hu-btn.primary{width:100%}}
 `;
