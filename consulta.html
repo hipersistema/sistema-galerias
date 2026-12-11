@@ -920,7 +920,7 @@
                 sold30: 'Ventas 30 días', cover: 'Cobertura', months: 'meses', supplier: 'Último proveedor', lastEntry: 'Última entrada',
                 cost: 'Costo (USD)', costBs: 'Costo (Bs)', margin: 'Margen', suggested: 'Pedido sugerido', admin: 'Solo administrador',
                 loading: 'Consultando…', notFound: 'Producto no encontrado', noReply: 'La PC no responde. Intenta de nuevo en un momento.', error: 'Error',
-                logout: 'Cerrar sesión', account: 'Cuenta', role: 'Rol', rAdmin: 'Administrador', rEmp: 'Empleado', empty: 'Sin consultas todavía',
+                logout: 'Cerrar sesión', account: 'Cuenta', role: 'Rol', rAdmin: 'Administrador', rCompras: 'Compras', rEmp: 'Empleado', empty: 'Sin consultas todavía',
                 negNote: 'sistema:', camErr: 'No se pudo abrir la cámara', stopCam: 'Finalizar escaneo'
             },
             zh: {
@@ -935,7 +935,7 @@
                 sold30: '近30天销量', cover: '可售月数', months: '个月', supplier: '最近供应商', lastEntry: '最近进货日期',
                 cost: '进货价（美元）', costBs: '进货价（Bs）', margin: '利润率', suggested: '建议订货量', admin: '仅管理员',
                 loading: '查询中…', notFound: '未找到该商品', noReply: '电脑无响应，请稍后重试。', error: '出错了',
-                logout: '退出登录', account: '账号', role: '角色', rAdmin: '管理员', rEmp: '员工', empty: '暂无记录',
+                logout: '退出登录', account: '账号', role: '角色', rAdmin: '管理员', rCompras: '采购', rEmp: '员工', empty: '暂无记录',
                 negNote: '系统：', camErr: '无法打开相机', stopCam: '结束扫描'
             }
         };
@@ -966,7 +966,7 @@
             $('camBtnText').textContent = scanning ? t('stopCam') : t(activeTab==='cart'?'cartScanButton':'startCam');
             $('camBtn').setAttribute('aria-pressed', String(scanning));
             $('cameraFrame').classList.toggle('is-scanning', scanning);
-            if (user) { $('roleTag').textContent = t(({admin:'rAdmin',supervisor:'rSup',recepcion:'rRec',empleado:'rEmp'})[role]); $('meRole').textContent = $('roleTag').textContent; renderHist(); if (lastView) renderFicha(lastView.d, lastView.a); renderFeatures(); }
+            if (user) { $('roleTag').textContent = t(({admin:'rAdmin',supervisor:'rSup',recepcion:'rRec',compras:'rCompras',empleado:'rEmp'})[role]); $('meRole').textContent = $('roleTag').textContent; renderHist(); if (lastView) renderFicha(lastView.d, lastView.a); renderFeatures(); }
         }
         function toggleLang() { lang = lang === 'es' ? 'zh' : 'es'; store.set('lang', lang); applyLang(); }
 
@@ -974,6 +974,7 @@
         let user = null, isAdmin = false, role = null, hasProfile = false, epoch = 0;
         const canFeatures = () => !!user && hasProfile && ['admin','supervisor','empleado'].includes(role);
         const canAssign = () => canFeatures() && ['admin','supervisor'].includes(role);
+        const canViewCommercial = () => !!user && hasProfile && ['admin','supervisor','compras'].includes(role);
         async function leerRol(u) {
             const {data,error} = await sb.from('perfiles').select('rol,nombre_visible').eq('id',u.id).maybeSingle();
             if (error) throw error;
@@ -988,7 +989,7 @@
             }
             if (current !== epoch) return;
             const rol = perfil?.rol || 'empleado';
-            if (!['admin','recepcion','supervisor','empleado'].includes(rol)) {
+            if (!['admin','recepcion','supervisor','empleado','compras'].includes(rol)) {
                 await sb.auth.signOut(); $('lErr').textContent=t('denied'); $('login').classList.remove('hide'); return;
             }
             user=u; role=rol; hasProfile=!!perfil; isAdmin=rol==='admin' && hasProfile;
@@ -1074,38 +1075,107 @@
         }
 
         /* ---------- Cámara ---------- */
-        let scanning = false, openingCamera=false, stream = null, reader = null;
+        let scanning = false, openingCamera=false, stream = null;
+        const nativeFormats = ['ean_13','ean_8','upc_a','upc_e','code_128','code_39'];
+        Object.assign(T.es,{scanDecoderErr:'No se pudo iniciar el lector de códigos. Puedes escribir el código manualmente.'});
+        Object.assign(T.zh,{scanDecoderErr:'无法启动条码识别。您可以手动输入编码。'});
+        function cameraDeadline(promise, ms) {
+            let timer;
+            return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Scanner timeout')),ms);})]).finally(()=>clearTimeout(timer));
+        }
+        function makeLocalDecoder() {
+            const z=window.ZXing;
+            if(!z) throw new Error('ZXing unavailable');
+            const hints=new Map();
+            hints.set(z.DecodeHintType.POSSIBLE_FORMATS,[z.BarcodeFormat.EAN_13,z.BarcodeFormat.EAN_8,z.BarcodeFormat.UPC_A,z.BarcodeFormat.UPC_E,z.BarcodeFormat.CODE_128,z.BarcodeFormat.CODE_39]);
+            hints.set(z.DecodeHintType.TRY_HARDER,true);
+            const decoder=new z.MultiFormatReader(); decoder.setHints(hints);
+            const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true});
+            if(!ctx) throw new Error('Canvas unavailable');
+            return video=>{
+                const scale=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight));
+                const w=Math.max(1,Math.round(video.videoWidth*scale)), h=Math.max(1,Math.round(video.videoHeight*scale));
+                if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+                ctx.drawImage(video,0,0,w,h);
+                try {
+                    const bitmap=new z.BinaryBitmap(new z.HybridBinarizer(new z.HTMLCanvasElementLuminanceSource(canvas)));
+                    return decoder.decodeWithState(bitmap).getText();
+                } catch(e) {
+                    if(e instanceof z.NotFoundException||e instanceof z.ChecksumException||e instanceof z.FormatException)return null;
+                    throw e;
+                } finally {decoder.reset();}
+            };
+        }
         async function startCam() {
-            if(openingCamera||scanning||!user||!['scan','cart'].includes(activeTab)||(activeTab==='cart'&&!canFeatures()))return; const version=++cameraVersion; openingCamera=true; $('camBtn').disabled=true; if(canFeatures())renderCart();
+            if(openingCamera||scanning||!user||!['scan','cart'].includes(activeTab)||(activeTab==='cart'&&!canFeatures()))return;
+            const version=++cameraVersion; openingCamera=true; $('camBtn').disabled=true; if(canFeatures())renderCart();
             initAudio();
-            const v = $('video');
+            const v=$('video'), current=()=>version===cameraVersion&&!!user;
             try {
-                if ('BarcodeDetector' in window) {
-                    const localStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-                    if(version!==cameraVersion||!user){localStream.getTracks().forEach(x=>x.stop());return;}stream=localStream;
-                    v.srcObject = stream; await v.play();if(version!==cameraVersion||!user)return;
-                    const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39'] });
-                    scanning = true;
-                    (async () => { while (scanning && version===cameraVersion) { try { const r = await det.detect(v); if (r.length&&scanning&&version===cameraVersion) onCode(r[0].rawValue); else if(!r.length&&Date.now()-lastSeenAt>750) lastCode=''; } catch (e) { } await sleep(150); } })();
-                } else {
-                    const h = new Map();
-                    h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E, ZXing.BarcodeFormat.CODE_128, ZXing.BarcodeFormat.CODE_39]);
-                    h.set(ZXing.DecodeHintType.TRY_HARDER, true);
-                    const localReader = new ZXing.BrowserMultiFormatReader(h, 250);reader=localReader;
-                    scanning = true;
-                    await localReader.decodeFromConstraints({ video: { facingMode: 'environment' }, audio: false }, v, (res) => { if (res&&scanning&&version===cameraVersion) onCode(res.getText()); });
-                    if(version!==cameraVersion||!user){localReader.reset();return;}
-                }
-                $('camLine').classList.remove('hide');
-            } catch (e) { if(version===cameraVersion){await stopCam(); setStatus(t('camErr'), true);} }
-            finally {if(version===cameraVersion){openingCamera=false;$('camBtn').disabled=false;}}
+                const localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+                if(!current()){localStream.getTracks().forEach(x=>x.stop());return;}
+                stream=localStream; v.srcObject=stream; await v.play(); if(!current())return;
+                const track=stream.getVideoTracks()[0];
+                try {
+                    if(track?.getCapabilities?.().focusMode?.includes('continuous')){
+                        // Opcional: no impedir el escaneo si el controlador rechaza esta mejora.
+                        track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+                    }
+                } catch(e) {console.debug('[Consulta] Enfoque automático no disponible',e);}
+                let det=null, localDecode=null;
+                try {
+                    if(typeof window.BarcodeDetector==='function'){
+                        let formats=nativeFormats;
+                        if(typeof window.BarcodeDetector.getSupportedFormats==='function'){
+                            const supported=await cameraDeadline(window.BarcodeDetector.getSupportedFormats(),1200);
+                            formats=nativeFormats.filter(x=>supported.includes(x));
+                        }
+                        if(formats.length)det=new window.BarcodeDetector({formats});
+                    }
+                } catch(e){console.warn('[Consulta] Detector nativo no disponible',e);}
+                if(!current())return;
+                try {localDecode=makeLocalDecoder();} catch(e){console.warn('[Consulta] ZXing no disponible',e);}
+                if(!det&&!localDecode){await stopCam();setStatus(t('scanDecoderErr'),true);return;}
+                scanning=true; $('camLine').classList.remove('hide');
+                // Un flujo de vídeo, una sola lectura por ciclo. El lector local auxilia al nativo si no reconoce códigos.
+                (async()=>{
+                    let lastNative=Date.now(), lastLocal=0, failures=0;
+                    while(scanning&&current()){
+                        if(v.readyState<2||!v.videoWidth||!v.videoHeight){await sleep(150);continue;}
+                        let code=null;
+                        if(det){
+                            try {
+                                const results=await cameraDeadline(det.detect(v),1000);
+                                if(!current()||!scanning)return;
+                                const match=results.find(x=>x.rawValue&&checkOk(String(x.rawValue).trim()));
+                                if(match){code=match.rawValue;lastNative=Date.now();}
+                                failures=0;
+                            } catch(e){
+                                if(!current()||!scanning)return;
+                                if(++failures>=2||e.message==='Scanner timeout'){
+                                    console.warn('[Consulta] Cambiando a ZXing',e);det=null;
+                                }
+                            }
+                        }
+                        if(!code&&localDecode&&(!det||Date.now()-lastNative>=5000)&&Date.now()-lastLocal>=400){
+                            lastLocal=Date.now();
+                            try {code=localDecode(v);if(code&&!checkOk(String(code).trim()))code=null;}
+                            catch(e){console.warn('[Consulta] Error de ZXing',e);localDecode=null;}
+                        }
+                        if(!current()||!scanning)return;
+                        if(!det&&!localDecode){await stopCam();setStatus(t('scanDecoderErr'),true);return;}
+                        if(code)onCode(code);else if(Date.now()-lastSeenAt>750)lastCode='';
+                        await sleep(det?150:250);
+                    }
+                })();
+            } catch(e){if(current()){console.warn('[Consulta] Error de cámara',e);await stopCam();setStatus(t('camErr'),true);}}
+            finally {if(current()){openingCamera=false;$('camBtn').disabled=false;}}
             applyLang();
         }
         async function stopCam() {
-            ++cameraVersion; scanning = false; openingCamera=false; $('camBtn').disabled=false;
-            try { if (reader) { reader.reset(); reader = null; } } catch (e) { }
-            if (stream) { stream.getTracks().forEach(x => x.stop()); stream = null; }
-            const v = $('video'); v.srcObject = null;
+            ++cameraVersion; scanning=false; openingCamera=false; $('camBtn').disabled=false;
+            if(stream){stream.getTracks().forEach(x=>x.stop());stream=null;}
+            const v=$('video'); v.srcObject=null;
             $('camLine').classList.add('hide');
             applyLang();
         }
@@ -1151,7 +1221,7 @@
                     const { data: p,error: pe } = await sb.from('consulta_respuestas').select('datos').eq('solicitud_id', s.id).single();
                     if(pe || !p?.datos) throw pe || Error(t('error')); 
                     let a = null;
-                    if (isAdmin) { const { data: x } = await sb.from('consulta_respuestas_admin').select('datos').eq('solicitud_id', s.id).maybeSingle(); a = x && x.datos; }
+                    if (canViewCommercial()) { const { data: x } = await sb.from('consulta_respuestas_admin').select('datos').eq('solicitud_id', s.id).maybeSingle(); a = x && x.datos; }
                     return { estado: 'lista', datos: p.datos, admin: a, solicitudId:s.id };
                 }
             }
@@ -1207,7 +1277,7 @@
     <div class="supplier"><div class="row"><span>${t('rate')} Bs/$</span><span>${fmt(viewRate, 4)}</span></div>
     <div class="row"><span>${t('supplier')}</span><span>${p ? esc(p.nombre) : '—'}</span></div>
     <div class="row"><span>${t('lastEntry')}</span><span>${p ? esc(fecha(p.fecha)) : '—'}</span></div></div>`;
-            if (isAdmin && a) {
+            if (canViewCommercial() && a) {
                 const m = d.venta_usd > 0 && a.costo_usd != null ? (d.venta_usd - a.costo_usd) / d.venta_usd * 100 : null;
                 h += `<div class="metrics">
       <div class="metric"><span>${t('cost')}</span><strong>$ ${fmt(a.costo_usd)}</strong><small>${t('costBs')}: ${fmt(a.costo_bs)}</small></div>
