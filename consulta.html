@@ -677,8 +677,6 @@
             #app > header h1 { font-size:clamp(13px,calc(5vw - 3px),22px); letter-spacing:-.025em; }
             #app > header .header-tools { gap:4px; }
             #app > header .header-tools > .btn { padding:6px 8px; font-size:13px; }
-            #app > header .header-tools #hgPrintBell { width:36px; height:44px; }
-            #app > header .header-tools #hgPrintBell svg { width:20px; height:20px; }
             #app > header #roleTag { padding:6px 8px; font-size:11px; }
             #taskPending,#taskCompleted { font-size:14px; gap:4px; }
         }
@@ -686,7 +684,6 @@
             #app > header { gap:4px; padding-inline:0; }
             #app > header .header-tools { gap:3px; }
             #app > header .header-tools > .btn { padding-inline:6px; font-size:12px; }
-            #app > header .header-tools #hgPrintBell { width:32px; }
             #app > header #roleTag { padding-inline:6px; font-size:10px; }
             #taskPending,#taskCompleted { font-size:12px; gap:3px; padding-inline:3px; }
             .task-tab .task-tab-icon { width:15px; height:15px; }
@@ -1654,8 +1651,8 @@
             sb.auth.onAuthStateChange((event,session)=>{if(user&&(event==='SIGNED_OUT'||(session?.user?.id&&session.user.id!==user.id))){++epoch;$('app').classList.add('hide');setTimeout(resetSession,0);}});
         })();
     </script>
-    <script src="habladores.js"></script>
-    <script src="impresion-admin.js?v=centros15"></script>
+    <script src="habladores.js?v=etiqueta80x40-1"></script>
+    <script src="impresion-admin.js?v=centros16"></script>
 </body>
 
 </html>
