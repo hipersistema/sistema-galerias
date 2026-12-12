@@ -1060,7 +1060,7 @@
                 if(hasUnseenTaskNotices()){archive=false;showAllCompleted=false;}
                 stopTaskAlert();
             }
-            applyLang(); if(n==='cart') loadCart(); if(n==='tasks') loadTasks(); else syncTaskAlert(); window.scrollTo(0,0);
+            applyLang(); if(n==='cart'){ loadCart(); loadSent(); } if(n==='tasks') loadTasks(); else syncTaskAlert(); window.scrollTo(0,0);
         }
         document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>selectTab(b.dataset.tab));
 
@@ -1416,7 +1416,7 @@
         function setCartPanel(id){
             cartTools.forEach(b=>{const panel=$(b.getAttribute('aria-controls'));panel.hidden=panel.id!==id;b.setAttribute('aria-expanded',String(!panel.hidden));});
             $('cartCurrent').hidden=id==='sentPanel'||cart.length===0;
-            if(id==='sentPanel'&&activeTab==='cart') stopCam();
+            if(id==='sentPanel'&&activeTab==='cart'){ stopCam(); loadSent(); }
             if(id==='cartCodePanel') $('cartCode').focus();
         }
         cartTools.forEach(b=>b.onclick=()=>setCartPanel(b.getAttribute('aria-expanded')==='true'?null:b.getAttribute('aria-controls')));
@@ -1444,9 +1444,21 @@
             if($('sentList').dataset.rendered!==sentHtml){$('sentList').innerHTML=sentHtml;$('sentList').dataset.rendered=sentHtml;}
             $('cartList').querySelectorAll('button,input').forEach(b=>b.disabled=cartBusy||busy);
         }
+        let sentSeq=0;
+        async function loadSent(){
+            if(!canFeatures()||activeTab!=='cart'||$('sentPanel').hidden)return;
+            const current=epoch, seq=++sentSeq;
+            try{
+                const list=await rows(sb.from('impresion_solicitudes')
+                    .select('id,numero,estado,creado_en,total_productos,total_copias')
+                    .eq('solicitado_por',user.id).order('creado_en',{ascending:false}).limit(100));
+                if(current!==epoch||seq!==sentSeq)return;
+                sent=list;renderCart();
+            }catch(e){if(current===epoch&&seq===sentSeq)msg('cartMsg',errorMsg(e),true);}
+        }
         async function loadCart(){if(!canFeatures()||cartBusy)return;const current=epoch, seq=++cartSeq;try{
-            const [a,b]=await Promise.all([rows(sb.from('impresion_carrito').select('*').eq('usuario_id',user.id).order('agregado_en').order('id')),rows(sb.from('impresion_solicitudes').select('*').eq('solicitado_por',user.id).order('creado_en',{ascending:false}).limit(100))]);
-            if(current!==epoch||seq!==cartSeq||cartBusy)return;const changed=JSON.stringify(cart)!==JSON.stringify(a)||JSON.stringify(sent)!==JSON.stringify(b)||!cartReady;cart=a;sent=b;cartReady=true;for(const id of cartDraft.keys())if(!byId(cart,id))cartDraft.delete(id);if(changed)renderCart();
+            const a=await rows(sb.from('impresion_carrito').select('id,nombre_producto,presentacion,codigo_producto,codigo_barras,precio_usd,precio_bs,copias').eq('usuario_id',user.id).order('agregado_en').order('id'));
+            if(current!==epoch||seq!==cartSeq||cartBusy)return;const changed=JSON.stringify(cart)!==JSON.stringify(a)||!cartReady;cart=a;cartReady=true;for(const id of cartDraft.keys())if(!byId(cart,id))cartDraft.delete(id);if(changed)renderCart();
         }catch(e){if(current===epoch&&seq===cartSeq)msg('cartMsg',errorMsg(e),true);}}
         async function cartOp(fn,success,uncertain=false,showSuccess=false){if(!canFeatures()||cartBusy)return false; const current=epoch;cartBusy=true;cartReady=false;++cartSeq;renderCart();try{await fn();if(current!==epoch)return false;$('cartMsg').textContent='';if(showSuccess&&success)showCartToast(t(success));return true;}catch(e){if(current===epoch)msg('cartMsg',uncertain?t('sendUnknown'):errorMsg(e),true);return false;}finally{if(current===epoch){cartBusy=false;renderCart();await loadCart();}}}
         async function addProduct(id,origin='scan'){if(!canFeatures()||!id||cartBusy)return false;const current=epoch;const b=$('addCartBtn');if(b)b.disabled=true;const ok=await cartOp(()=>rpc('impresion_carrito_agregar',{p_solicitud_id:id,p_copias:1}),'added',false,false);if(current===epoch){setStatus(ok?'':esc($('cartMsg').textContent),!ok,origin);if($('addCartBtn'))$('addCartBtn').disabled=false;if($('printFeedback')&&lastView?.id===id)msg('printFeedback',ok?'':$('cartMsg').textContent,!ok);}return ok;}
@@ -1483,7 +1495,7 @@
         $('cartList').oninput=e=>{if(!e.target.id.startsWith('c-'))return;const id=e.target.id.slice(2),x=byId(cart,id);if(!x)return;if(e.target.value===String(x.copias))cartDraft.delete(id);else cartDraft.set(id,e.target.value);};
         $('cartList').onchange=e=>{if(!e.target.id.startsWith('c-'))return;/* Se guarda al solicitar impresión; así evitamos bloqueos al ajustar copias. */};
         $('cartList').onclick=async e=>{const b=e.target.closest('[data-action]');if(!b||cartBusy||busy)return;const id=b.dataset.id;if(b.dataset.action==='remove'){if(await cartOp(()=>rpc('impresion_carrito_eliminar',{p_carrito_id:id}),'saved'))renderCart();}};
-        $('sentList').onclick=async e=>{const b=e.target.closest('[data-action="sent"]');if(!b||!canFeatures())return;const current=epoch,id=b.dataset.id;try{const a=await rows(sb.from('impresion_solicitudes_detalle').select('*').eq('solicitud_id',id).order('posicion'));if(current!==epoch)return;const box=$('sent-'+id);if(box)box.innerHTML=a.map(x=>`<div class="row"><span>${esc(x.nombre_producto)}<br>${esc(x.codigo_producto)}</span><span>${esc(x.copias)} × $ ${fmt(x.precio_usd)}</span></div>`).join('');}catch(e){if(current===epoch)msg('cartMsg',errorMsg(e),true);}};
+        $('sentList').onclick=async e=>{const b=e.target.closest('[data-action="sent"]');if(!b||!canFeatures())return;const current=epoch,id=b.dataset.id;try{const a=await rows(sb.from('impresion_solicitudes_detalle').select('nombre_producto,codigo_producto,copias,precio_usd').eq('solicitud_id',id).order('posicion'));if(current!==epoch)return;const box=$('sent-'+id);if(box)box.innerHTML=a.map(x=>`<div class="row"><span>${esc(x.nombre_producto)}<br>${esc(x.codigo_producto)}</span><span>${esc(x.copias)} × $ ${fmt(x.precio_usd)}</span></div>`).join('');}catch(e){if(current===epoch)msg('cartMsg',errorMsg(e),true);}};
         Object.assign(T.es,{newShort:'Nueva',assignTask:'Asignar',choosePeople:'Seleccionar personas',selectedPeople:'seleccionados',optionalCode:'Código (opcional)',optionalProduct:'Producto (opcional)',general:'Otro',chooseAtLeastOne:'Selecciona al menos una persona.',taskAssigned:'Tarea asignada.',tasksAssigned:'Tareas asignadas.',taskAssignPartial:'Asignaciones confirmadas:',taskAssignUnknown:'No se pudo confirmar la asignación a',taskAssignReview:'Revisa las tareas antes de volver a seleccionar a esta persona.'});
         Object.assign(T.zh,{newShort:'新建',assignTask:'指派',choosePeople:'选择人员',selectedPeople:'人已选择',optionalCode:'编码（可选）',optionalProduct:'商品（可选）',general:'其他',chooseAtLeastOne:'请至少选择一人。',taskAssigned:'任务已指派。',tasksAssigned:'任务已指派。',taskAssignPartial:'已确认指派：',taskAssignUnknown:'无法确认是否已指派给',taskAssignReview:'请查看任务记录后再选择此人。'});
         const taskTypes=['reposicion','verificacion_precio','conteo_fisico','vencimiento','ubicacion','etiquetado','general'], priorities=['baja','normal','alta','urgente'];
@@ -1566,21 +1578,28 @@
             // Move cards only when a deadline crosses; preserve typed report and focus where possible.
             if(crossed&&archive===false){const list=$('taskList'), sorted=[...tasks].filter(x=>!finishedForViewer(x)).sort((a,b)=>taskRank(a,b));const cards=new Map([...list.querySelectorAll('[data-task]')].map(e=>[e.dataset.task,e]));sorted.forEach((x,i)=>{const el=cards.get(x.id);if(el&&list.children[i]!==el)list.insertBefore(el,list.children[i]||null);});}
         }
+        const peopleTTL=5*60*1000;
+        let peopleUntil=0, namesUntil=0, namesKey='';
         async function loadTasks(){
             if(!canFeatures()||taskBusy)return;const current=epoch,seq=++taskSeq;
             try{
-                const [a,b,c]=await Promise.all([rows(sb.from('tareas').select('*').order('creado_en',{ascending:false}).limit(1000)),rows(sb.from('tareas_notificaciones').select('id,leida').eq('leida',false).order('creada_en',{ascending:false}).limit(100)),canAssign()?rpc('tareas_destinatarios'):Promise.resolve([])]);
+                const fetchPeople=canAssign()&&Date.now()>=peopleUntil;
+                const [a,b,c]=await Promise.all([rows(sb.from('tareas').select('*').order('creado_en',{ascending:false}).limit(1000)),rows(sb.from('tareas_notificaciones').select('id,leida').eq('leida',false).order('creada_en',{ascending:false}).limit(100)),fetchPeople?rpc('tareas_destinatarios'):recipients]);
                 if(current!==epoch||seq!==taskSeq||taskBusy)return;
+                if(fetchPeople)peopleUntil=Date.now()+peopleTTL;
                 const changed=JSON.stringify(tasks)!==JSON.stringify(a)||JSON.stringify(recipients)!==JSON.stringify(c||[]);
                 tasks=a;recipients=c||[];
                 if(changed||!$('taskList').children.length)renderTasks();
                 ingestNotices(b);
+                const key=JSON.stringify(a.map(x=>[x.id,x.creado_por,x.asignado_a]));
+                if(!taskNamesFailed&&namesKey===key&&Date.now()<namesUntil)return;
                 let names=[], failed=false;
                 try{if(a.length)names=await rpc('tareas_nombres_visibles',{p_tareas_ids:a.map(x=>x.id)})||[];}catch(e){failed=true;console.warn('Nombres de tareas:',e);}
                 if(current!==epoch||seq!==taskSeq||taskBusy)return;
                 const next=new Map(names.map(x=>[x.tarea_id,x]));
                 const namesChanged=JSON.stringify([...taskNames])!==JSON.stringify([...next])||taskNamesFailed!==failed;
                 taskNames=next;taskNamesFailed=failed;
+                namesKey=key;namesUntil=Date.now()+peopleTTL;
                 if(namesChanged)renderTasks();
             }catch(e){if(current===epoch&&seq===taskSeq)msg('taskMsg',errorMsg(e),true);}
         }
@@ -1715,8 +1734,43 @@
         }
         // Unlock on ordinary interactions (including login), not via a user preference.
         document.addEventListener('pointerdown',initAudio,{passive:true});document.addEventListener('click',initAudio,{passive:true});document.addEventListener('keydown',initAudio,{passive:true});
-        function refreshSoon(){clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>{loadCart();loadTasks();},250);}
-        function startFeatures(){if(!canFeatures())return;loadCart();loadTasks();const uid=user.id,current=epoch;const ch=sb.channel('consulta-operaciones-'+uid+'-'+current).on('postgres_changes',{event:'*',schema:'public',table:'tareas'},refreshSoon).on('postgres_changes',{event:'*',schema:'public',table:'tareas_notificaciones',filter:'usuario_id=eq.'+uid},refreshSoon).on('postgres_changes',{event:'*',schema:'public',table:'impresion_solicitudes',filter:'solicitado_por=eq.'+uid},refreshSoon).subscribe(status=>{if(current===epoch&&status==='SUBSCRIBED')refreshSoon();});channels.push(ch);pollTimer=setInterval(()=>{if(!document.hidden)refreshSoon();},60000);}
+        const pendingLoads=new Set();
+        function queueLoads(...loads){
+            loads.forEach(load=>pendingLoads.add(load));
+            clearTimeout(refreshTimer);
+            refreshTimer=setTimeout(()=>{
+                const jobs=[...pendingLoads];pendingLoads.clear();
+                jobs.forEach(load=>load());
+            },250);
+        }
+        // Fuera del carrito solo se muestra la cantidad de productos. Al entrar
+        // se recuperan precios, cantidades y borradores con la carga normal.
+        async function refreshCartBadge(){
+            if(!canFeatures()||cartBusy)return;
+            if(activeTab==='cart'||!cartReady)return loadCart();
+            const current=epoch,seq=cartSeq;
+            try{
+                const {count,error}=await sb.from('impresion_carrito').select('id',{count:'exact',head:true}).eq('usuario_id',user.id);
+                if(error)throw error;
+                if(current===epoch&&seq===cartSeq&&!cartBusy&&count!==cart.length)await loadCart();
+            }catch(e){console.warn('Indicador del carrito:',e);}
+        }
+        function refreshSoon(){queueLoads(refreshCartBadge,loadTasks,loadSent);}
+        function startFeatures(){
+            if(!canFeatures())return;
+            pendingLoads.clear();peopleUntil=namesUntil=0;namesKey='';
+            const uid=user.id,current=epoch;
+            const notify=load=>()=>{if(current===epoch)queueLoads(load);};
+            const ch=sb.channel('consulta-operaciones-'+uid+'-'+current)
+                .on('postgres_changes',{event:'*',schema:'public',table:'tareas'},notify(loadTasks))
+                .on('postgres_changes',{event:'*',schema:'public',table:'tareas_notificaciones',filter:'usuario_id=eq.'+uid},notify(loadTasks))
+                .on('postgres_changes',{event:'*',schema:'public',table:'impresion_solicitudes',filter:'solicitado_por=eq.'+uid},notify(loadSent))
+                .subscribe(status=>{if(current===epoch&&status==='SUBSCRIBED')refreshSoon();});
+            channels.push(ch);
+            // Agrupar la conexión rápida con el arranque; si tarda, reconciliar al conectar.
+            refreshSoon();
+            pollTimer=setInterval(()=>{if(!document.hidden)refreshSoon();},60000);
+        }
         function stopFeatures(){hideCartToast();finishCartConfirm(false);finishTaskConfirm(false);$('taskList').setAttribute('aria-busy','false');channels.forEach(ch=>sb.removeChannel(ch));channels=[];clearInterval(pollTimer);clearTimeout(refreshTimer);cart=[];sent=[];tasks=[];notices=[];recipients=[];seenNoticeIds.clear();ackPending.clear();ackInFlight=false;cartBusy=false;taskBusy=false;archive=false;showAllCompleted=false;taskNames.clear();taskNamesFailed=false;taskExpanded.clear();stopTaskAlert();$('taskNamesMsg').textContent='';cartDraft.clear();taskDraft.clear();taskReasonDraft.clear();cartReady=false;$('cartCode').value='';$('cartScanStatus').textContent='';delete $('sentList').dataset.rendered;$('taskFields').disabled=false;$('taskNew').disabled=false;closeTaskForm(true);['cartList','sentList','taskList'].forEach(id=>$(id).innerHTML='');['cartMsg','taskMsg','cartBadge','taskBadge'].forEach(id=>$(id).textContent='');clearTimeout(cartSaveTimer);setCartPanel(null);$('manual').value='';}
         setInterval(updateTimers,1000);window.addEventListener('online',refreshSoon);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTaskAlert();else if(user){syncTaskAlert();refreshSoon();}});
 

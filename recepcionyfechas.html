@@ -11,6 +11,7 @@
     <!-- SDK de Supabase y conexion -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="conexion.js"></script>
+    <script src="recepcion-cache.js"></script>
     <script src="rol-cache.js"></script>
 
     <script src="usuarios-admin.js"></script>
@@ -3859,12 +3860,13 @@
             document.querySelectorAll('td.stk').forEach(td => { if (td.dataset.cod === cod) td.innerHTML = html; });
         }
 
-        let canalStock = null, consultaId = 0, consultaT;
+        let canalStock = null, consultaId = null, consultaT;
         function canalEnVivo() {
             if (canalStock || typeof supabaseClient === 'undefined' || !supabaseClient) return canalStock;
             canalStock = supabaseClient.channel('stock-consulta', { config: { broadcast: { self: false } } });
             canalStock.on('broadcast', { event: 'respuesta' }, ({ payload }) => {
-                if (!payload || !Array.isArray(payload.codigos)) return;
+                if (!consultaId || payload?.id !== consultaId || !Array.isArray(payload.codigos)) return;
+                consultaId = null;
                 const porItem = new Map(payload.codigos.map(c => [String(c), []]));
                 (payload.filas || []).forEach(r => {
                     const a = porItem.get(String(r.item_id));
@@ -3885,7 +3887,8 @@
                 const codigos = [...new Set(lista.map(codigoStock).filter(Boolean))].slice(0, 10);
                 const ch = canalEnVivo();
                 if (!ch || !codigos.length) return;
-                ch.send({ type: 'broadcast', event: 'pedir', payload: { id: ++consultaId, codigos } });
+                consultaId = crypto.getRandomValues(new Uint32Array(4)).join('-');
+                ch.send({ type: 'broadcast', event: 'pedir', payload: { id: consultaId, codigos } });
             }, 400);
         }
         setTimeout(canalEnVivo, 2000);
@@ -4323,10 +4326,12 @@
         }
 
         function debounceActualizarTabla() {
+            clearTimeout(consultaT);
+            consultaId = null;
             paginaActual = 1;
             $('btnLimpiar').classList.toggle('show', !!$('inputBuscar').value);
             clearTimeout(timeoutBusqueda);
-            timeoutBusqueda = setTimeout(() => actualizarTabla(), 150);
+            timeoutBusqueda = setTimeout(() => actualizarTabla(true), 150);
         }
 
         function buscarYAutocompletarPorCodigo(valorBuscado, campoOrigen) {
@@ -4410,57 +4415,27 @@
             registros = inserts.concat(registros);
             actualizarTodo();
             sincronizarDashboardLocalStorage();
-            guardarCache();
         }
 
-        const CACHE_KEY = 'recepcion_cache_v1';
-        const CACHE_COMPLETA_MAX = 6 * 3600 * 1000;
-        let cacheFullAt = 0;
-
-        function leerCache() {
-            try { return JSON.parse(localStorage.getItem(CACHE_KEY)); } catch (e) { return null; }
-        }
-        function guardarCache() {
-            try {
-                const last = registros.reduce((m, r) => (r.updated_at && r.updated_at > m ? r.updated_at : m), '');
-                localStorage.setItem(CACHE_KEY, JSON.stringify({ rows: registros, last, fullAt: cacheFullAt }));
-            } catch (e) { try { localStorage.removeItem(CACHE_KEY); } catch (_) { } }
-        }
+        let claveRecepcion = null;
+        try { localStorage.removeItem('recepcion_cache_v1'); } catch (_) { }
 
         async function cargarDatosDB(forzarCompleta = false) {
-            if (typeof supabaseClient === 'undefined') return;
+            const clave = claveRecepcion;
+            if (!clave) return;
             setCargando(true);
             try {
-                const c = forzarCompleta ? null : leerCache();
-                const vigente = c && c.rows && c.last && (Date.now() - c.fullAt) < CACHE_COMPLETA_MAX;
-
-                if (vigente) {
-                    registros = c.rows;
-                    cacheFullAt = c.fullAt;
-                    actualizarTodo();
-                    sincronizarDashboardLocalStorage();
-                    const { data, error } = await supabaseClient
-                        .from('recepcion_fechas').select('*')
-                        .gt('updated_at', c.last).order('updated_at', { ascending: true });
-                    if (!error && data && data.length) mezclarRegistros(data);
-                    guardarCache();
-                    return;
-                }
-
-                const { data, error } = await supabaseClient
-                    .from('recepcion_fechas').select('*').order('id', { ascending: false });
-
-                if (error) {
+                const data = await recepcionCache.cargar(supabaseClient, clave, forzarCompleta, () => claveRecepcion === clave);
+                if (claveRecepcion !== clave) return;
+                registros = data.map(normalizarRegistro);
+                actualizarTodo();
+                sincronizarDashboardLocalStorage();
+            } catch (error) {
+                if (claveRecepcion === clave) {
                     console.error("Error al consultar Supabase:", error);
                     toast("No se pudieron cargar los datos desde la nube: " + error.message, { type: 'error', duration: 7000 });
                     $('tablaRegistros').innerHTML = `<tr><td colspan="8"><div class="empty"><strong>No se pudieron cargar los datos</strong>Revisa tu conexión e intenta de nuevo.<br><button class="btn btn-ghost" onclick="cargarDatosDB()">Reintentar</button></div></td></tr>`;
-                    return;
                 }
-                registros = (data || []).map(normalizarRegistro);
-                cacheFullAt = Date.now();
-                actualizarTodo();
-                sincronizarDashboardLocalStorage();
-                guardarCache();
             } finally {
                 setCargando(false);
             }
@@ -4510,7 +4485,7 @@
                 registros = registros.filter(r => String(r.id) !== String(idItem));
                 actualizarTodo();
                 sincronizarDashboardLocalStorage();
-                guardarCache();
+                if (claveRecepcion) await recepcionCache.borrar(claveRecepcion);
             } finally {
                 setCargando(false);
             }
@@ -4793,6 +4768,9 @@
         }
 
         function limpiarFiltros() {
+            clearTimeout(consultaT);
+            clearTimeout(timeoutBusqueda);
+            consultaId = null;
             $('inputBuscar').value = '';
             $('btnLimpiar').classList.remove('show');
             filtroStockActual = 'todos';
@@ -4921,7 +4899,7 @@
             return `<span class="fv ${cls}" title="${esc(e.texto)}">${txt}</span>`;
         }
 
-        function actualizarTabla() {
+        function actualizarTabla(busquedaManual = false) {
             const tbody = $('tablaRegistros');
             const btnLote = $('btnRevisarLote');
             if (btnLote) btnLote.style.display = (vistaActual === 'pendientes' && ['por_vencer', 'vencido'].includes(filtroEstadoActual)) ? '' : 'none';
@@ -4983,7 +4961,7 @@
                 if (hubo && filtroStockActual !== 'todos') actualizarTabla();
             }).catch(e => console.warn('Stock:', e));
             const buscando = $('inputBuscar').value.trim().length > 0;
-            if (buscando && muestra.length <= 10) consultarEnVivo(muestra);
+            if (busquedaManual === true && buscando && muestra.length <= 10) consultarEnVivo(muestra);
         }
 
         function renderizarPaginacion(total, pagina, totalPaginas) {
@@ -5513,18 +5491,31 @@
 
             try {
                 const { data: { session } } = await supabaseClient.auth.getSession();
-                if (session && !(await hgRolPermitido(session, ['admin', 'recepcion']))) {
+                if (!session || !(await hgRolPermitido(session, ['admin', 'recepcion']))) {
                     window.location.replace('index.html');
                     return;
                 }
+                claveRecepcion = `${supabaseClient.supabaseUrl}:${session.user.id}`;
                 gestionarEstadoSesion(session);
 
-                supabaseClient.auth.onAuthStateChange(async (_event, s) => {
-                    if (s && !(await hgRolPermitido(s, ['admin', 'recepcion']))) {
+                // No consultar PostgREST dentro del bloqueo interno de Supabase Auth.
+                supabaseClient.auth.onAuthStateChange((_event, s) => {
+                    if (s?.user.id !== session.user.id) {
+                        const anterior = claveRecepcion;
+                        claveRecepcion = null;
+                        if (anterior) void recepcionCache.borrar(anterior);
                         window.location.replace('index.html');
                         return;
                     }
-                    gestionarEstadoSesion(s);
+                    if (_event === 'INITIAL_SESSION') return;
+                    setTimeout(async () => {
+                        if (!claveRecepcion) return;
+                        if (!(await hgRolPermitido(s, ['admin', 'recepcion']))) {
+                            if (claveRecepcion) void recepcionCache.borrar(claveRecepcion);
+                            claveRecepcion = null;
+                            window.location.replace('index.html');
+                        } else if (claveRecepcion) gestionarEstadoSesion(s);
+                    }, 0);
                 });
             } catch (e) {
                 console.error('Error verificando sesión:', e);

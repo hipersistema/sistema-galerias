@@ -3,5 +3,10 @@ bot-ofertas/auth/
 bot-ofertas/node_modules/
 .opencode
 migrations
+api-impresion
+entrega_api_supermercado
+.agents
+sql
+skills-lock.json
 .env
 *.bak
