@@ -918,7 +918,7 @@
                 langBtn: '中文', tScan: 'Escanear', tHist: 'Historial', tMe: 'Mi cuenta', startCam: 'Escanear Producto', manual: 'Código de barras o interno', go: 'Buscar',
                 sale: 'Precio venta (USD)', saleBs: 'Precio venta (Bs)', rate: 'Tasa', floor: 'Piso de venta', store: 'Depósito', total: 'Inventario total',
                 sold30: 'Ventas 30 días', cover: 'Cobertura', months: 'meses', supplier: 'Último proveedor', lastEntry: 'Última entrada',
-                cost: 'Costo (USD)', costBs: 'Costo (Bs)', margin: 'Margen', suggested: 'Pedido sugerido', admin: 'Solo administrador',
+                cost: 'Costo (USD)', costBs: 'Costo (Bs)', margin: 'Margen', markupCost: 'Utilidad sobre costo', suggested: 'Pedido sugerido', admin: 'Solo administrador',
                 loading: 'Consultando…', notFound: 'Producto no encontrado', noReply: 'La PC no responde. Intenta de nuevo en un momento.', error: 'Error',
                 logout: 'Cerrar sesión', account: 'Cuenta', role: 'Rol', rAdmin: 'Administrador', rCompras: 'Compras', rEmp: 'Empleado', empty: 'Sin consultas todavía',
                 negNote: 'sistema:', camErr: 'No se pudo abrir la cámara', stopCam: 'Finalizar escaneo'
@@ -933,7 +933,7 @@
                 langBtn: 'Español', tScan: '扫描', tHist: '历史', tMe: '我的', startCam: '扫描商品', manual: '条码或内部编码', go: '查询',
                 sale: '售价（美元）', saleBs: '售价（Bs）', rate: '汇率', floor: '售场库存', store: '仓库库存', total: '总库存',
                 sold30: '近30天销量', cover: '可售月数', months: '个月', supplier: '最近供应商', lastEntry: '最近进货日期',
-                cost: '进货价（美元）', costBs: '进货价（Bs）', margin: '利润率', suggested: '建议订货量', admin: '仅管理员',
+                cost: '进货价（美元）', costBs: '进货价（Bs）', margin: '利润率', markupCost: '成本加价率', suggested: '建议订货量', admin: '仅管理员',
                 loading: '查询中…', notFound: '未找到该商品', noReply: '电脑无响应，请稍后重试。', error: '出错了',
                 logout: '退出登录', account: '账号', role: '角色', rAdmin: '管理员', rCompras: '采购', rEmp: '员工', empty: '暂无记录',
                 negNote: '系统：', camErr: '无法打开相机', stopCam: '结束扫描'
@@ -1280,10 +1280,17 @@
     <div class="row"><span>${t('lastEntry')}</span><span>${p ? esc(fecha(p.fecha)) : '—'}</span></div></div>`;
             if (canViewCommercial() && a) {
                 const m = d.venta_usd > 0 && a.costo_usd != null ? (d.venta_usd - a.costo_usd) / d.venta_usd * 100 : null;
+                // Los importes Bs conservan mas precision que los USD redondeados.
+                const numeroComercial = x => (typeof x === 'number' || (typeof x === 'string' && x.trim() !== '')) && Number.isFinite(Number(x)) ? Number(x) : null;
+                const venta = numeroComercial(d.venta_bs), costo = numeroComercial(a.costo_bs);
+                const utilidad = Object.prototype.hasOwnProperty.call(a, 'utilidad_pct')
+                    ? numeroComercial(a.utilidad_pct)
+                    : venta != null && venta >= 0 && costo != null && costo > 0 ? (venta / costo - 1) * 100 : null;
                 h += `<div class="metrics">
       <div class="metric"><span>${t('cost')}</span><strong>$ ${fmt(a.costo_usd)}</strong><small>${t('costBs')}: ${fmt(a.costo_bs)}</small></div>
       <div class="metric"><span>${t('margin')}</span><strong class="${m != null && m < 15 ? 'warn' : ''}">${m == null ? '—' : fmt(m, 1) + ' %'}</strong></div>
-      <div class="metric"><span>${t('suggested')}</span><strong>${fmt(d.ventas_30d!=null ? Math.max(0,Math.ceil(1.5*Number(d.ventas_30d)-total)) : a.pedido_sugerido, 0)}</strong></div></div>`;
+      <div class="metric"><span>${t('suggested')}</span><strong>${fmt(d.ventas_30d!=null ? Math.max(0,Math.ceil(1.5*Number(d.ventas_30d)-total)) : a.pedido_sugerido, 0)}</strong></div>
+      <div class="metric"><span>${t('markupCost')}</span><strong class="${utilidad != null && utilidad < 0 ? 'warn' : ''}">${utilidad == null || !Number.isFinite(utilidad) ? '—' : fmt(utilidad, 2) + ' %'}</strong></div></div>`;
             }
             if(canFeatures() && lastView?.id) h+=`<section class="print-cta" aria-labelledby="printTitle"><h3 id="printTitle">${t('printTitle')}</h3><p>${t('printDesc')}</p><button id="addCartBtn" class="btn scan-button" type="button" ${cartBusy||busy?'disabled':''}>${t('printAdd')}</button><p id="printFeedback" class="print-feedback" role="status" aria-live="polite"></p></section>`;
             $('ficha').innerHTML = h + '</article>';
