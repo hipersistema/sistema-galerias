@@ -26,9 +26,9 @@
   <!-- SDK de Supabase y conexión local -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="conexion.js"></script>
-  <script src="rol-cache.js"></script>
+  <script src="rol-cache.js?v=roles3"></script>
 
-  <script src="usuarios-admin.js"></script>
+  <script src="usuarios-admin.js?v=roles3"></script>
 
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -2878,11 +2878,11 @@
       agregarFilaReceta();
       if (typeof supabaseClient !== 'undefined') {
         const { data: { session } } = await supabaseClient.auth.getSession();
-        if (session && !(await hgRolPermitido(session, ['admin', 'recepcion']))) { window.location.replace('index.html'); return; }
+        if (session && !(await hgRolPermitido(session, window.hgRolesModulo.recetas))) { window.location.replace('index.html'); return; }
         gestionarEstadoSesion(session);
         await cargarSiHaySesion(session);
         supabaseClient.auth.onAuthStateChange(async (_e, s) => {
-          if (s && !(await hgRolPermitido(s, ['admin', 'recepcion']))) { window.location.replace('index.html'); return; }
+          if (s && !(await hgRolPermitido(s, window.hgRolesModulo.recetas))) { window.location.replace('index.html'); return; }
           gestionarEstadoSesion(s); cargarSiHaySesion(s);
         });
       } else {

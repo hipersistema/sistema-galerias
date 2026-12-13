@@ -1,6 +1,13 @@
 /* Cache compartida del rol del usuario para reducir consultas a Supabase. */
 (function () {
   'use strict';
+  // La portada y las rutas directas comparten la misma matriz de acceso.
+  const operaciones = Object.freeze(['admin', 'recepcion', 'compras']);
+  window.hgRolesModulo = Object.freeze({
+    recepcion: operaciones,
+    descuentos: Object.freeze([...operaciones, 'rrhh']),
+    recetas: Object.freeze(['admin', 'recepcion', 'rrhh'])
+  });
 
   var KEY = 'hg_rol_cache_v1';
   var TTL = 5 * 60 * 1000;

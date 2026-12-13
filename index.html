@@ -12,8 +12,8 @@
 
 
     <script src="conexion.js"></script>
-    <script src="rol-cache.js"></script>
-    <script src="usuarios-admin.js"></script>
+    <script src="rol-cache.js?v=roles3"></script>
+    <script src="usuarios-admin.js?v=roles3"></script>
     <style>
         :root {
             --g9: #0b2e14;
@@ -2802,8 +2802,12 @@
             try {
                 const set = (id, txt) => { const el = document.getElementById(id); if (el) el.innerText = txt; };
                 const hayDB = typeof supabaseClient !== 'undefined' && supabaseClient;
+                const session = hayDB ? (await supabaseClient.auth.getSession()).data.session : null;
+                if (!session) return;
+                const rol = await window.hgRolActual(session);
 
                 // Módulo 1: Recepción y Fechas
+                if (window.hgRolesModulo.recepcion.includes(rol)) {
                 let optimos = parseInt(localStorage.getItem('dashboard_mod1_optimos') || 0);
                 let porVencer = parseInt(localStorage.getItem('dashboard_mod1_porvencer') || 0);
                 let vencidos = parseInt(localStorage.getItem('dashboard_mod1_vencidos') || 0);
@@ -2815,14 +2819,15 @@
                 actualizarColorMetrica('box-mod1-optimos', optimos, 'green');
                 actualizarColorMetrica('box-mod1-porvencer', porVencer, 'orange');
                 actualizarColorMetrica('box-mod1-vencidos', vencidos, 'red');
+                }
 
                 // Módulo 2: Descuentos Empleados
-                try {
+                if (window.hgRolesModulo.descuentos.includes(rol)) try {
                     let r = null;
 
                     if (hayDB) {
                         try {
-                            const CK = 'hg_cache_descuentos';
+                            const CK = 'hg_cache_descuentos:' + session.user.id;
                             const c = JSON.parse(sessionStorage.getItem(CK) || 'null');
                             if (c && Date.now() - c.t < 10 * 60 * 1000) {
                                 r = c.r;
@@ -2855,7 +2860,7 @@
                 }
 
                 // Módulo 3: Recetas y Costos
-                try {
+                if (window.hgRolesModulo.recetas.includes(rol)) try {
                     let totalInsumos = null, totalRecetas = null;
 
                     if (hayDB) {
@@ -2984,7 +2989,7 @@
                     if (uid === uidPrev) return;
                     uidPrev = uid;
                     gestionarEstadoSesion(s);
-                    if (s) { sincronizarDashboard(); cargarTasaBCV(); }
+                    if (s) setTimeout(() => { sincronizarDashboard(); cargarTasaBCV(); }, 0);
                 });
             } else {
                 await sincronizarDashboard();
@@ -3119,10 +3124,10 @@
             'use strict';
             const MODULOS_PANEL = [
                 { id: 'consulta', nombre: 'Consulta de Productos', desc: 'Escanea códigos y consulta precios, stock y fichas.', icono: 'barcode', color: 'blue', categoria: 'Consulta', ruta: 'consulta.html', estado: 'activo', roles: ['admin', 'recepcion', 'supervisor', 'empleado', 'compras'] },
-                { id: 'recepcion', nombre: 'Recepción y Fechas', desc: 'Registro de mercancía y control de vencimientos.', icono: 'package-check', color: 'green', categoria: 'Inventario', ruta: 'recepcionyfechas.html', estado: 'activo', roles: ['admin', 'recepcion'] },
-                { id: 'recetas', nombre: 'Recetas y Costos', desc: 'Escandallos, insumos y precios sugeridos.', icono: 'calculator', color: 'violet', categoria: 'Producción', ruta: 'recetarioycostos.html', estado: 'activo', roles: ['admin', 'recepcion'] },
+                { id: 'recepcion', nombre: 'Recepción y Fechas', desc: 'Registro de mercancía y control de vencimientos.', icono: 'package-check', color: 'green', categoria: 'Inventario', ruta: 'recepcionyfechas.html', estado: 'activo', roles: window.hgRolesModulo.recepcion },
+                { id: 'recetas', nombre: 'Recetas y Costos', desc: 'Escandallos, insumos y precios sugeridos.', icono: 'calculator', color: 'violet', categoria: 'Producción', ruta: 'recetarioycostos.html', estado: 'activo', roles: window.hgRolesModulo.recetas },
                 { id: 'proveedores', nombre: 'Proveedores y Devoluciones', desc: 'Gestiona proveedores y devoluciones.', icono: 'truck', color: 'orange', categoria: 'Compras', ruta: 'proveedores.html', estado: 'activo', roles: ['admin', 'compras', 'recepcion'] },
-                { id: 'descuentos', nombre: 'Descuentos para Empleados', desc: 'Cobro de productos al personal.', icono: 'tag', color: 'blue', categoria: 'Personal', ruta: 'descuentos.html', estado: 'activo', roles: ['admin', 'recepcion', 'rrhh'] },
+                { id: 'descuentos', nombre: 'Descuentos para Empleados', desc: 'Cobro de productos al personal.', icono: 'tag', color: 'blue', categoria: 'Personal', ruta: 'descuentos.html', estado: 'activo', roles: window.hgRolesModulo.descuentos },
                 { id: 'auditoria', nombre: 'Auditoría', desc: 'Control de cambios y registro de actividad.', icono: 'shield-check', color: 'teal', categoria: 'Control', ruta: 'auditoria.html', estado: 'activo', roles: ['admin'] }
             ];
             let rolPanelActual = null;

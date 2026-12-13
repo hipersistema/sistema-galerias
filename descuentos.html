@@ -13,8 +13,8 @@
     <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="conexion.js"></script>
-    <script src="rol-cache.js"></script>
-    <script src="usuarios-admin.js"></script>
+    <script src="rol-cache.js?v=roles3"></script>
+    <script src="usuarios-admin.js?v=roles3"></script>
     <style>
         :root {
             --gd: #123e1b;
@@ -5100,7 +5100,7 @@
                 const rol = (typeof window.hgRolActual === 'function')
                     ? await window.hgRolActual(session)
                     : (((await supabaseClient.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle()).data || {}).rol || 'empleado');
-                if (!['admin', 'recepcion', 'rrhh'].includes(rol)) { window.location.replace('index.html'); return; }
+                if (!window.hgRolesModulo.descuentos.includes(rol)) { window.location.replace('index.html'); return; }
                 cerrarModalLogin();
                 const m = session.user.user_metadata || {};
                 const nombre = m.display_name || m.full_name || session.user.email.split('@')[0];

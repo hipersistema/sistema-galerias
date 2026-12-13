@@ -12,9 +12,9 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="conexion.js"></script>
     <script src="recepcion-cache.js"></script>
-    <script src="rol-cache.js"></script>
+    <script src="rol-cache.js?v=roles3"></script>
 
-    <script src="usuarios-admin.js"></script>
+    <script src="usuarios-admin.js?v=roles3"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
@@ -5491,7 +5491,7 @@
 
             try {
                 const { data: { session } } = await supabaseClient.auth.getSession();
-                if (!session || !(await hgRolPermitido(session, ['admin', 'recepcion']))) {
+                if (!session || !(await hgRolPermitido(session, window.hgRolesModulo.recepcion))) {
                     window.location.replace('index.html');
                     return;
                 }
@@ -5510,7 +5510,7 @@
                     if (_event === 'INITIAL_SESSION') return;
                     setTimeout(async () => {
                         if (!claveRecepcion) return;
-                        if (!(await hgRolPermitido(s, ['admin', 'recepcion']))) {
+                        if (!(await hgRolPermitido(s, window.hgRolesModulo.recepcion))) {
                             if (claveRecepcion) void recepcionCache.borrar(claveRecepcion);
                             claveRecepcion = null;
                             window.location.replace('index.html');

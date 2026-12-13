@@ -16,9 +16,9 @@
   const ROL_TEXTO = Object.fromEntries(ROLES.map((r) => [r.v, r.t]));
   const MODULOS_POR_ROL = {
     admin: 'Consulta, Recepción, Recetas, Proveedores, Descuentos, Auditoría',
-    compras: 'Proveedores',
+    compras: 'Consulta, Recepción, Proveedores, Descuentos',
     recepcion: 'Consulta, Recepción, Recetas, Proveedores, Descuentos',
-    rrhh: 'Descuentos',
+    rrhh: 'Recetas y Costos, Descuentos',
     supervisor: 'Consulta',
     empleado: 'Consulta',
   };
