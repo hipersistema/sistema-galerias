@@ -11,7 +11,8 @@
     <!-- SDK de Supabase y conexion -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="conexion.js"></script>
-    <script src="recepcion-cache.js"></script>
+    <script src="recepcion-cache.js?v=stock1"></script>
+    <script src="stock-cache.js?v=stock1"></script>
     <script src="rol-cache.js?v=roles3"></script>
 
     <script src="usuarios-admin.js?v=roles3"></script>
@@ -2091,6 +2092,8 @@
         }
 
         .stock-pop {
+            max-height: 65vh;
+            overflow-y: auto;
             position: absolute;
             top: calc(100% + 8px);
             left: 0;
@@ -3563,6 +3566,12 @@
                                     data-stock-filter="todos" onclick="filtrarStock('todos')">
                                     <span>Todo stock</span><small>Sin filtro de stock</small></button>
                                 <button type="button" class="menu-opt" role="menuitemradio" aria-checked="false"
+                                    data-stock-filter="con_stock" onclick="filtrarStock('con_stock')">
+                                    <span>Con existencia</span><small>Total de almacenes mayor que cero</small></button>
+                                <button type="button" class="menu-opt" role="menuitemradio" aria-checked="false"
+                                    data-stock-filter="sin_stock" onclick="filtrarStock('sin_stock')">
+                                    <span>Sin existencia</span><small>Total en cero o negativo, excluye códigos sin datos</small></button>
+                                <button type="button" class="menu-opt" role="menuitemradio" aria-checked="false"
                                     data-stock-filter="negativos" onclick="filtrarStock('negativos')">
                                     <span>📉 Negativos (ajuste)</span><small>Stock negativo o diferencia
                                         piso/depósito</small></button>
@@ -3740,11 +3749,11 @@
            tabla "stock_real" de Supabase cada pocos minutos. La web solo LEE esa
            tabla con la sesión del usuario. Si falla, solo esa celda muestra "—". */
         const cacheStock = new Map();          // codigo -> { inv: [...] | null, t: timestamp }
-        const STOCK_TTL = 5 * 60 * 1000;
         const STOCK_REINTENTO = 60 * 1000;
         let stockSeq = 0;
         let ultimaMuestra = [];
-        let syncInfoT = 0;
+        let syncInfoT = 0, syncMasiva = 0, cargaMasiva = null, filtroSeq = 0;
+        let exportandoStock = false, reintentarStock = 0, marcaEnCurso = null;
 
         const fmtStock = n => {
             const v = Number(n) || 0;
@@ -3815,6 +3824,8 @@
 
             const info = resumenStockItem(item);
             if (!info) return false;
+            if (filtroStockActual === 'con_stock') return info.total > 0;
+            if (filtroStockActual === 'sin_stock') return info.total <= 0;
 
             const estadoVenc = calcularEstado(item.fechaVencimiento).status;
             const noVencido = estadoVenc !== 'vencido';
@@ -3874,7 +3885,7 @@
                 });
                 porItem.forEach((inv, c) => {
                     inv.sort((x, y) => String(x.warehouseID).localeCompare(String(y.warehouseID)));
-                    cacheStock.set(c, { inv, t: Date.now() });
+                    cacheStock.set(c, { inv, t: Date.now(), vivo: true });
                     pintarStock(c);
                 });
                 if (filtroStockActual !== 'todos') actualizarTabla();
@@ -3893,35 +3904,95 @@
         }
         setTimeout(canalEnVivo, 2000);
 
-        // Indicador "Stock actualizado hace X min" (avisa si la sincronización se detuvo)
-        async function actualizarInfoSync() {
+        function estadoStock(texto, alerta = false) {
             const el = $('stockSyncInfo');
-            if (!el || Date.now() - syncInfoT < 300000) return;
-            syncInfoT = Date.now();
+            if (!el) return;
+            el.textContent = ' · ' + texto;
+            el.style.color = alerta ? 'var(--red-text)' : '';
+            el.style.fontWeight = alerta ? '700' : '';
+        }
+
+        function mostrarVigencia(t) {
+            if (!stockCache.vigente(t)) return estadoStock('⚠ Stock desactualizado o sin confirmar', true);
+            const min = Math.floor((Date.now() - t) / 60000);
+            estadoStock('Stock actualizado ' + (min ? `hace ${min} min` : 'hace menos de 1 min'));
+        }
+
+        async function esperarStockVigente(clave, forzar) {
+            let marca = await stockCache.marca(supabaseClient);
+            if (!forzar && stockCache.vigente(marca)) return marca;
+            const anterior = marca;
+            const { error } = await supabaseClient.rpc('pedir_sync');
+            if (error) throw error;
+            // El servicio tarda en despertar y puede tener un ciclo en curso.
+            const limite = Date.now() + 200000;
+            estadoStock('Esperando sincronización de Posline…', !stockCache.vigente(anterior));
+            while (Date.now() < limite && clave === claveRecepcion) {
+                await new Promise(resolve => setTimeout(resolve, 5000));
+                if (clave !== claveRecepcion) break;
+                marca = await stockCache.marca(supabaseClient);
+                if (stockCache.vigente(marca) && marca > anterior) return marca;
+            }
+            throw Error('Posline no confirmó otra sincronización');
+        }
+
+        // Un único trabajo compartido por filtros, recarga y exportación.
+        function asegurarStock(forzar = false) {
+            if (cargaMasiva) return cargaMasiva;
+            const clave = claveRecepcion;
+            if (!clave) return Promise.resolve(false);
+            if (!forzar && stockCache.vigente(syncMasiva)) return Promise.resolve(true);
+            estadoStock('Verificando existencias…');
+            cargaMasiva = (async () => {
+                const copia = await stockCache.cargar(supabaseClient, clave, forzar,
+                    () => clave === claveRecepcion,
+                    (n, total) => estadoStock(`Actualizando existencias: ${n} / ${total}`),
+                    () => esperarStockVigente(clave, forzar));
+                if (clave !== claveRecepcion || !stockCache.vigente(copia.sync)) return false;
+                ++stockSeq; // Cancelar respuestas parciales iniciadas antes de la copia.
+                stockCache.aplicar(copia, registros, cacheStock);
+                syncMasiva = syncInfoT = copia.sync;
+                reintentarStock = 0;
+                mostrarVigencia(syncMasiva);
+                return true;
+            })().catch(e => {
+                console.warn('Sincronización de existencias:', e);
+                estadoStock('⚠ Stock sin confirmar. Reintenta en unos minutos.', true);
+                reintentarStock = Date.now() + STOCK_REINTENTO;
+                return false;
+            }).finally(() => { cargaMasiva = null; });
+            return cargaMasiva;
+        }
+
+        async function actualizarInfoSync() {
             try {
-                const { data, error } = await supabaseClient.from('stock_sync').select('ultima_sync').eq('id', 1).maybeSingle();
-                if (error || !data) { el.textContent = ''; return; }
-                const min = Math.max(0, Math.round((Date.now() - new Date(data.ultima_sync).getTime()) / 60000));
-                el.textContent = ' · Stock actualizado ' + (min < 1 ? 'hace menos de 1 min' : 'hace ' + min + ' min') +
-                    (min > 15 ? ' ⚠️ la sincronización parece detenida' : '');
-                el.style.color = min > 15 ? 'var(--red-text)' : '';
-                el.style.fontWeight = min > 15 ? '700' : '';
-            } catch (e) { /* no es crítico */ }
+                if (!stockCache.vigente(syncInfoT)) {
+                    if (!marcaEnCurso) marcaEnCurso = stockCache.marca(supabaseClient).finally(() => { marcaEnCurso = null; });
+                    syncInfoT = await marcaEnCurso;
+                }
+                if (!cargaMasiva && filtroStockActual === 'todos') mostrarVigencia(syncInfoT);
+                return syncInfoT;
+            } catch (e) { estadoStock('⚠ Servicio de stock no disponible', true); return 0; }
         }
 
         async function cargarStocksVisibles(lista) {
+            if (filtroStockActual !== 'todos' || cargaMasiva) return false;
+            const miSeq = ++stockSeq;
+            const corte = await actualizarInfoSync();
+            if (miSeq !== stockSeq || cargaMasiva || !claveRecepcion) return false;
             const pendientes = [...new Set(lista.map(codigoStock).filter(Boolean))].filter(c => {
                 const x = cacheStock.get(c);
-                return !x || Date.now() - x.t > STOCK_TTL;
+                if (x?.reintento > Date.now() && x.t === corte) return false;
+                return !x?.inv || !stockCache.vigente(x.t);
             });
-            if (!pendientes.length) { actualizarInfoSync(); return false; }
+            if (!pendientes.length) return false;
 
-            const miSeq = ++stockSeq;
             let huboActualizacion = false;
             try {
                 if (typeof supabaseClient === 'undefined' || !supabaseClient) throw new Error('Sin conexión a Supabase');
                 for (let i = 0; i < pendientes.length; i += 100) {
                     const lote = pendientes.slice(i, i + 100);
+                    const inicio = Date.now();
                     const { data, error } = await supabaseClient.from('stock_real')
                         .select('item_id,warehouse_id,almacen,cantidad')
                         .in('item_id', lote).order('warehouse_id');
@@ -3933,23 +4004,26 @@
                         if (arr) arr.push({ warehouseID: r.warehouse_id, almacen: r.almacen, cantidad: r.cantidad });
                     });
                     porItem.forEach((inv, c) => {
-                        cacheStock.set(c, { inv, t: Date.now() });
+                        if (cacheStock.get(c)?.vivo && cacheStock.get(c).t >= inicio) return;
+                        cacheStock.set(c, { inv, t: corte, reintento: Date.now() + STOCK_REINTENTO });
                         pintarStock(c);
                     });
                     huboActualizacion = true;
                 }
             } catch (e) {
+                if (miSeq !== stockSeq) return false;
                 console.warn('No se pudo leer el stock:', e);
                 pendientes.forEach(c => {
-                    cacheStock.set(c, { inv: null, t: Date.now() - STOCK_TTL + STOCK_REINTENTO });
+                    if (cacheStock.get(c)?.vivo && stockCache.vigente(cacheStock.get(c).t)) return;
+                    cacheStock.set(c, { inv: null, t: corte, reintento: Date.now() + STOCK_REINTENTO });
                     pintarStock(c);
                 });
             }
-            actualizarInfoSync();
             return huboActualizacion;
         }
 
         async function precargarStockTodos() {
+            if (cargaMasiva) return toast('Ya hay una actualización de stock en curso.', { type:'info' });
             const activos = registros.filter(r => !r.inhabilitado);
             const codigos = [...new Set(activos.map(codigoStock).filter(Boolean))];
             if (!codigos.length) {
@@ -3957,41 +4031,42 @@
                 return;
             }
             toast(`Consultando stock real de ${codigos.length.toLocaleString()} códigos…`, { type: 'info', duration: 2500 });
-            await cargarStocksVisibles(activos);
+            if (!await asegurarStock(true)) return toast('No se pudo confirmar el stock de Posline.', { type: 'warn' });
             actualizarTabla();
-            toast('Stock real actualizado para el filtro.');
+            toast('Stock confirmado por Posline.');
         }
 
-        function filtrarStock(tipoStock) {
+        async function filtrarStock(tipoStock) {
+            const seq = ++filtroSeq;
+            cerrarStockMenu();
+            if (tipoStock !== 'todos') {
+                const ok = await asegurarStock();
+                if (seq !== filtroSeq) return;
+                if (!ok) return toast('No se aplicó el filtro: falta stock vigente.', { type:'warn' });
+            }
             paginaActual = 1;
             filtroStockActual = tipoStock;
             marcarStockUI(tipoStock);
-            cerrarStockMenu();
-
-            if (tipoStock !== 'todos') {
-                const activos = registros.filter(r => !r.inhabilitado);
-                const sinCache = [...new Set(activos.map(codigoStock).filter(Boolean))].filter(c => !cacheStock.has(c));
-                if (sinCache.length) {
-                    cargarStocksVisibles(activos).then(hubo => {
-                        if (hubo) actualizarTabla();
-                    });
-                }
-            }
             actualizarTabla();
         }
 
-        // Refresca solo las celdas de stock de la página visible (sin repintar la tabla)
-        setInterval(() => {
-            if (document.visibilityState === 'visible' && ultimaMuestra.length) {
-                syncInfoT = 0;
-                cargarStocksVisibles(ultimaMuestra).catch(e => console.warn('Stock:', e));
+        // El reloj local no hace peticiones mientras la copia esté vigente.
+        async function comprobarStockVisible() {
+            if (document.hidden || !claveRecepcion || cargaMasiva || Date.now() < reintentarStock) return;
+            if (filtroStockActual !== 'todos') {
+                if (stockCache.vigente(syncMasiva)) return mostrarVigencia(syncMasiva);
+                if (await asegurarStock()) actualizarTabla();
+            } else if (ultimaMuestra.length) {
+                await cargarStocksVisibles(ultimaMuestra);
             }
-        }, 300000);
+        }
+        setInterval(comprobarStockVisible, 30000);
+        document.addEventListener('visibilitychange', comprobarStockVisible);
 
         /* ============ AVISO DE USO: el script de stock solo corre si el módulo está abierto ============ */
         let ultimoAviso = 0;
         function pedirSync() {
-            if (document.visibilityState !== 'visible') return;
+            if (!claveRecepcion || document.visibilityState !== 'visible') return;
             if (Date.now() - ultimoAviso < 60000) return;
             if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
             ultimoAviso = Date.now();
@@ -4405,6 +4480,7 @@
         }
 
         function mezclarRegistros(filas) {
+            syncMasiva = 0;
             const nuevos = filas.map(normalizarRegistro);
             const idx = new Map(registros.map((r, i) => [String(r.id), i]));
             const inserts = [];
@@ -4679,10 +4755,25 @@
         }
 
         async function revisarLote() {
+            const filtro = filtroStockActual;
+            if (filtro !== 'todos' && !stockCache.vigente(syncMasiva)) {
+                const ok = await asegurarStock();
+                if (ok) actualizarTabla();
+                toast(ok ? 'Revisa el stock actualizado antes de confirmar el lote.' : 'Revisión cancelada: no hay stock vigente.', {type:'warn'});
+                return;
+            }
             const lista = obtenerRegistrosFiltrados().filter(i => ['por_vencer', 'vencido'].includes(estadoEfectivo(i)));
             if (!lista.length) { toast('No hay productos por revisar en el filtro actual.', { type: 'warn' }); return; }
             const destino = await pedirDestino('Marcar como revisados', lista.length);
-            if (destino) await marcarRevisados(lista, destino);
+            if (!destino) return;
+            if (filtro !== 'todos') {
+                const actuales = obtenerRegistrosFiltrados().filter(i => ['por_vencer', 'vencido'].includes(estadoEfectivo(i)));
+                if (filtro !== filtroStockActual || !stockCache.vigente(syncMasiva) || actuales.length !== lista.length ||
+                    actuales.some((item, i) => item !== lista[i])) {
+                    return toast('El stock o la selección cambió. Revisa el lote de nuevo.', {type:'warn'});
+                }
+            }
+            await marcarRevisados(lista, destino);
         }
 
         function calcularEstado(fechaVencStr) {
@@ -4768,6 +4859,7 @@
         }
 
         function limpiarFiltros() {
+            ++filtroSeq;
             clearTimeout(consultaT);
             clearTimeout(timeoutBusqueda);
             consultaId = null;
@@ -4778,7 +4870,7 @@
             filtrarEstado('todos');
         }
 
-        function obtenerRegistrosFiltrados() {
+        function obtenerRegistrosFiltrados(omitirStock = false) {
             const busqueda = $('inputBuscar').value.toLowerCase().trim();
 
             let existeCoincidenciaCodigoExacto = false;
@@ -4803,7 +4895,7 @@
                     }
                 }
 
-                if (!coincideFiltroStock(item)) return false;
+                if (omitirStock !== true && !coincideFiltroStock(item)) return false;
 
                 if (!busqueda) return true;
 
@@ -4900,6 +4992,11 @@
         }
 
         function actualizarTabla(busquedaManual = false) {
+            if (busquedaManual === true) {
+                // Buscar antes del filtro: el stock en vivo puede reincorporar una fila.
+                const candidatos = $('inputBuscar').value.trim() ? obtenerRegistrosFiltrados(true) : [];
+                if (candidatos.length && candidatos.length <= 10) consultarEnVivo(candidatos);
+            }
             const tbody = $('tablaRegistros');
             const btnLote = $('btnRevisarLote');
             if (btnLote) btnLote.style.display = (vistaActual === 'pendientes' && ['por_vencer', 'vencido'].includes(filtroEstadoActual)) ? '' : 'none';
@@ -4913,6 +5010,7 @@
             if (paginaActual < 1) paginaActual = 1;
 
             if (totalRegistros === 0) {
+                ultimaMuestra = [];
                 const hayFiltros = $('inputBuscar').value.trim() || filtroEstadoActual !== 'todos' || filtroStockActual !== 'todos';
                 const sinRev = vistaActual === 'revisados' && !hayFiltros;
                 tbody.innerHTML = `<tr><td colspan="8"><div class="empty">
@@ -4960,8 +5058,6 @@
             cargarStocksVisibles(muestra).then(hubo => {
                 if (hubo && filtroStockActual !== 'todos') actualizarTabla();
             }).catch(e => console.warn('Stock:', e));
-            const buscando = $('inputBuscar').value.trim().length > 0;
-            if (busquedaManual === true && buscando && muestra.length <= 10) consultarEnVivo(muestra);
         }
 
         function renderizarPaginacion(total, pagina, totalPaginas) {
@@ -4998,8 +5094,44 @@
             document.querySelector('.table-responsive').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
 
-        function descargarExcelFiltrado() {
-            const datosFiltrados = obtenerRegistrosFiltrados();
+        async function descargarExcelFiltrado() {
+            if (exportandoStock || !claveRecepcion) return;
+            exportandoStock = true;
+            try {
+                const seleccion = () => JSON.stringify([vistaActual, filtroEstadoActual, filtroStockActual, $('inputBuscar').value, filtroSeq]);
+                const inicial = seleccion();
+                const clave = claveRecepcion;
+                const candidatos = obtenerRegistrosFiltrados(true);
+                if (!candidatos.length) return toast('No hay registros para descargar.', {type:'warn'});
+                const codigos = [...new Set(candidatos.map(codigoStock).filter(Boolean))];
+                toast('Verificando existencias para Excel…', { type:'info' });
+                if (codigos.length && !stockCache.vigente(syncMasiva)) {
+                    // Para una búsqueda acotada no hace falta transferir todo el inventario.
+                    if (codigos.length <= 100 && filtroStockActual === 'todos' && !cargaMasiva) {
+                        const corte = await esperarStockVigente(clave, false);
+                        const parcial = await stockCache.parcial(supabaseClient, codigos, corte);
+                        if (clave !== claveRecepcion) return;
+                        stockCache.aplicar(parcial, candidatos, cacheStock);
+                    } else {
+                        if (!await asegurarStock()) throw Error('Stock sin confirmar');
+                    }
+                }
+                if (clave !== claveRecepcion) return;
+                const actuales = obtenerRegistrosFiltrados(true);
+                if (seleccion() !== inicial || actuales.length !== candidatos.length || actuales.some((item,i) => item !== candidatos[i])) {
+                    return toast('Cambió el filtro o la lista. Solicita de nuevo el Excel.', {type:'warn'});
+                }
+                if (codigos.some(c => !stockCache.vigente(cacheStock.get(c)?.t) || !Array.isArray(cacheStock.get(c)?.inv))) {
+                    throw Error('Stock vencido o incompleto');
+                }
+                actualizarTabla();
+                generarExcelFiltrado(candidatos.filter(coincideFiltroStock));
+            } catch(e) {
+                console.warn('Exportación de existencias:', e);
+                toast('Excel cancelado. Verifica la sincronización del stock y vuelve a intentar.', {type:'warn'});
+            } finally { exportandoStock = false; }
+        }
+        function generarExcelFiltrado(datosFiltrados) {
             if (datosFiltrados.length === 0) {
                 toast('No hay registros con el filtro actual para descargar.', { type: 'warn' });
                 return;
@@ -5016,9 +5148,11 @@
                     "N° Factura": item.numFactura || 'S/F',
                     "N° Lote": item.lote || 'S/L',
                     "Cantidad Recibida": item.cantidad || 0,
-                    "Stock Piso": stk ? stk.piso : '',
-                    "Stock Depósito": stk ? stk.deposito : '',
+                    "Stock Piso": stk?.tienePiso ? stk.piso : '',
+                    "Stock Depósito": stk?.tieneDeposito ? stk.deposito : '',
                     "Stock Total": stk ? stk.total : '',
+                    "Estado del stock": stk ? (stk.tieneNegativo ? 'Negativo' : stk.total === 0 ? 'En cero' : 'Con existencia') : (codigoStock(item) ? 'Sin datos de stock' : 'Sin código interno'),
+                    "Sincronización stock": cacheStock.has(codigoStock(item)) ? new Date(cacheStock.get(codigoStock(item)).t).toLocaleString('es-VE') : '',
                     "Costo Unitario ($)": item.costoUnitario || 0,
                     "Costo Total ($)": item.costoTotal || 0,
                     "Fecha Recepción": formatearFechaMostrar(item.fechaRecepcion),
@@ -5433,7 +5567,7 @@
         });
 
         /* ============ MENÚ DESPLEGABLE DE STOCK ============ */
-        const ETIQ_STOCK = { todos: 'Stock', negativos: 'Negativos', piso_cero: 'Piso en 0', deposito_cero: 'Depósito en 0', pedir_proveedor: 'Pedir a proveedor' };
+        const ETIQ_STOCK = { todos: 'Stock', con_stock: 'Con existencia', sin_stock: 'Sin existencia', negativos: 'Negativos', piso_cero: 'Piso en 0', deposito_cero: 'Depósito en 0', pedir_proveedor: 'Pedir a proveedor' };
 
         function toggleStockMenu(forzar) {
             const pop = $('stockPop');
@@ -5503,7 +5637,7 @@
                     if (s?.user.id !== session.user.id) {
                         const anterior = claveRecepcion;
                         claveRecepcion = null;
-                        if (anterior) void recepcionCache.borrar(anterior);
+                        if (anterior) { void recepcionCache.borrar(anterior); void stockCache.borrar(anterior); }
                         window.location.replace('index.html');
                         return;
                     }
@@ -5511,7 +5645,7 @@
                     setTimeout(async () => {
                         if (!claveRecepcion) return;
                         if (!(await hgRolPermitido(s, window.hgRolesModulo.recepcion))) {
-                            if (claveRecepcion) void recepcionCache.borrar(claveRecepcion);
+                            if (claveRecepcion) { void recepcionCache.borrar(claveRecepcion); void stockCache.borrar(claveRecepcion); }
                             claveRecepcion = null;
                             window.location.replace('index.html');
                         } else if (claveRecepcion) gestionarEstadoSesion(s);

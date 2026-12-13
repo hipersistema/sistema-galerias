@@ -4,9 +4,9 @@ const recepcionCache = (() => {
     const MAX_EDAD = 24 * 3600 * 1000;
     const TAM_PAGINA = 5000;
 
-    function almacenar(modo, operacion) {
+    function almacenar(modo, operacion, nombre = 'hg-recepcion') {
         return new Promise((resolve, reject) => {
-            const apertura = indexedDB.open('hg-recepcion', 1);
+            const apertura = indexedDB.open(nombre, 1);
             apertura.onupgradeneeded = () => apertura.result.createObjectStore('catalogos');
             apertura.onerror = () => reject(apertura.error);
             apertura.onblocked = () => reject(new Error('IndexedDB bloqueada'));
@@ -76,5 +76,5 @@ const recepcionCache = (() => {
     function borrar(clave) {
         return almacenar('readwrite', s => s.delete(clave)).catch(e => console.warn('Caché de recepción:', e));
     }
-    return { cargar, borrar };
+    return { cargar, borrar, almacenar };
 })();
