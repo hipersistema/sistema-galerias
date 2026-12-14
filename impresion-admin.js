@@ -101,6 +101,32 @@
   const date = v => new Date(v).toLocaleString(document.documentElement.lang.startsWith('zh') ? 'zh-CN' : 'es-VE', { timeZone: 'America/Caracas' });
   let uid = null, admin = false, printRole = null, generation = 0, channel = null, poll = null, debounce = null, alarm = null, audio = null, nodes = new Set(), requests = [], details = new Map(), expanded = new Set(), loading = false, queued = false, acknowledging = false, stale = false, message = '', authSub = null;
   let drafts = new Map(), deciding = false, recent = [], activeView = 'attention', selectedId = null;
+  const camposCola = 'id,numero,solicitado_por,nombre_solicitante:impresion_nombre_solicitante,estado,total_productos,total_copias,observaciones,creado_en';
+  const cambios = new Set(), ecos = new Map();
+  let cargaCompleta = true, historialHasta = 0, historialVersion = 0, leyendoHistorial = false;
+  function invalidarHistorial() { historialHasta = 0; historialVersion++; }
+  async function cargarHistorial() {
+    if (!admin || !dlg.open || activeView !== 'history' || document.hidden || leyendoHistorial || Date.now() < historialHasta) return;
+    const g = generation, version = historialVersion;
+    leyendoHistorial = true;
+    render();
+    try {
+      const { data, error } = await db.from('impresion_solicitudes').select(camposCola + ',motivo_cancelacion')
+        .in('estado', ['impresa', 'cancelada']).order('actualizado_en', { ascending: false }).limit(5);
+      if (g !== generation || version !== historialVersion) return;
+      if (error) throw error;
+      recent = data || [];
+      historialHasta = Date.now() + 60000;
+    } catch (e) {
+      if (g === generation) { message = 'error'; console.warn('Historial de impresión:', e); }
+    } finally {
+      if (g === generation) {
+        leyendoHistorial = false;
+        render();
+        if (version !== historialVersion) void cargarHistorial();
+      }
+    }
+  }
   let alertRows = [], alertKnown = false, alertError = false, alertLoading = false, renderDeferred = false, revision = 0, listChanged = false, lastAlertAt = 0;
   const awaiting = () => alertRows.filter(r => ['pendiente', 'recibida'].includes(r.estado));
   function renderTransfer() { if (!transferDlg.open) return; $('hgTransferTitle').textContent = tr('transferTitle'); $('hgTransferInfo').textContent = tr('transferInfo'); $('hgTransferClose').setAttribute('aria-label', tr('close')); }
@@ -147,7 +173,7 @@
     if (editing() && !deciding) { renderDeferred = true; return; }
     renderDeferred = false;
     const buckets = { attention: requests.filter(x => ['pendiente', 'recibida'].includes(x.estado)), printing: requests.filter(x => x.estado === 'en_impresion'), history: recent };
-    const tabs = [['attention', buckets.attention.length], ['printing', buckets.printing.length], ['history', buckets.history.length]];
+    const tabs = [['attention', buckets.attention.length], ['printing', buckets.printing.length], ['history', historialHasta ? buckets.history.length : '…']];
     const focusedTab = $('hpTabs').contains(document.activeElement) ? document.activeElement.dataset.tab : null;
     const tabsHtml = tabs.map(([key, count]) => `<button type="button" class="hp-tab" id="hpTab-${key}" role="tab" data-tab="${key}" aria-selected="${activeView === key}" aria-controls="hpList" tabindex="${activeView === key ? '0' : '-1'}">${esc(tr(key))}<span class="hp-tab-count">${count}</span></button>`).join('');
     if ($('hpTabs').innerHTML !== tabsHtml) { $('hpTabs').innerHTML = tabsHtml; if (focusedTab) requestAnimationFrame(() => $('hpTabs').querySelector(`[data-tab="${focusedTab}"]`)?.focus()); }
@@ -158,7 +184,7 @@
     const stateKey = r => r.estado === 'pendiente' ? 'new' : r.estado === 'impresa' ? 'completed' : r.estado === 'cancelada' ? 'cancelled' : r.estado;
     const summary = r => document.documentElement.lang.startsWith('zh') ? tr('productSummary').replace('{products}', r.total_productos).replace('{copies}', r.total_copias) : `${r.total_productos} ${Number(r.total_productos) === 1 ? 'producto' : 'productos'} · ${r.total_copias} ${Number(r.total_copias) === 1 ? 'hablador' : 'habladores'}`;
     const queue = items.map(r => `<button type="button" class="hp-request ${r.estado === 'pendiente' ? 'hp-new' : ''}" data-detail="${esc(r.id)}" aria-current="${selectedId === r.id}"><span class="hp-request-top"><strong>#${esc(r.numero)}</strong><span class="hp-state">${esc(tr(stateKey(r)))}</span></span><span class="hp-request-meta">${esc(requester(r))}<br>${esc(date(r.creado_en))}</span><span class="hp-request-summary">${esc(summary(r))}</span></button>`).join('');
-    const emptyKey = activeView === 'attention' ? 'noAttention' : activeView === 'printing' ? 'noPrinting' : 'noHistory';
+    const emptyKey = activeView === 'attention' ? 'noAttention' : activeView === 'printing' ? 'noPrinting' : leyendoHistorial ? 'loading' : 'noHistory';
     const ack = `<button type="button" data-ack ${n && activeView === 'attention' ? '' : 'hidden'} ${loading || acknowledging || deciding || stale ? 'disabled' : ''}>${esc(tr('ack'))} (${n})</button>`;
     const detail = selected ? requestDetail(selected) : `<div class="hp-empty">${ticketIcon}<p>${esc(tr('selectRequest'))}</p></div>`;
     const html = `<div class="hp-workspace ${selected ? 'has-selection' : ''}"><section class="hp-queue"><div class="hp-queue-head"><h3>${esc(tr(activeView))} (${items.length})</h3>${ack}</div>${queue || `<div class="hp-empty"><p>${esc(tr(emptyKey))}</p></div>`}</section><section class="hp-detail-pane">${detail}</section></div>`;
@@ -183,21 +209,48 @@
   async function decide(r, x, d, reject) {
     if (!admin || deciding || loading || stale || !['pendiente', 'recibida'].includes(r.estado)) return; const g = generation; deciding = true; message = ''; render(); try {
       let args, fn; if (reject) { const reason = x.reason.trim(); if (!reason) throw Error(tr('needReason')); fn = 'impresion_solicitud_cambiar_estado'; args = { p_solicitud_id: r.id, p_nuevo_estado: 'cancelada', p_motivo: reason }; } else { const ajustes = d.map((p, i) => ({ codigo_producto: p.codigo_producto, copias: x.qty[i] })); const fingerprint = JSON.stringify([x.mix, ajustes]); if (x.fingerprint !== fingerprint) { x.key = crypto.randomUUID(); x.fingerprint = fingerprint; } fn = 'impresion_autorizar_solicitud'; args = { p_solicitud_id: r.id, p_clave_operacion: x.key, p_intercalar: x.mix, p_ajustes: ajustes }; }
-      const { error } = await db.rpc(fn, args); if (error) throw error; if (g !== generation) return; message = reject ? 'rejected' : 'authorized'; expanded.delete(r.id); drafts.delete(r.id); if (reject) requests = requests.filter(z => z.id !== r.id); else r.estado = 'en_impresion';
-    } catch (e) { if (g === generation) { message = 'actionError'; console.warn('Decisión impresión:', e); } } finally { if (g === generation) { deciding = false; render(); await refresh(true); } }
+      const { error } = await db.rpc(fn, args); if (error) throw error; if (g !== generation) return;
+      message = reject ? 'rejected' : 'authorized'; expanded.delete(r.id); drafts.delete(r.id);
+      if (reject) { requests = requests.filter(z => z.id !== r.id); invalidarHistorial(); }
+      else r.estado = 'en_impresion';
+      alertRows = alertRows.filter(z => z.id !== r.id);
+      // Si el evento llegó durante la RPC ya está agrupado. Si llega después,
+      // ignorar sólo el eco exacto; una transición posterior sí debe procesarse.
+      if (!cambios.has(r.id)) ecos.set(r.id, { estado: reject ? 'cancelada' : 'en_impresion', hasta: Date.now() + 10000 });
+      cambios.add(r.id);
+    } catch (e) { if (g === generation) { cargaCompleta = true; invalidarHistorial(); message = 'actionError'; console.warn('Decisión impresión:', e); } } finally { if (g === generation) { deciding = false; render(); await refresh(true); } }
   }
   async function allRows(build) { const out = []; for (let from = 0; ; from += 500) { const { data, error } = await build().range(from, from + 499); if (error) throw error; out.push(...(data || [])); if (!data || data.length < 500) return out; } }
-  function reset() { generation++; admin = false; printRole = null; uid = null; editor?.reset(); clearInterval(poll); poll = null; clearTimeout(debounce); debounce = null; stopAlarm(); if (channel) { db.removeChannel(channel); channel = null; } requests = []; recent = []; alertRows = []; alertKnown = false; alertError = false; alertLoading = false; renderDeferred = false; revision = 0; listChanged = false; lastAlertAt = 0; drafts.clear(); deciding = false; activeView = 'attention'; selectedId = null; viewed.clear(); details.clear(); expanded.clear(); loading = false; queued = false; acknowledging = false; stale = false; message = ''; if (dlg.open) dlg.close(); if (transferDlg.open) transferDlg.close(); render(); }
+  function reset() {
+    generation++; admin = false; printRole = null; uid = null; editor?.reset();
+    clearInterval(poll); poll = null; clearTimeout(debounce); debounce = null; stopAlarm();
+    if (channel) { db.removeChannel(channel); channel = null; }
+    cambios.clear(); ecos.clear(); cargaCompleta = true; invalidarHistorial(); leyendoHistorial = false;
+    requests = []; recent = []; alertRows = []; alertKnown = false; alertError = false; alertLoading = false;
+    renderDeferred = false; revision = 0; listChanged = false; lastAlertAt = 0; drafts.clear(); deciding = false;
+    activeView = 'attention'; selectedId = null; viewed.clear(); details.clear(); expanded.clear();
+    loading = false; queued = false; acknowledging = false; stale = false; message = '';
+    if (dlg.open) dlg.close(); if (transferDlg.open) transferDlg.close(); render();
+  }
   async function refresh(keepMessage = false) {
     if (!admin) return; if (syncBusy()) { queued = true; return; }
     clearTimeout(debounce); debounce = null; queued = false;
     const g = generation, rev = revision; loading = true; if (keepMessage !== true && !['authorized', 'rejected', 'actionError'].includes(message)) message = ''; render(); try {
       const { data: p, error: pe } = await db.from('perfiles').select('rol').eq('id', uid).maybeSingle(); if (g !== generation) return; if (pe) throw pe; if (p?.rol !== printRole) { reset(); return; }
-      const rows = await allRows(() => { let q = db.from('impresion_solicitudes').select('id,numero,solicitado_por,nombre_solicitante:impresion_nombre_solicitante,estado,total_productos,total_copias,observaciones,creado_en').in('estado', ['pendiente', 'recibida', 'en_impresion']).order('creado_en').order('id'); return q; }); if (g !== generation) return;
-      let nextRecent = recent;
-      if (dlg.open) { const { data: done, error: doneErr } = await db.from('impresion_solicitudes').select('id,numero,solicitado_por,nombre_solicitante:impresion_nombre_solicitante,estado,total_productos,total_copias,observaciones,creado_en,motivo_cancelacion').in('estado', ['impresa', 'cancelada']).order('actualizado_en', { ascending: false }).limit(5); if (g !== generation) return; if (doneErr) throw doneErr; nextRecent = done || []; }
+      const parcial = !cargaCompleta && !stale && cambios.size > 0 && cambios.size <= 30;
+      const ids = new Set(cambios);
+      let rows = await allRows(() => {
+        let q = db.from('impresion_solicitudes').select(camposCola).in('estado', ['pendiente', 'recibida', 'en_impresion']);
+        if (parcial) q = q.in('id', [...ids]);
+        return q.order('creado_en').order('id');
+      });
+      if (g !== generation) return;
       if (revision !== rev) { queued = true; return; }
-      requests = rows; recent = nextRecent; stale = false; listChanged = false;
+      if (parcial) rows = requests.filter(r => !ids.has(r.id)).concat(rows)
+        .sort((a,b) => Date.parse(a.creado_en) - Date.parse(b.creado_en) || String(a.id).localeCompare(String(b.id)));
+      cambios.clear(); cargaCompleta = false;
+      requests = rows; stale = false; listChanged = false;
+      void cargarHistorial();
       if (message === 'error') message = '';
       alertRows = rows.filter(r => ['pendiente', 'recibida'].includes(r.estado)).map(r => ({ id: r.id, estado: r.estado })); alertKnown = true; alertError = false; lastAlertAt = Date.now();
       for (const id of drafts.keys()) if (!requests.some(r => r.id === id && ['pendiente', 'recibida'].includes(r.estado))) drafts.delete(id);
@@ -216,9 +269,44 @@
       } else void refreshAlerts();
     }, 500);
   }
-  async function applySession(session, verifiedProfile) { const next = session?.user?.id || null; reset(); if (!next) return; uid = next; readViewed(); const g = generation; try { const { data, error } = verifiedProfile !== undefined ? { data: verifiedProfile, error: null } : await db.from('perfiles').select('rol,nombre_visible').eq('id', next).maybeSingle(); if (g !== generation) return; if (error) throw error; if (!['admin', 'supervisor'].includes(data?.rol)) return; printRole = data.rol; admin = true; render(); channel = db.channel('hg-impresion-admin-' + next + '-' + g).on('postgres_changes', { event: '*', schema: 'public', table: 'impresion_solicitudes' }, () => { if (g === generation) { revision++; listChanged = true; render(); schedule(); } }).subscribe(status => { if (g === generation && status === 'SUBSCRIBED') schedule(); }); schedule(); } catch (e) { if (g === generation) { console.warn('Permiso impresión:', e); poll = setTimeout(() => { if (g === generation) applySession(session); }, 15000); } } }
+  function reconciliar() {
+    if (!admin) return;
+    cargaCompleta = true; invalidarHistorial(); revision++; listChanged = true; schedule();
+  }
+  function cambioSolicitud(evento) {
+    const { id, estado } = evento.new || {};
+    if (!id || !estado || evento.eventType === 'DELETE') { reconciliar(); return; }
+    for (const [k, eco] of ecos) if (eco.hasta <= Date.now()) ecos.delete(k);
+    const eco = ecos.get(id);
+    ecos.delete(id);
+    if (eco?.estado === estado && evento.eventType === 'UPDATE') return;
+    if (['cancelada','impresa'].includes(estado) || recent.some(r => r.id === id)) invalidarHistorial();
+    listChanged = true; revision++;
+    if (!dlg.open && alertKnown && !alertError && !syncBusy() && !queued) {
+      // El evento ya contiene ambos campos de la alerta. No descargar la cola.
+      alertRows = alertRows.filter(r => r.id !== id);
+      if (['pendiente','recibida'].includes(estado)) alertRows.push({id,estado});
+      render(); return;
+    }
+    cambios.add(id); render(); schedule();
+  }
+  async function applySession(session, verifiedProfile) {
+    const next = session?.user?.id || null; reset(); if (!next) return;
+    uid = next; readViewed(); const g = generation;
+    try {
+      const { data, error } = verifiedProfile !== undefined ? { data: verifiedProfile, error: null } : await db.from('perfiles').select('rol,nombre_visible').eq('id', next).maybeSingle();
+      if (g !== generation) return; if (error) throw error;
+      if (!['admin', 'supervisor'].includes(data?.rol)) return;
+      printRole = data.rol; admin = true; render();
+      channel = db.channel('hg-impresion-admin-' + next + '-' + g)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'impresion_solicitudes' }, evento => {
+          if (g === generation) cambioSolicitud(evento);
+        }).subscribe(status => { if (g === generation && status === 'SUBSCRIBED') reconciliar(); });
+      schedule();
+    } catch (e) { if (g === generation) { console.warn('Permiso impresión:', e); poll = setTimeout(() => { if (g === generation) applySession(session); }, 15000); } }
+  }
   function openCenter(d) { if (!admin || !hostVisible()) return false; if (consultaApp && typeof stopCam === 'function') stopCam(); if (!d.open) d.showModal(); render(); unlock(); return true; }
-  tickets.onclick = () => { if (openCenter(dlg)) refresh(); };
+  tickets.onclick = () => { cargaCompleta = true; activeView = 'attention'; selectedId = null; if (openCenter(dlg)) refresh(); };
   transfers.onclick = () => openCenter(transferDlg);
   $('hgTransferClose').onclick = () => transferDlg.close();
   $('hpClose').onclick = () => dlg.close();
@@ -230,7 +318,7 @@
   });
   async function openEditor(r) { if (!editor || !admin || !hostVisible()) return; const g = generation; try { await editor.open(uid, printRole, r); } catch (e) { if (g === generation) { message = 'error'; render(); console.warn('Habladores:', e); } } }
   $('hpCreate').onclick = () => openEditor(null);
-  function activateTab(key) { if (deciding || !['attention', 'printing', 'history'].includes(key)) return; activeView = key; selectedId = null; expanded.clear(); render(); requestAnimationFrame(() => $('hpTabs').querySelector(`[data-tab="${key}"]`)?.focus()); }
+  function activateTab(key) { if (deciding || !['attention', 'printing', 'history'].includes(key)) return; activeView = key; selectedId = null; expanded.clear(); render(); if (key === 'history' && !loading) void cargarHistorial(); requestAnimationFrame(() => $('hpTabs').querySelector(`[data-tab="${key}"]`)?.focus()); }
   function focusSelection(id, detailOnMobile = true) { requestAnimationFrame(() => { const mobile = window.matchMedia('(max-width:700px)').matches; const target = mobile && detailOnMobile ? $('hpList').querySelector('[data-back-list]') : [...$('hpList').querySelectorAll('[data-detail]')].find(x => x.dataset.detail === id); target?.focus(); }); }
   $('hpTabs').onclick = e => { const tab = e.target.closest('[data-tab]'); if (tab) activateTab(tab.dataset.tab); };
   $('hpTabs').onkeydown = e => { const order = ['attention', 'printing', 'history'], current = order.indexOf(activeView); let next = null; if (e.key === 'ArrowRight') next = order[(current + 1) % order.length]; if (e.key === 'ArrowLeft') next = order[(current + order.length - 1) % order.length]; if (e.key === 'Home') next = order[0]; if (e.key === 'End') next = order[order.length - 1]; if (next) { e.preventDefault(); activateTab(next); } };
@@ -238,7 +326,7 @@
   async function acknowledge() { if (!admin || acknowledging || deciding || loading || stale) return; const ids = pending().map(x => x.id); if (!ids.length) return; const g = generation; acknowledging = true; message = ''; render(); try { const { error } = await db.rpc('impresion_solicitudes_reconocer', { p_solicitudes_ids: ids }); if (error) throw error; if (g !== generation) return; message = 'ok'; } catch (e) { if (g === generation) { message = 'ackError'; stale = true; console.warn('Reconocer impresión:', e); } } finally { if (g === generation) { acknowledging = false; render(); await refresh(true); } } }
   new MutationObserver(() => { render(); editor?.applyLang(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   if (consultaApp) new MutationObserver(render).observe(consultaApp, { attributes: true, attributeFilter: ['class'] });
-  window.addEventListener('online', schedule); document.addEventListener('visibilitychange', () => { if (!document.hidden && admin) { render(); if (queued || (dlg.open && (listChanged || stale)) || !alertKnown || alertError || Date.now() - lastAlertAt > 60000) schedule(); } });
+  window.addEventListener('online', reconciliar); document.addEventListener('visibilitychange', () => { if (!document.hidden && admin) { render(); if (queued || (dlg.open && (listChanged || stale)) || !alertKnown || alertError || Date.now() - lastAlertAt > 60000) reconciliar(); } });
   // No consultas dentro del callback de Auth: se difieren para evitar el bloqueo interno del SDK.
   let authVersion = 0;
   if (consultaApp) {
