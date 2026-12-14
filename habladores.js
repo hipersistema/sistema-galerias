@@ -26,7 +26,6 @@ const printButton=document.createElement('button');printButton.type='button';pri
 let lang=document.documentElement.lang.startsWith('zh')?'zh':'es';
 const t=k=>words[lang][k]||words.es[k]||k;
 const fmt=n=>Number(n).toLocaleString('es-VE',{minimumFractionDigits:2,maximumFractionDigits:2});
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let user=null,role=null,epoch=0,authSeq=0,active=false,items=[],source=null,queue=[],processing=false,requestBusy=false,previewIndex=0,previewItems=[],requestRows=[],localPrinting=false,printFrame=null,printCleanup=null;
 const clean=v=>String(v??'').trim();
 function status(id,key,bad=false,extra=''){const e=$(id);e.textContent=(key?t(key):'')+extra;e.classList.toggle('bad',bad);}
@@ -40,7 +39,14 @@ function closeWork(){if(processing||requestBusy){status('status','busy');return;
 $('closeWork').onclick=closeWork;$('workDialog').addEventListener('cancel',e=>{if(processing||requestBusy)e.preventDefault();});
 async function open(uid,expectedRole,request){const seq=++openSeq;const session=await result(db.auth.getSession());if(seq!==openSeq)return false;if(session?.session?.user?.id!==uid){reset();throw Error('Sesión finalizada');}const p=await result(db.from('perfiles').select('rol,nombre_visible').eq('id',uid).maybeSingle());if(seq!==openSeq)return false;if(!['admin','supervisor'].includes(p?.rol)||p.rol!==expectedRole){reset();throw Error(t('denied'));}if(!active||user?.id!==uid||role!==p.rol){reset();user=session.session.user;role=p.rol;active=true;}applyLang();if(!$('workDialog').open)$('workDialog').showModal();if(request){if(items.length||processing||requestBusy){status('status','clearFirst',true);return true;}await loadRequest(request);}else if(source){status('status','clearFirst',true);}else $('code').focus();return true;}
 // All commercial prices come from the existing consultation service; no MySQL writes.
-async function pedir(code,g){assertCurrent(g);const s=await result(db.from('consulta_solicitudes').insert({codigo:code}).select('id').single());for(let i=0;i<24;i++){await sleep(i<3?500:800);assertCurrent(g);const q=await result(db.from('consulta_solicitudes').select('estado').eq('id',s.id).single());if(q.estado==='pendiente')continue;if(q.estado==='no_encontrado')return null;if(q.estado!=='lista')throw Error(t('error'));const p=await result(db.from('consulta_respuestas').select('datos').eq('solicitud_id',s.id).single());assertCurrent(g);if(!p?.datos)throw Error(t('error'));return {data:p.datos,id:s.id};}throw Error(t('timeout'));}
+async function pedir(code,g){
+    assertCurrent(g);
+    const r=await escanerSesion.pedir(code,()=>active&&epoch===g,18300);
+    assertCurrent(g);
+    if(r.estado==='no_encontrado')return null;
+    if(r.estado!=='lista')throw Error(t(r.estado==='timeout'?'timeout':'error'));
+    return {data:r.datos,id:r.solicitudId};
+}
 async function catalogCode(internal,scanned,g){let rows=await result(db.from('articulos').select('codigoInterno,codigoBarras').eq('codigoInterno',internal).limit(100));assertCurrent(g);if(!rows?.length&&/^\d+$/.test(internal)){const alt=internal.replace(/^0+(?=\d)/,'');if(alt!==internal)rows=await result(db.from('articulos').select('codigoInterno,codigoBarras').eq('codigoInterno',alt).limit(100));else if(internal.length<6)rows=await result(db.from('articulos').select('codigoInterno,codigoBarras').eq('codigoInterno',internal.padStart(6,'0')).limit(100));}assertCurrent(g);const bars=[...new Set((rows||[]).map(x=>clean(x.codigoBarras)).filter(Boolean))].sort();return {barcode:bars.includes(scanned)?scanned:bars[0]||'',verified:!!rows?.length};}
 function validPrice(v){return v!==null&&v!==undefined&&String(v).trim()!==''&&Number.isFinite(Number(v))&&Number(v)>=0;}
 function product(x){const id=clean(x.codigo_producto),name=clean(x.nombre_producto),q=Number(x.copias);if(!id||!name||!validPrice(x.precio_usd)||!Number.isInteger(q)||q<1||q>999)throw Error(t('badPrice'));return {id,name,barcode:clean(x.codigo_barras),price:Number(x.precio_usd),copies:q,verified:false};}
@@ -84,5 +90,5 @@ async function printLabels(){
 function renderTicket(){const x=previewItems[previewIndex];if(!x)return;const name=$('ticketName'),price=$('ticketPrice');name.textContent=x.name.toUpperCase();price.textContent=fmt(x.price);$('ticketCode').textContent=x.barcode||x.id;$('ticketDate').textContent='Fecha: '+labelMonth();$('page').textContent=(previewIndex+1)+' / '+previewItems.length;$('prev').disabled=previewIndex===0;$('next').disabled=previewIndex===previewItems.length-1;printButton.textContent=t('print')+' ('+previewItems.length+')';printButton.disabled=localPrinting;let ns=labelNameSize(x.name),ps=labelPriceSize(x.price);name.style.setProperty('font-size',ns+'mm','important');price.style.setProperty('font-size',ps+'mm','important');while(ns>2.35&&name.scrollHeight>name.clientHeight+1){ns-=.15;name.style.setProperty('font-size',ns+'mm','important');}while(ps>6&&price.scrollWidth>price.clientWidth+1){ps-=.25;price.style.setProperty('font-size',ps+'mm','important');}$('previewWarn').textContent=(!x.verified?t('badCode'):'')+((name.scrollHeight>name.clientHeight+1||price.scrollWidth>price.clientWidth+1)?' · '+t('long'):'');}
 $('preview').onclick=()=>{if(!items.length||processing||requestBusy||$('rows').querySelector('input:invalid'))return;previewItems=sequence();previewIndex=0;$('previewDialog').showModal();renderTicket();};$('prev').onclick=()=>{if(previewIndex>0){previewIndex--;renderTicket();}};$('next').onclick=()=>{if(previewIndex<previewItems.length-1){previewIndex++;renderTicket();}};printButton.onclick=printLabels;
 applyLang();render();
-return {open,reset,applyLang};
+return {open,reset,applyLang,ocupado:()=>!!(processing||requestBusy||localPrinting||queue.length||items.length||source||root.querySelector('dialog[open]'))};
 };

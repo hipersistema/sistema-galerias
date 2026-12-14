@@ -8,5 +8,6 @@ entrega_api_supermercado
 .agents
 sql
 skills-lock.json
+/_site/
 .env
 *.bak

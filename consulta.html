@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="utf-8">
+    <meta name="hg-version" content="local" data-build="0">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Sistema de Encomiendas</title>
     <link rel="manifest" href="manifest.json">
@@ -417,6 +418,13 @@
         .account-actions { display: flex; gap: 12px; flex-wrap: wrap; }
         .account-actions .btn { flex: 1; }
         #outBtn { background: #fff0ef; color: var(--bad); }
+        #hgDiagnostico[hidden] { display:none; }
+        #hgDiagnostico summary { cursor:pointer; font-weight:700; }
+        #hgDiagnostico table { width:100%; font-size:.9rem; text-align:right; font-variant-numeric:tabular-nums; }
+        #hgDiagnostico :is(th,td) { padding:5px 0; }
+        #hgDiagnostico :is(th,td):first-child { text-align:left; }
+        #hgDiagnostico tbody tr:last-child { font-weight:700; }
+        #hgDiagnostico p { font-size:.85rem; line-height:1.4; }
         nav { z-index: 20; justify-content: center; background: rgb(255 255 255 / 90%); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); }
         nav button { flex: 0 1 240px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 68px; font-size: 12px; padding: 10px 8px; }
         nav button.on { background: var(--ac2); border-radius: 12px; }
@@ -573,6 +581,7 @@
         .task-tab[aria-pressed="true"] { background:white; color:var(--tx); font-weight:700; box-shadow:0 1px 4px #0002; }
         .task-tab .count { font-size:12px; margin-inline-start:5px; }
         #taskAllCompleted { width:100%; margin:0 0 12px; }
+        .history-pages:not([hidden]) {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;}
         #taskList .task-card { --task-tint:#e5f5e9; --task-ink:#17652d; --task-line:#c3e5cb; background:var(--task-tint); border:1px solid var(--task-line); padding:16px; }
         #taskList .task-card.priority-normal { --task-tint:#fff5d7; --task-ink:#895700; --task-line:#f0db9e; }
         #taskList .task-card.priority-alta,#taskList .task-card.priority-urgente,#taskList .task-card.is-overdue { --task-tint:#ffe8e7; --task-ink:#b42318; --task-line:#f5c8c6; }
@@ -813,6 +822,7 @@
                 <section class="scan-panel" id="sentPanel" hidden>
                     <p class="intro card" style="margin-bottom:12px" data-i18n="recentRequestsHint"></p>
                     <div id="sentList"></div>
+                    <div class="history-pages" id="sentPages" hidden></div>
                 </section>
                 <div id="cartScanStatus" class="status" role="status" aria-live="polite"></div>
                 <div id="cartCurrent" hidden>
@@ -840,6 +850,7 @@
                 <div class="task-tabs" role="group" aria-label="Tareas / 任务"><button type="button" id="taskPending" class="task-tab" aria-pressed="true"><svg class="icon task-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-i18n="pendingTasks"></span><span class="count" id="pendingCount">0</span></button><button type="button" id="taskCompleted" class="task-tab" aria-pressed="false"><svg class="icon task-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 4 18 8-18 8 3-8-3-8Zm3 8h15"/></svg><span data-i18n="finishedTasks"></span><span class="count" id="completedCount">0</span></button></div>
                 <button type="button" id="taskAllCompleted" class="btn ghost sm hide" data-i18n="allCompleted"></button>
                 <div id="taskNamesMsg" class="feature-msg bad" role="status"></div><div id="taskList"></div>
+                <div class="history-pages" id="taskPages" hidden></div>
             </div>
 
             <div id="tab-me" class="hide">
@@ -849,6 +860,13 @@
                     <div class="row"><span data-i18n="account"></span><span id="meEmail"></span></div>
                     <div class="row"><span data-i18n="role"></span><span id="meRole"></span></div>
                 </div>
+                <details id="hgDiagnostico" class="card" hidden>
+                    <summary>Diagnóstico local</summary>
+                    <p id="hgResumen"></p>
+                    <table><thead><tr><th id="hgArea"></th><th id="hgPeticiones"></th><th>KiB</th></tr></thead>
+                        <tbody id="hgMediciones"></tbody></table>
+                    <p id="hgNota"></p>
+                </details>
                 <div class="card account-actions">
                     <button class="btn ghost" style="flex:1" onclick="toggleLang()" data-i18n="langBtn"></button>
                     <button class="btn" style="flex:1" id="outBtn" data-i18n="logout"></button>
@@ -877,6 +895,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
     <script src="rol-cache.js"></script>
+    <script src="egress-monitor.js"></script>
+    <script src="consulta-datos.js"></script>
     <script>
         // === CONFIG: copia estos dos valores de otro módulo (ej. recepcionyfechas.html) ===
         const SUPABASE_URL = 'https://dsnihbjwhmzfgzqtvqyz.supabase.co';
@@ -892,7 +912,9 @@
             setItem(key,value){ (tabAuth?sessionStorage:localStorage).setItem(key,value); },
             removeItem(key){ (tabAuth?sessionStorage:localStorage).removeItem(key); }
         };
-        const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY,{auth:{storage:authStorage}});
+        const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY,{
+            auth:{storage:authStorage}, global:{fetch:window.hgEgress?.cliente(SUPABASE_URL) || window.fetch.bind(window)}
+        });
         function selectAuthStorage(remember){
             tabAuth=!remember;
             if(tabAuth) sessionStorage.setItem(tabAuthKey,'1');
@@ -955,6 +977,7 @@
         let activeTab='scan', tabVersion=0;
         function currentTitleKey(){ return activeTab==='tasks'?'tTasks':activeTab==='cart'?'tCart':activeTab==='scan'&&user?'scanTitle':'title'; }
         function applyLang() {
+            window.hgEgress?.traducir(lang);
             document.documentElement.lang = lang;
             document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = t(e.dataset.i18n));
             document.querySelectorAll('[data-i18n-ph]').forEach(e => e.placeholder = t(e.dataset.i18nPh));
@@ -993,6 +1016,7 @@
                 await sb.auth.signOut(); $('lErr').textContent=t('denied'); $('login').classList.remove('hide'); return;
             }
             user=u; role=rol; hasProfile=!!perfil; isAdmin=rol==='admin' && hasProfile;
+            window.hgEgress?.iniciar(isAdmin);
             $('meName').textContent=perfil?.nombre_visible || u.user_metadata?.display_name || u.email || '';
             $('meEmail').textContent=u.email || '';
             hist=[]; try { const h=JSON.parse(store.get('hist:'+u.id)||'[]'); if(Array.isArray(h)) hist=h.slice(0,10); } catch(e){}
@@ -1042,6 +1066,9 @@
             finally { $('lBtn').disabled = false; }
         };
         async function resetSession() {
+            escanerSesion?.cerrar();escanerSesion=null;
+            pendingLoads.clear();changedTasks.clear();
+            window.hgEgress?.iniciar(false);
             $('lPass').value=''; hideLoginPassword();
             finishTaskConfirm(false); ++epoch; user=null; role=null; hasProfile=false; isAdmin=false; lastView=null; hist=[]; lastCode=''; lastAt=0;
             $('app').classList.add('hide'); window.hgSyncImpresionConsulta?.(null, null); stopFeatures(); setScanPanel(null); await stopCam(); $('ficha').innerHTML=''; $('histBox').innerHTML='';
@@ -1060,7 +1087,7 @@
                 if(hasUnseenTaskNotices()){archive=false;showAllCompleted=false;}
                 stopTaskAlert();
             }
-            applyLang(); if(n==='cart'){ loadCart(); loadSent(); } if(n==='tasks') loadTasks(); else syncTaskAlert(); window.scrollTo(0,0);
+            applyLang(); if(n==='cart'){ loadCart(); loadSent(); } if(n==='tasks'){loadTasks();loadNotices();} else syncTaskAlert(); window.scrollTo(0,0);
         }
         document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>selectTab(b.dataset.tab));
 
@@ -1209,24 +1236,16 @@
             if (/^0\d{12}$/.test(c)) v.push(c.slice(1));      // EAN-13 con 0 -> UPC-A
             return v;
         }
+        let escanerSesion=null;
         async function pedir(codigo, sessionEpoch) {
             if (!user || sessionEpoch!==epoch) throw Error(t('roleError'));
-            const { data: s, error } = await sb.from('consulta_solicitudes').insert({ codigo }).select('id').single();
-            if (error) throw error;
-            for (let i = 0; i < 20; i++) {
-                await sleep(i < 3 ? 500 : 800);
-                if(sessionEpoch!==epoch) throw Error('Sesión finalizada');
-                const { data: e } = await sb.from('consulta_solicitudes').select('estado').eq('id', s.id).single();
-                if (e && e.estado !== 'pendiente') {
-                    if (e.estado !== 'lista') return { estado: e.estado };
-                    const { data: p,error: pe } = await sb.from('consulta_respuestas').select('datos').eq('solicitud_id', s.id).single();
-                    if(pe || !p?.datos) throw pe || Error(t('error')); 
-                    let a = null;
-                    if (canViewCommercial()) { const { data: x } = await sb.from('consulta_respuestas_admin').select('datos').eq('solicitud_id', s.id).maybeSingle(); a = x && x.datos; }
-                    return { estado: 'lista', datos: p.datos, admin: a, solicitudId:s.id };
-                }
+            const r=await escanerSesion.pedir(codigo,()=>sessionEpoch===epoch);
+            if(r.estado==='lista'&&sessionEpoch===epoch&&canViewCommercial()){
+                const {data}=await sb.from('consulta_respuestas_admin').select('datos').eq('solicitud_id',r.solicitudId).maybeSingle();
+                if(sessionEpoch!==epoch)throw Error('Sesión finalizada');
+                r.admin=data?.datos;
             }
-            return { estado: 'timeout' };
+            return r;
         }
         async function consultar(codigo) {
             if (busy || !user || !['scan','cart'].includes(activeTab) || (activeTab==='cart'&&(!canFeatures()||cartBusy))) return;
@@ -1416,7 +1435,7 @@
         function setCartPanel(id){
             cartTools.forEach(b=>{const panel=$(b.getAttribute('aria-controls'));panel.hidden=panel.id!==id;b.setAttribute('aria-expanded',String(!panel.hidden));});
             $('cartCurrent').hidden=id==='sentPanel'||cart.length===0;
-            if(id==='sentPanel'&&activeTab==='cart'){ stopCam(); loadSent(); }
+            if(id==='sentPanel'&&activeTab==='cart'){ stopCam(); sentPage=0; loadSent(); }
             if(id==='cartCodePanel') $('cartCode').focus();
         }
         cartTools.forEach(b=>b.onclick=()=>setCartPanel(b.getAttribute('aria-expanded')==='true'?null:b.getAttribute('aria-controls')));
@@ -1442,18 +1461,34 @@
             if(!$('cartList').contains(document.activeElement)||cartBusy||!cartReady){if($('cartList').innerHTML!==cartHtml)$('cartList').innerHTML=cartHtml;}
             const sentHtml=sent.length?sent.map(x=>`<article class="card"><h3 class="feature-title">#${esc(x.numero)} · ${esc(t(x.estado))}</h3><p class="feature-text">${esc(dateTime(x.creado_en))} · ${esc(x.total_productos)} ${t('products')} · ${esc(x.total_copias)} ${t('copies')}</p>${button('history','sent',x.id)}<div id="sent-${esc(x.id)}"></div></article>`).join(''):emptyCard();
             if($('sentList').dataset.rendered!==sentHtml){$('sentList').innerHTML=sentHtml;$('sentList').dataset.rendered=sentHtml;}
+            paginar('sentPages',sentPage,sentTotal,n=>{sentPage=n;loadSent();});
             $('cartList').querySelectorAll('button,input').forEach(b=>b.disabled=cartBusy||busy);
         }
-        let sentSeq=0;
+        const datosConsulta=window.hgConsultaDatos;
+        let sentSeq=0, sentPage=0, sentTotal=0, historyPage=0, historyTotal=0;
+        function paginar(id,page,total,cambiar){
+            const el=$(id),pages=Math.ceil(total/datosConsulta.pagina);
+            el.hidden=pages<=1;el.replaceChildren();
+            if(el.hidden)return;
+            const boton=(texto,n)=>{
+                const b=document.createElement('button');b.type='button';b.className='btn ghost sm';
+                b.disabled=n<0||n>=pages;b.textContent=texto;b.onclick=()=>cambiar(n);return b;
+            };
+            el.append(boton(lang==='zh'?'上一页':'Anterior',page-1),`${page+1} / ${pages}`,boton(lang==='zh'?'下一页':'Siguiente',page+1));
+        }
         async function loadSent(){
             if(!canFeatures()||activeTab!=='cart'||$('sentPanel').hidden)return;
             const current=epoch, seq=++sentSeq;
             try{
-                const list=await rows(sb.from('impresion_solicitudes')
-                    .select('id,numero,estado,creado_en,total_productos,total_copias')
-                    .eq('solicitado_por',user.id).order('creado_en',{ascending:false}).limit(100));
+                const desde=sentPage*datosConsulta.pagina;
+                const {data:list,count,error}=await sb.from('impresion_solicitudes')
+                    .select('id,numero,estado,creado_en,total_productos,total_copias',{count:'exact'})
+                    .eq('solicitado_por',user.id).order('creado_en',{ascending:false}).order('id')
+                    .range(desde,desde+datosConsulta.pagina-1);
                 if(current!==epoch||seq!==sentSeq)return;
-                sent=list;renderCart();
+                if(sentPage && (error?.code==='PGRST103'||(!error&&!list.length))){sentPage=0;return loadSent();}
+                if(error)throw error;
+                sent=list;sentTotal=count;renderCart();
             }catch(e){if(current===epoch&&seq===sentSeq)msg('cartMsg',errorMsg(e),true);}
         }
         async function loadCart(){if(!canFeatures()||cartBusy)return;const current=epoch, seq=++cartSeq;try{
@@ -1533,17 +1568,17 @@
         }
         function renderTasks(){
             if(!canFeatures())return;
-            const now=Date.now(), cutoff=now-7*86400000;
+            const now=Date.now();
             const pending=tasks.filter(x=>!finishedForViewer(x)).sort((a,b)=>taskRank(a,b,now));
             const finished=tasks.filter(finishedForViewer).sort((a,b)=>Date.parse(finishedDate(b))-Date.parse(finishedDate(a)));
-            const recent=finished.filter(x=>Date.parse(finishedDate(x))>=cutoff);
             const validExpansionKeys=new Set([...pending.map(x=>'pending:'+x.id),...finished.map(x=>'finished:'+x.id)]);
             for(const key of taskExpanded)if(!validExpansionKeys.has(key))taskExpanded.delete(key);
-            const list=archive===null?[]:archive?(showAllCompleted?finished:recent):pending;
+            const list=archive===null?[]:archive?finished:pending;
             $('taskList').hidden=archive===null;
             $('taskPending').setAttribute('aria-pressed',String(archive===false));$('taskCompleted').setAttribute('aria-pressed',String(archive===true));
-            $('pendingCount').textContent=pending.length;$('completedCount').textContent=showAllCompleted?finished.length:recent.length;
-            $('taskAllCompleted').classList.toggle('hide',!archive||finished.length===recent.length);$('taskAllCompleted').textContent=t(showAllCompleted?'recentCompleted':'allCompleted');
+            $('pendingCount').textContent=pending.length;$('completedCount').textContent=historyTotal??'…';
+            $('taskAllCompleted').classList.toggle('hide',!archive);$('taskAllCompleted').textContent=t(showAllCompleted?'recentCompleted':'allCompleted');
+            paginar('taskPages',historyPage,archive?historyTotal:0,n=>{historyPage=n;loadTasks();});
             syncTaskNew();renderTaskForm();
             msg('taskNamesMsg',taskNamesFailed?t('namesError'):'',true);
             $('taskList').innerHTML=archive===null?'':list.length?list.map(x=>{
@@ -1578,38 +1613,93 @@
             // Move cards only when a deadline crosses; preserve typed report and focus where possible.
             if(crossed&&archive===false){const list=$('taskList'), sorted=[...tasks].filter(x=>!finishedForViewer(x)).sort((a,b)=>taskRank(a,b));const cards=new Map([...list.querySelectorAll('[data-task]')].map(e=>[e.dataset.task,e]));sorted.forEach((x,i)=>{const el=cards.get(x.id);if(el&&list.children[i]!==el)list.insertBefore(el,list.children[i]||null);});}
         }
-        const peopleTTL=5*60*1000;
-        let peopleUntil=0, namesUntil=0, namesKey='';
-        async function loadTasks(){
-            if(!canFeatures()||taskBusy)return;const current=epoch,seq=++taskSeq;
+        const peopleTTL=15*60*1000;
+        let peopleUntil=0, namesUntil=0, noticeSeq=0, taskRead=0, tasksReady=false;
+        const changedTasks=new Set();
+        async function loadNotices(){
+            if(!canFeatures())return;
+            const current=epoch,seq=++noticeSeq;
             try{
-                const fetchPeople=canAssign()&&Date.now()>=peopleUntil;
-                const [a,b,c]=await Promise.all([rows(sb.from('tareas').select('*').order('creado_en',{ascending:false}).limit(1000)),rows(sb.from('tareas_notificaciones').select('id,leida').eq('leida',false).order('creada_en',{ascending:false}).limit(100)),fetchPeople?rpc('tareas_destinatarios'):recipients]);
+                const list=await rows(sb.from('tareas_notificaciones').select('id,leida')
+                    .eq('usuario_id',user.id).eq('leida',false).order('creada_en',{ascending:false}).limit(100));
+                if(current===epoch&&seq===noticeSeq)ingestNotices(list);
+            }catch(e){if(current===epoch)console.warn('Avisos de tareas:',e.message);}
+        }
+        async function loadNames(a,current,seq){
+            if(activeTab!=='tasks')return;
+            const renovar=Date.now()>=namesUntil;
+            const next=new Map(),faltan=[];
+            for(const x of a){
+                const old=taskNames.get(x.id);
+                if(!renovar&&old&&old.de===x.creado_por&&old.para===x.asignado_a)next.set(x.id,old);
+                else faltan.push(x);
+            }
+            let failed=false;
+            try{
+                for(let i=0;i<faltan.length;i+=100){
+                    const lote=faltan.slice(i,i+100);
+                    const nombres=await rpc('tareas_nombres_visibles',{p_tareas_ids:lote.map(x=>x.id)})||[];
+                    if(current!==epoch||seq!==taskSeq)return;
+                    for(const n of nombres){
+                        const x=byId(lote,n.tarea_id);
+                        if(x)next.set(x.id,{...n,de:x.creado_por,para:x.asignado_a});
+                    }
+                }
+            }catch(e){failed=true;console.warn('Nombres de tareas:',e.message);}
+            if(current!==epoch||seq!==taskSeq)return;
+            const changed=taskNamesFailed!==failed||next.size!==taskNames.size||faltan.length;
+            taskNames=next;taskNamesFailed=failed;
+            if(renovar)namesUntil=Date.now()+peopleTTL;
+            if(changed)renderTasks();
+        }
+        async function loadTasks(soloCambios=false){
+            if(!canFeatures()||taskBusy)return;
+            const current=epoch,seq=++taskSeq,uid=user.id;
+            const parcial=soloCambios===true&&tasksReady&&!taskRead;
+            taskRead=seq;
+            const ids=parcial?[...changedTasks]:null;
+            changedTasks.clear();
+            const visible=activeTab==='tasks',historial=visible&&archive===true;
+            if(!historial)historyPage=0;
+            try{
+                const [activas,h]=await Promise.all([
+                    datosConsulta.activas(sb,uid,tasks.filter(x=>!finishedForViewer(x)),ids),
+                    historial?datosConsulta.historial(sb,uid,showAllCompleted,historyPage):
+                        visible?datosConsulta.contarRecientes(sb,uid).then(count=>({count})):null
+                ]);
                 if(current!==epoch||seq!==taskSeq||taskBusy)return;
-                if(fetchPeople)peopleUntil=Date.now()+peopleTTL;
-                const changed=JSON.stringify(tasks)!==JSON.stringify(a)||JSON.stringify(recipients)!==JSON.stringify(c||[]);
-                tasks=a;recipients=c||[];
+                if(historial&&historyPage&&!h.data.length){historyPage=0;return loadTasks();}
+                const pendientes=new Set(activas.map(x=>x.id));
+                const a=activas.concat((h?.data||[]).filter(x=>!pendientes.has(x.id)));
+                const changed=JSON.stringify(tasks)!==JSON.stringify(a)||historyTotal!==h?.count;
+                tasks=a;historyTotal=h?.count;tasksReady=true;
                 if(changed||!$('taskList').children.length)renderTasks();
-                ingestNotices(b);
-                const key=JSON.stringify(a.map(x=>[x.id,x.creado_por,x.asignado_a]));
-                if(!taskNamesFailed&&namesKey===key&&Date.now()<namesUntil)return;
-                let names=[], failed=false;
-                try{if(a.length)names=await rpc('tareas_nombres_visibles',{p_tareas_ids:a.map(x=>x.id)})||[];}catch(e){failed=true;console.warn('Nombres de tareas:',e);}
-                if(current!==epoch||seq!==taskSeq||taskBusy)return;
-                const next=new Map(names.map(x=>[x.tarea_id,x]));
-                const namesChanged=JSON.stringify([...taskNames])!==JSON.stringify([...next])||taskNamesFailed!==failed;
-                taskNames=next;taskNamesFailed=failed;
-                namesKey=key;namesUntil=Date.now()+peopleTTL;
-                if(namesChanged)renderTasks();
-            }catch(e){if(current===epoch&&seq===taskSeq)msg('taskMsg',errorMsg(e),true);}
+                if(visible)await loadNames(a,current,seq);
+            }catch(e){
+                if(current!==epoch||seq!==taskSeq)return;
+                tasksReady=false;
+                if(e.code==='PGRST103'&&historyPage){historyPage=0;return loadTasks();}
+                msg('taskMsg',errorMsg(e),true);
+            }finally{if(taskRead===seq)taskRead=0;}
         }
         async function taskOp(fn,onSuccess){if(!canFeatures()||taskBusy)return false;const current=epoch;taskBusy=true;++taskSeq;$('taskList').setAttribute('aria-busy','true');try{await fn();if(current!==epoch)return false;msg('taskMsg',t('saved'));if(onSuccess)onSuccess();return true;}catch(e){if(current===epoch)msg('taskMsg',errorMsg(e),true);return false;}finally{if(current===epoch){taskBusy=false;$('taskList').setAttribute('aria-busy','false');await loadTasks();}}}
         $('taskPending').onclick=()=>{archive=archive===false?null:false;showAllCompleted=false;renderTasks();if(archive!==null)loadTasks();};
-        $('taskCompleted').onclick=()=>{archive=archive===true?null:true;showAllCompleted=false;renderTasks();if(archive!==null)loadTasks();};
-        $('taskAllCompleted').onclick=()=>{showAllCompleted=!showAllCompleted;renderTasks();};
-        $('taskNew').onclick=()=>{
+        $('taskCompleted').onclick=()=>{archive=archive===true?null:true;historyPage=0;showAllCompleted=false;renderTasks();if(archive!==null)loadTasks();};
+        $('taskAllCompleted').onclick=()=>{showAllCompleted=!showAllCompleted;historyPage=0;renderTasks();loadTasks();};
+        $('taskNew').onclick=async()=>{
             if(!canAssign()||taskBusy)return;
             if(!$('taskForm').classList.contains('hide')){closeTaskForm();return;}
+            if(Date.now()>=peopleUntil){
+                const current=epoch;
+                $('taskNew').disabled=true;
+                try{
+                    const people=await rpc('tareas_destinatarios');
+                    if(current!==epoch||!canAssign())return;
+                    recipients=people||[];peopleUntil=Date.now()+peopleTTL;renderTaskPeople();
+                }catch(e){if(current===epoch)msg('taskMsg',errorMsg(e),true);return;}
+                finally{if(current===epoch)$('taskNew').disabled=false;}
+                if(activeTab!=='tasks')return;
+            }
             if(!recipients.length){msg('taskMsg',t('noRecipients'),true);return;}
             $('taskForm').classList.remove('hide');syncTaskNew();
             if(lastView&&!$('taskCode').value&&!$('taskProduct').value){$('taskCode').value=lastView.d.codigo||'';$('taskProduct').value=lastView.d.nombre||'';}
@@ -1670,7 +1760,7 @@
                 if(action==='report'){
                     // RPC confirmada: mostrar la entrega sin esperar a Realtime. La recarga obtiene los tiempos oficiales.
                     tasks=tasks.map(item=>item.id===id?{...item,estado:'por_verificar',observaciones:comment,reportado_en:new Date().toISOString()}:item);
-                    archive=true;showAllCompleted=false;renderTasks();msg('taskMsg',t('reportSent'));
+                    archive=true;historyPage=0;showAllCompleted=false;renderTasks();msg('taskMsg',t('reportSent'));
                 }else renderTasks();
             });
         };
@@ -1735,8 +1825,14 @@
         // Unlock on ordinary interactions (including login), not via a user preference.
         document.addEventListener('pointerdown',initAudio,{passive:true});document.addEventListener('click',initAudio,{passive:true});document.addEventListener('keydown',initAudio,{passive:true});
         const pendingLoads=new Set();
+        const loadChangedTasks=()=>loadTasks(true);
+        let lastInteraction=Date.now();
+        for(const event of ['pointerdown','keydown','input','scroll']){
+            document.addEventListener(event,()=>{lastInteraction=Date.now();},{capture:true,passive:true});
+        }
         function queueLoads(...loads){
             loads.forEach(load=>pendingLoads.add(load));
+            if(pendingLoads.has(loadTasks))pendingLoads.delete(loadChangedTasks);
             clearTimeout(refreshTimer);
             refreshTimer=setTimeout(()=>{
                 const jobs=[...pendingLoads];pendingLoads.clear();
@@ -1755,24 +1851,62 @@
                 if(current===epoch&&seq===cartSeq&&!cartBusy&&count!==cart.length)await loadCart();
             }catch(e){console.warn('Indicador del carrito:',e);}
         }
-        function refreshSoon(){queueLoads(refreshCartBadge,loadTasks,loadSent);}
+        function refreshSoon(){if(canFeatures())queueLoads(refreshCartBadge,loadTasks,loadNotices,loadSent);}
         function startFeatures(){
+            escanerSesion?.cerrar();
+            escanerSesion=datosConsulta.escaner(sb,user.id);
+            sentPage=sentTotal=historyPage=historyTotal=taskRead=0;tasksReady=false;
+            changedTasks.clear();pendingLoads.clear();peopleUntil=namesUntil=0;
+            lastInteraction=Date.now();
             if(!canFeatures())return;
-            pendingLoads.clear();peopleUntil=namesUntil=0;namesKey='';
             const uid=user.id,current=epoch;
-            const notify=load=>()=>{if(current===epoch)queueLoads(load);};
+            let conectado=false,minutos=0;
+            const notify=load=>()=>{if(current===epoch&&!document.hidden)queueLoads(load);};
             const ch=sb.channel('consulta-operaciones-'+uid+'-'+current)
-                .on('postgres_changes',{event:'*',schema:'public',table:'tareas'},notify(loadTasks))
-                .on('postgres_changes',{event:'*',schema:'public',table:'tareas_notificaciones',filter:'usuario_id=eq.'+uid},notify(loadTasks))
+                .on('postgres_changes',{event:'*',schema:'public',table:'tareas'},evento=>{
+                    if(current!==epoch||document.hidden)return;
+                    const id=evento.new?.id||evento.old?.id;
+                    if(id)changedTasks.add(id);
+                    queueLoads(id?loadChangedTasks:loadTasks);
+                })
+                .on('postgres_changes',{event:'*',schema:'public',table:'tareas_notificaciones',filter:'usuario_id=eq.'+uid},notify(loadNotices))
                 .on('postgres_changes',{event:'*',schema:'public',table:'impresion_solicitudes',filter:'solicitado_por=eq.'+uid},notify(loadSent))
-                .subscribe(status=>{if(current===epoch&&status==='SUBSCRIBED')refreshSoon();});
+                .subscribe(status=>{
+                    if(current!==epoch)return;
+                    conectado=status==='SUBSCRIBED';
+                    if(conectado&&!document.hidden)refreshSoon();
+                });
             channels.push(ch);
             // Agrupar la conexión rápida con el arranque; si tarda, reconciliar al conectar.
             refreshSoon();
-            pollTimer=setInterval(()=>{if(!document.hidden)refreshSoon();},60000);
+            pollTimer=setInterval(()=>{
+                if(current!==epoch||document.hidden||!navigator.onLine)return;
+                minutos++;
+                const inactivo=Date.now()-lastInteraction>=300000;
+                // El carrito no está publicado en Realtime. Mantener comprobaciones
+                // frecuentes mientras se edita y respaldar los avisos si cae el canal.
+                if(activeTab==='cart'||minutos%(inactivo?5:3)===0)queueLoads(refreshCartBadge);
+                if(!conectado||minutos%3===0)queueLoads(loadNotices,loadSent);
+                if(!conectado||!tasksReady||minutos%5===0)queueLoads(loadTasks);
+            },60000);
         }
         function stopFeatures(){hideCartToast();finishCartConfirm(false);finishTaskConfirm(false);$('taskList').setAttribute('aria-busy','false');channels.forEach(ch=>sb.removeChannel(ch));channels=[];clearInterval(pollTimer);clearTimeout(refreshTimer);cart=[];sent=[];tasks=[];notices=[];recipients=[];seenNoticeIds.clear();ackPending.clear();ackInFlight=false;cartBusy=false;taskBusy=false;archive=false;showAllCompleted=false;taskNames.clear();taskNamesFailed=false;taskExpanded.clear();stopTaskAlert();$('taskNamesMsg').textContent='';cartDraft.clear();taskDraft.clear();taskReasonDraft.clear();cartReady=false;$('cartCode').value='';$('cartScanStatus').textContent='';delete $('sentList').dataset.rendered;$('taskFields').disabled=false;$('taskNew').disabled=false;closeTaskForm(true);['cartList','sentList','taskList'].forEach(id=>$(id).innerHTML='');['cartMsg','taskMsg','cartBadge','taskBadge'].forEach(id=>$(id).textContent='');clearTimeout(cartSaveTimer);setCartPanel(null);$('manual').value='';}
-        setInterval(updateTimers,1000);window.addEventListener('online',refreshSoon);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTaskAlert();else if(user){syncTaskAlert();refreshSoon();}});
+        setInterval(updateTimers,1000);window.addEventListener('online',refreshSoon);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTaskAlert();else if(user){lastInteraction=Date.now();syncTaskAlert();refreshSoon();}});
+
+        // Sólo en el escáner en reposo o en la cuenta. La sesión se conserva en la misma pestaña.
+        window.hgConsultaPuedeActualizar = () => {
+            if (!user || $('app').classList.contains('hide') || !['scan','me'].includes(activeTab)) return false;
+            if (window.hgEgress?.ocupado() || scanning || openingCamera || stream || busy || cartBusy || taskBusy || ackInFlight ||
+                cartConfirmResolve || taskConfirmResolve || hasUnseenTaskNotices() || ackPending.size) return false;
+            if (cartDraft.size || taskDraft.size || taskReasonDraft.size || taskPeople.size ||
+                !$('taskForm').classList.contains('hide') || $('cartCode').value.trim()) return false;
+            if ($('manual').value.trim() && $('manual').value.trim() !== lastCode) return false;
+            if (['taskTitle','taskDescription','taskCode','taskProduct'].some(id => $(id).value.trim())) return false;
+            if ($('hgDiagnostico').open || $('cartMsg').classList.contains('bad') && $('cartMsg').textContent) return false;
+            if (document.querySelector('dialog[open]') || document.activeElement?.matches('input,textarea,select,[contenteditable]')) return false;
+            if (['admin','supervisor'].includes(role) && window.hgImpresionPuedeActualizar?.() !== true) return false;
+            return true;
+        };
 
         /* ---------- Inicio ---------- */
         (async function init() {
@@ -1785,6 +1919,7 @@
     </script>
     <script src="habladores.js?v=etiqueta80x40-1"></script>
     <script src="impresion-admin.js?v=limpia24"></script>
+    <script src="version-manager.js"></script>
 </body>
 
 </html>
