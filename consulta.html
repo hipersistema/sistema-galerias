@@ -736,6 +736,8 @@
         .brand-logo { display:block; width:112px; max-width:100%; height:42px; object-fit:contain; object-position:left center; }
         #login .brand-logo { width:146px; height:55px; }
         #app > header .brand-logo { width:96px; height:36px; }
+        .marca-version {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+        .marca-version small {color:var(--muted);font:600 10px monospace;letter-spacing:0}
         #app > header h1.account-system-title { white-space:normal; overflow:visible; text-overflow:clip; line-height:1.2; }
         #login .login-email, #login .login-password { display:flex; align-items:center; background:var(--fill); border:1px solid transparent; border-radius:12px; min-height:50px; overflow:hidden; }
         #login .login-email:focus-within,#login .login-password:focus-within { border-color:var(--ac); background:white; }
@@ -775,7 +777,7 @@
     <section id="app" class="hide">
         <div id="cartToast" role="status" aria-live="polite" aria-atomic="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span id="cartToastText"></span></div>
         <header>
-            <div><img class="brand-logo" src="logo-habladores.png" alt="Galería Hipermarket"><h1 id="pageTitle"></h1></div>
+            <div><div class="marca-version"><img class="brand-logo" src="logo-habladores.png" alt="Galería Hipermarket"><small id="versionConsulta"></small></div><h1 id="pageTitle"></h1></div>
             <div class="header-tools"><button class="btn ghost sm" onclick="toggleLang()" data-i18n="langBtn"></button><span class="tag" id="roleTag"></span></div>
         </header>
         <main>
@@ -921,6 +923,7 @@
             else sessionStorage.removeItem(tabAuthKey);
         }
         const $ = id => document.getElementById(id);
+        $('versionConsulta').textContent = 'v ' + document.querySelector('meta[name="hg-version"]').content.slice(0,8);
         const sleep = ms => new Promise(r => setTimeout(r, ms));
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const store = {

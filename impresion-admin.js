@@ -96,6 +96,8 @@
   Object.assign(es, { transferTitle: 'Transferencias', transferInfo: 'El módulo de solicitudes de transferencia aún no está conectado.', changes: 'Cambios pendientes de sincronizar…' });
   Object.assign(zh, { transferTitle: '调拨申请', transferInfo: '调拨申请模块尚未连接。', changes: '有更新，等待同步…' });
   const tr = k => (document.documentElement.lang.startsWith('zh') ? zh : es)[k] || k;
+  Object.assign(es,{printAll:'Imprimir todas',reprint:'Reimprimir',batchConfirm:'Enviar a la POS-80',copyConfirm:'Reimprimir con los precios y copias originales de la solicitud',queuedOk:'Enviado a la cola',batchFail:'Envíos confirmados antes de detener el lote',resolveDraft:'Termina o cancela el rechazo antes de imprimir todas.'});
+  Object.assign(zh,{printAll:'全部打印',reprint:'重新打印',batchConfirm:'发送到 POS-80',copyConfirm:'按原价格与份数重新打印申请',queuedOk:'已加入打印队列',batchFail:'批量停止前已确认的申请数量',resolveDraft:'请先完成或取消拒绝操作。'});
   const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const fmt = v => v == null ? '—' : Number(v).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const date = v => new Date(v).toLocaleString(document.documentElement.lang.startsWith('zh') ? 'zh-CN' : 'es-VE', { timeZone: 'America/Caracas' });
@@ -186,8 +188,11 @@
     const queue = items.map(r => `<button type="button" class="hp-request ${r.estado === 'pendiente' ? 'hp-new' : ''}" data-detail="${esc(r.id)}" aria-current="${selectedId === r.id}"><span class="hp-request-top"><strong>#${esc(r.numero)}</strong><span class="hp-state">${esc(tr(stateKey(r)))}</span></span><span class="hp-request-meta">${esc(requester(r))}<br>${esc(date(r.creado_en))}</span><span class="hp-request-summary">${esc(summary(r))}</span></button>`).join('');
     const emptyKey = activeView === 'attention' ? 'noAttention' : activeView === 'printing' ? 'noPrinting' : leyendoHistorial ? 'loading' : 'noHistory';
     const ack = `<button type="button" data-ack ${n && activeView === 'attention' ? '' : 'hidden'} ${loading || acknowledging || deciding || stale ? 'disabled' : ''}>${esc(tr('ack'))} (${n})</button>`;
-    const detail = selected ? requestDetail(selected) : `<div class="hp-empty">${ticketIcon}<p>${esc(tr('selectRequest'))}</p></div>`;
-    const html = `<div class="hp-workspace ${selected ? 'has-selection' : ''}"><section class="hp-queue"><div class="hp-queue-head"><h3>${esc(tr(activeView))} (${items.length})</h3>${ack}</div>${queue || `<div class="hp-empty"><p>${esc(tr(emptyKey))}</p></div>`}</section><section class="hp-detail-pane">${detail}</section></div>`;
+    const disabled = syncBusy() || stale || listChanged ? 'disabled' : '';
+    const lote = activeView === 'attention' && items.length ? `<button type="button" class="hp-primary" style="width:100%;margin-bottom:10px" data-all ${disabled}>${esc(tr('printAll'))} (${items.length})</button>` : '';
+    const copia = activeView === 'history' && selected?.estado === 'impresa' ? `<button type="button" class="hp-primary" data-reprint ${disabled}>${esc(tr('reprint'))} #${esc(selected.numero)}</button>` : '';
+    const detail = selected ? requestDetail(selected) + copia : `<div class="hp-empty">${ticketIcon}<p>${esc(tr('selectRequest'))}</p></div>`;
+    const html = `<div class="hp-workspace ${selected ? 'has-selection' : ''}"><section class="hp-queue"><div class="hp-queue-head"><h3>${esc(tr(activeView))} (${items.length})</h3>${ack}</div>${lote}${queue || `<div class="hp-empty"><p>${esc(tr(emptyKey))}</p></div>`}</section><section class="hp-detail-pane">${detail}</section></div>`;
     if ($('hpList').innerHTML !== html) {
       const queueScroll = $('hpList').querySelector('.hp-queue')?.scrollTop || 0;
       const detailScroll = $('hpList').querySelector('.hp-detail-pane')?.scrollTop || 0;
@@ -199,13 +204,58 @@
   function requestDetail(r) { const d = details.get(r.id), editable = ['pendiente', 'recibida'].includes(r.estado); return `<article data-card="${esc(r.id)}"><button type="button" class="hp-mobile-back" data-back-list>← ${esc(tr('backList'))}</button><div class="hp-detail-head"><div><h3>${esc(tr('request'))} #${esc(r.numero)}</h3><p class="hp-sub">${esc(tr('by'))}: <b>${esc(requester(r))}</b> · ${esc(date(r.creado_en))}</p></div><span class="hp-state">${esc(tr(r.estado === 'pendiente' ? 'new' : r.estado === 'impresa' ? 'completed' : r.estado === 'cancelada' ? 'cancelled' : r.estado))}</span></div><div class="hp-detail-summary"><span class="hp-summary-pill"><b>${esc(r.total_productos)}</b> ${esc(tr('products').toLowerCase())}</span><span class="hp-summary-pill"><b>${esc(r.total_copias)}</b> ${esc(tr('copies').toLowerCase())}</span></div>${r.observaciones ? `<p class="hp-sub"><b>${esc(tr('note'))}:</b> ${esc(r.observaciones)}</p>` : ''}${r.motivo_cancelacion ? `<p class="hp-sub"><b>${esc(tr('reason'))}:</b> ${esc(r.motivo_cancelacion)}</p>` : ''}${r.estado === 'en_impresion' ? `<p class="hp-review-note">${esc(tr('waitPrint'))}</p>` : ''}<div class="hp-detail">${d === undefined ? esc(tr('loading')) : d === null ? `<span class="hp-error">${esc(tr('error'))}</span>` : review(r, d, editable)}</div></article>`; }
   function draft(r, d) { let x = drafts.get(r.id); if (!x) { x = { qty: d.map(p => Number(p.copias)), mix: false, reject: false, reason: '', key: null, fingerprint: null }; drafts.set(r.id, x); } return x; }
   function review(r, d, editable) {
-    if (!d.length) return esc(tr('empty')); const x = draft(r, d); const disabled = (!editable || deciding || stale) ? 'disabled' : '';
+    if (!d.length) return esc(tr('empty')); const x = editable ? draft(r, d) : {qty:d.map(p=>Number(p.copias))}; const disabled = (!editable || deciding || stale) ? 'disabled' : '';
     return `<div class="hp-line"><strong>${esc(tr('total'))}: <span data-total>${x.qty.reduce((a, b) => a + b, 0)}</span></strong></div><table class="hp-review-table"><thead><tr><th>${esc(tr('article'))}</th><th>${esc(tr('price'))}</th><th>${esc(tr('requested'))}</th></tr></thead><tbody>${d.map((p, i) => `<tr><td><strong>${esc(p.nombre_producto)}</strong><div class="hp-sub">${esc(p.codigo_barras || p.codigo_producto)}</div></td><td data-label="${esc(tr('price'))}"><b>${fmt(p.precio_usd)}</b></td><td data-label="${esc(tr('requested'))}">${editable ? `<span class="hp-qty"><input type="number" inputmode="numeric" min="1" max="999" step="1" data-qty="${i}" aria-label="${esc(tr('requested') + ' ' + p.nombre_producto)}" value="${x.qty[i]}" ${disabled}><span class="hp-arrows"><button type="button" data-step="1" data-i="${i}" aria-label="+" ${disabled}>▲</button><button type="button" data-step="-1" data-i="${i}" aria-label="−" ${disabled}>▼</button></span></span>` : esc(p.copias)}</td></tr>`).join('')}</tbody></table>${editable ? `<label class="hp-mix"><input type="checkbox" data-mix ${x.mix ? 'checked' : ''} ${disabled}>${esc(tr('mix'))}</label><p class="hp-review-note">${esc(tr('printHint'))}</p>${x.reject ? `<label>${esc(tr('reason'))}<textarea class="hp-reason" data-reason maxlength="1000" rows="2" ${disabled}>${esc(x.reason)}</textarea></label><div class="hp-review-actions"><button type="button" data-back ${disabled}>${esc(tr('back'))}</button><button type="button" class="hp-reject" data-reject-yes ${disabled}>${esc(tr('rejectYes'))}</button></div>` : `<div class="hp-review-actions"><button type="button" class="hp-reject" data-reject ${disabled}>${esc(tr('reject'))}</button><button type="button" class="hp-primary" data-print ${disabled}>${esc(tr('print'))}</button></div>`}` : ''}`;
   }
   function rowContext(e) { const card = e.target.closest('[data-card]'); if (!card) return {}; const r = requests.find(z => z.id === card.dataset.card); return { card, r, x: r && drafts.get(r.id), d: r && details.get(r.id) }; }
   function updateTotal(card, x) { const t = card.querySelector('[data-total]'); if (t) t.textContent = x.qty.reduce((a, b) => a + b, 0); }
   $('hpList').addEventListener('input', e => { const { card, x } = rowContext(e); if (!x || deciding) return; if (e.target.matches('[data-qty]')) { const n = Number(e.target.value), i = Number(e.target.dataset.qty); if (Number.isInteger(n) && n >= 1 && n <= 999) { x.qty[i] = n; e.target.setCustomValidity(''); updateTotal(card, x); } else e.target.setCustomValidity(tr('invalid')); } else if (e.target.matches('[data-reason]')) x.reason = e.target.value; });
   $('hpList').addEventListener('change', e => { const { card, x } = rowContext(e); if (!x || deciding) return; if (e.target.matches('[data-mix]')) x.mix = e.target.checked; if (e.target.matches('[data-qty]') && !e.target.checkValidity()) { e.target.value = x.qty[Number(e.target.dataset.qty)]; e.target.setCustomValidity(''); updateTotal(card, x); } });
+  const intentos = new Map();
+  async function enviarGrupo(reimprimir) {
+    if (!admin || syncBusy() || stale || listChanged) return;
+    const g = generation;
+    const lista = reimprimir ? recent.filter(r=>r.id===selectedId && r.estado==='impresa') : requests.filter(r=>['pendiente','recibida'].includes(r.estado));
+    if (!lista.length) return;
+    if (!reimprimir && lista.some(r=>drafts.get(r.id)?.reject)) return alert(tr('resolveDraft'));
+    if ($('hpList').querySelector('[data-qty]:invalid')) return alert(tr('invalid'));
+    const total = lista.reduce((sum,r)=>sum+(drafts.get(r.id)?.qty.reduce((a,b)=>a+b,0) ?? Number(r.total_copias)),0);
+    const pregunta = reimprimir ? `${tr('copyConfirm')} #${lista[0].numero}?` : `${tr('batchConfirm')}: ${lista.length} · ${total} ${tr('copies')}?`;
+    if (!confirm(pregunta)) return;
+    let enviadas=0;
+    deciding=true; message=''; render();
+    try {
+      for (const r of lista) {
+        if (g!==generation || !admin) return;
+        const x=drafts.get(r.id), d=details.get(r.id);
+        const ajustes=!reimprimir && x ? d.map((p,i)=>({codigo_producto:p.codigo_producto,copias:x.qty[i]})) : null;
+        const datos=reimprimir ? {} : {p_intercalar:!!x?.mix,p_ajustes:ajustes};
+        const clave=JSON.stringify([uid,r.id,reimprimir,datos]);
+        if (!intentos.has(clave)) intentos.set(clave,crypto.randomUUID());
+        const {error}=await db.rpc(reimprimir?'impresion_reimprimir_solicitud':'impresion_autorizar_solicitud',{
+          p_solicitud_id:r.id,p_clave_operacion:intentos.get(clave),...datos
+        });
+        if (g!==generation) return;
+        if (error) throw error;
+        intentos.delete(clave); enviadas++;
+        if (!reimprimir) {
+          r.estado='en_impresion'; drafts.delete(r.id); cambios.add(r.id);
+          alertRows=alertRows.filter(z=>z.id!==r.id);
+        }
+      }
+      alert(`${tr('queuedOk')}: ${enviadas}`);
+    } catch(e) {
+      if (g!==generation) return;
+      cargaCompleta=true; message='actionError';
+      alert(`${tr('batchFail')}: ${enviadas}/${lista.length}. ${tr('actionError')}\n${e.message}`);
+    } finally {
+      if (g===generation) { deciding=false; render(); if (!reimprimir || queued) await refresh(true); }
+    }
+  }
+  $('hpList').addEventListener('click',e=>{
+    const boton=e.target.closest('[data-all],[data-reprint]');
+    if (boton && !boton.disabled) void enviarGrupo(boton.hasAttribute('data-reprint'));
+  });
   async function decide(r, x, d, reject) {
     if (!admin || deciding || loading || stale || !['pendiente', 'recibida'].includes(r.estado)) return; const g = generation; deciding = true; message = ''; render(); try {
       let args, fn; if (reject) { const reason = x.reason.trim(); if (!reason) throw Error(tr('needReason')); fn = 'impresion_solicitud_cambiar_estado'; args = { p_solicitud_id: r.id, p_nuevo_estado: 'cancelada', p_motivo: reason }; } else { const ajustes = d.map((p, i) => ({ codigo_producto: p.codigo_producto, copias: x.qty[i] })); const fingerprint = JSON.stringify([x.mix, ajustes]); if (x.fingerprint !== fingerprint) { x.key = crypto.randomUUID(); x.fingerprint = fingerprint; } fn = 'impresion_autorizar_solicitud'; args = { p_solicitud_id: r.id, p_clave_operacion: x.key, p_intercalar: x.mix, p_ajustes: ajustes }; }
@@ -225,7 +275,7 @@
     generation++; admin = false; printRole = null; uid = null; editor?.reset();
     clearInterval(poll); poll = null; clearTimeout(debounce); debounce = null; stopAlarm();
     if (channel) { db.removeChannel(channel); channel = null; }
-    cambios.clear(); ecos.clear(); cargaCompleta = true; invalidarHistorial(); leyendoHistorial = false;
+    cambios.clear(); ecos.clear(); intentos.clear(); cargaCompleta = true; invalidarHistorial(); leyendoHistorial = false;
     requests = []; recent = []; alertRows = []; alertKnown = false; alertError = false; alertLoading = false;
     renderDeferred = false; revision = 0; listChanged = false; lastAlertAt = 0; drafts.clear(); deciding = false;
     activeView = 'attention'; selectedId = null; viewed.clear(); details.clear(); expanded.clear();

@@ -3311,6 +3311,8 @@
     </style>
     <!-- /HG-HEADER-DESCUENTOS -->
     <style id="rh-rediseno-css">
+        #tablaRrhh tr.rh-pagado td { background:rgba(128,128,128,.16); color:var(--muted); filter:grayscale(1); }
+        #tablaRrhh tr.rh-pagado strong { color:inherit; }
         /* RRHH-REDISENO-2026 (solo #tab-rrhh) */
         #tab-rrhh .rh-head { margin-bottom: 14px }
         #tab-rrhh .rh-hacts { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
@@ -3847,7 +3849,7 @@
                             <div class="rh-nom">
                                 <label for="selNomina">Nómina:</label>
                                 <svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg>
-                                <select id="selNomina" style="width:auto" data-no-i18n onchange="renderRrhh()"></select>
+                                <select id="selNomina" style="width:auto" data-no-i18n onchange="cargarPagosNomina()"></select>
                                 <span class="rh-chev"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
                             </div>
                             <button type="button" class="btn btn-outg rh-rec" id="btnRecibosPanel"
@@ -4460,6 +4462,7 @@
 
                 actualizarContadoresYTablas();
                 cargarArticulosPagina();
+                window.cargarPagosNomina?.();
                 const rhHist = $('rhPaneHist');
                 if (window.cargarHistorial && rhHist && !rhHist.hidden) cargarHistorial();
                 const ofTab = $('tab-ofertas');
@@ -4895,7 +4898,7 @@
             if (accion) setTimeout(accion, 220);
         }
 
-        async function abrirModalDescuento(ced) {
+        async function abrirModalDescuento(ced, pago = $('selNomina').value) {
             const cuenta = obtenerCuentasConsolidadas(window.descuentos).find(c => String(c.cedula) === String(ced));
             if (!cuenta) return;
             currentCedula = ced;
@@ -4909,7 +4912,8 @@
                 }
             });
 
-            $('modalSubInfo').innerHTML = 'Empleado: <strong>' + esc(cuenta.nombreEmpleado) + ' (C.I: ' + esc(cuenta.cedula) + ')</strong>';
+            $('modalDescuento').dataset.pago = pago;
+            $('modalSubInfo').innerHTML = 'Empleado: <strong>' + esc(cuenta.nombreEmpleado) + ' (C.I: ' + esc(cuenta.cedula) + ')</strong> · Nómina: ' + esc(fmtFecha(pago));
             $('modalContenedorDetalleItems').innerHTML = cuenta.items.map(it => '<div class="it"><span>• <strong>' + esc(it.descripcionArticulo || it.producto) + '</strong> <small style="color:var(--muted)">(Cód: ' + esc(it.codigoArticulo || 'S/C') + ' | Cant: ' + esc(it.cantidad || 1) + ')</small></span><strong>$' + esc(it.totalADeber) + '</strong> <button class="btn btn-out btn-sm" data-del-id="' + esc(it.id) + '" title="Eliminar este ítem">🗑️</button></div>').join('');
             $('modalDeudaTotal').value = cuenta.totalDeuda.toFixed(2);
             $('modalAbonadoTotal').value = cuenta.totalAbonado.toFixed(2);
@@ -4951,7 +4955,7 @@
             const ced = currentCedula;
             const saldo = num($('modalSaldoActual').value);
             const monto = num(String($('modalMontoPersonalizado').value).replace(',', '.'));
-            if (monto <= 0) return toast('El monto a descontar debe ser mayor a 0', true);
+            if (!Number.isFinite(monto) || monto <= 0 || Math.abs(monto*100-Math.round(monto*100))>1e-6) return toast('Ingresa un monto positivo con máximo dos decimales.', true);
             if (monto > saldo + .001) return toast('El monto no puede superar el saldo pendiente', true);
 
             procesando = true; $('btnProcesarAbono').disabled = true;
@@ -4967,29 +4971,29 @@
                     if (sInd <= 0) continue;
                     const ab = Math.min(resto, sInd); resto -= ab;
                     const nuevoAb = num(d.abonado) + ab;
-                    const nuevoSaldo = Math.max(num(d.totalADeber) - nuevoAb, 0);
+                    const nuevoSaldo = Math.max(sInd - ab, 0);
                     nuevos[i] = { ...d, abonado: nuevoAb.toFixed(2), saldoPendiente: nuevoSaldo.toFixed(2) };
-                    if (d.id) updates.push({ id: d.id, ab: nuevoAb, saldo: nuevoSaldo });
+                    updates.push({ id:d.id, antes:num(d.abonado), saldo:sInd, monto:Number(ab.toFixed(2)), desc:d.descripcionArticulo, cant:d.cantidad||1, fechaCompra:d.fecha });
                 }
 
-                if (hayDB()) {
-                    for (const u of updates) {
-                        const { error } = await supabaseClient.from('descuento_empleados')
-                            .update({ monto_abonado: u.ab, saldo_pendiente: u.saldo }).eq('id', u.id);
-                        if (error) {
-                            console.error('Error actualizando descuento:', error);
-                            toast('No se pudo guardar el descuento: ' + error.message, true);
-                            closeM('modalDescuento');
-                            await cargarTodoDesdeSupabase(true);
-                            return;
-                        }
-                    }
+                const pago = $('modalDescuento').dataset.pago;
+                if (!hayDB() || !pago || resto > .001) { toast('No se pudo validar la nómina y el saldo.', true); return; }
+                const emp = window.empleados.find(e=>String(e.cedula).trim()===String(ced).trim());
+                const nombre = emp?.nombre || orden[0]?.d.nombreEmpleado || '';
+                const {data:hid,error} = await supabaseClient.rpc('aplicar_descuento_nomina',{
+                    p_pago:pago,p_cedula:String(ced),p_monto:Number(monto.toFixed(2)),p_detalle:updates,
+                    p_nombre:nombre,p_cargo:emp?.cargo||'—'
+                });
+                if (error || !hid) {
+                    toast(error?.code==='23505' ? 'Ya se descontó en esta nómina.' : 'No se confirmó el descuento. Revisa el historial antes de repetir. '+(error?.message||''),true);
+                    closeM('modalDescuento'); await cargarTodoDesdeSupabase(true); return;
                 }
-
+                window.registrarPagoNomina(pago,ced,nombre,monto);
                 window.descuentos = nuevos;
                 closeM('modalDescuento'); currentCedula = null;
                 actualizarContadoresYTablas();
                 toast('Descuento de quincena procesado');
+                return {hid,pago};
             } finally {
                 procesando = false; $('btnProcesarAbono').disabled = false;
             }
@@ -5380,6 +5384,23 @@
                 return iso(t.getFullYear(), t.getMonth() + 1, t.getDate());
             }
 
+            let pagos = new Map(), pagoListo='', consultaPagos=0;
+            window.registrarPagoNomina = (pago,ced,nombre,monto) => {
+                if (pago !== $('selNomina').value) return;
+                if (pagoListo!==pago) { window.cargarPagosNomina(); return; }
+                pagos.set(String(ced).trim(),{nombre,monto});
+            };
+            window.cargarPagosNomina = async function () {
+                const pago=$('selNomina').value, seq=++consultaPagos;
+                pagoListo=''; pagos.clear(); renderRrhh();
+                if (!pago || !hayDB()) return;
+                const {data,error}=await supabaseClient.from('historial_descuentos')
+                    .select('cedula,nombre_empleado,monto_total').eq('nomina_pago',pago).not('anulado','is',true);
+                if(seq!==consultaPagos || $('selNomina').value!==pago)return;
+                if(error){toast('No se pudo verificar la nómina. Vuelve a cargarla.',true);return;}
+                pagos=new Map(data.map(h=>[String(h.cedula).trim(),{nombre:h.nombre_empleado,monto:num(h.monto_total)}]));
+                pagoListo=pago;renderRrhh();
+            };
             // --- Pestaña RRHH DESC ---
             window.renderRrhh = function () {
                 const sel = $('selNomina');
@@ -5400,7 +5421,11 @@
                     if (!f || f <= nom.corte) { g.desc += s; g.items++; } else g.next += s;
                 });
 
-                const todos = Object.values(m).filter(g => g.desc > .01 || g.next > .01);
+                if(pagoListo===nom.pago) pagos.forEach(({nombre,monto},cedula)=>{
+                    const g=m[cedula] ||= {cedula,nombre:nombre||'',items:0,desc:0,next:0};
+                    g.pagado=monto;g.next+=g.desc;g.desc=0;
+                });
+                const todos = Object.values(m).filter(g => g.pagado!=null || g.desc > .01 || g.next > .01);
                 const aDescontar = todos.filter(g => g.desc > .01);
                 $('rrhhN').textContent = aDescontar.length;
                 $('rrhhTotal').textContent = usd(todos.reduce((a, g) => a + g.desc, 0));
@@ -5424,7 +5449,9 @@
                     } else if (g.next > .01) {
                         btn = '<button class="btn btn-wait btn-sm" data-rrhh-ced="' + esc(g.cedula) + '" data-rrhh-monto="' + g.next.toFixed(2) + '" data-rrhh-aviso="Esta deuda es posterior al corte de esta nómina y le tocaría a la nómina del ' + esc(fmtFecha(pagoSiguiente(nom))) + '." title="Le toca a la próxima nómina">⏭️ Próxima nómina (' + esc(fmtFecha(pagoSiguiente(nom))) + ')</button>';
                     }
-                    return '<tr ' + delay(i) + '><td><strong>' + esc(g.cedula) + '</strong></td><td><strong>' + esc(g.nombre) + '</strong></td><td>' +
+                    if (pagoListo!==nom.pago) btn='Verificando nómina…';
+                    if (g.pagado!=null) btn='<strong>✓ Descontado: '+usd(g.pagado)+'</strong>';
+                    return '<tr '+(g.pagado!=null?'class="rh-pagado" aria-disabled="true" ':'') + delay(i) + '><td><strong>' + esc(g.cedula) + '</strong></td><td><strong>' + esc(g.nombre) + '</strong></td><td>' +
                         esc(cargos[g.cedula] || '—') + '</td><td><span class="count">' + g.items + ' prod.</span></td><td>' +
                         (g.desc > .01 ? '<span class="saldo">' + usd(g.desc) + '</span>' : '$0.00') + '</td><td>' + usd(g.next) + '</td><td>' + btn + '</td></tr>';
                 }).join('') : '<tr><td colspan="7" class="empty">No hay descuentos pendientes para esta nómina.</td></tr>';
@@ -5435,10 +5462,12 @@
                 const b = e.target.closest('button[data-rrhh-ced]');
                 if (!b) return;
                 const ced = b.dataset.rrhhCed, monto = num(b.dataset.rrhhMonto);
+                const pago=$('selNomina').value;
+                if (pagoListo!==pago || pagos.has(ced)) return;
                 if (b.dataset.rrhhAviso && !confirm('⚠️ ' + b.dataset.rrhhAviso + '\n\n¿Descontar de todas formas?')) return;
                 currentCedula = ced;
                 pedirClaveGerencial(async () => {
-                    await abrirModalDescuento(ced);
+                    await abrirModalDescuento(ced,pago);
                     $('modalMontoPersonalizado').value = monto.toFixed(2);
                 });
             });
@@ -5600,7 +5629,7 @@
             // Se envuelve el procesamiento: la lógica original corre intacta y el recibo se arma comparando antes y después
             const procesarOriginal = procesarAbonoModal;
             window.procesarAbonoModal = async function () {
-                if (enCurso) return procesarOriginal();
+                if (enCurso) return;
                 const ced = currentCedula;
                 // Confirmación antes de guardar: nombre y monto a la vista para detectar errores de digitación
                 const cta = ced ? window.descuentos.find(d => String(d.cedula) === String(ced)) : null;
@@ -5610,19 +5639,19 @@
                 if (ced) window.descuentos.forEach(d => { if (String(d.cedula) === String(ced)) antes.set(String(d.id), num(d.abonado)); });
                 enCurso = true;
                 try {
-                    await procesarOriginal();
+                    const confirmado = await procesarOriginal();
+                    if(!confirmado)return;
+                    const r = construirRecibo(ced, antes);
+                    if (r) {
+                        r.nomina=confirmado.pago; r.hid=confirmado.hid;
+                        recibos.push(r); guardar(); mostrarRecibo(r);
+                        if (!$('rhPaneHist').hidden) await window.cargarHistorial();
+                    }
+                } catch (e) {
+                    console.error(e);toast('Revisa el historial para confirmar el descuento.',true);
                 } finally {
                     enCurso = false;
                 }
-                if (!ced) return;
-                try {
-                    const r = construirRecibo(ced, antes);
-                    if (r) {
-                        r.nomina = $('selNomina') ? $('selNomina').value : '';
-                        recibos.push(r); guardar(); mostrarRecibo(r);
-                        if (window.registrarHistorial) { try { r.hid = await window.registrarHistorial(r); guardar(); } catch (e2) { console.error(e2); } }
-                    }
-                } catch (e) { console.error('No se pudo generar el recibo:', e); }
             };
 
             document.addEventListener('keydown', e => { if (e.key === 'Escape') closeM('modalRecibo'); });
@@ -5663,29 +5692,6 @@
                 tablaFalta = false;
                 lista = data || [];
                 renderHistorial();
-            };
-
-            // Se llama al procesar un descuento: guarda quién, cuándo, cuánto y a qué ítems se aplicó
-            window.registrarHistorial = async function (r) {
-                const u = await usuarioActual();
-                const fila = {
-                    cedula: r.cedula, nombre_empleado: r.nombre, cargo: r.cargo,
-                    nomina_pago: r.nomina || null, monto_total: Number(r.total.toFixed(2)), saldo_despues: Number(r.saldo.toFixed(2)),
-                    detalle: r.items.map(i => ({ id: i.id, desc: i.desc, cant: i.cant, fechaCompra: i.fechaCompra, monto: Number(i.descontado.toFixed(2)) })),
-                    usuario_email: u.email, usuario_nombre: u.nombre
-                };
-                if (!hayDB()) {
-                    const loc = { ...fila, id: 'local-' + Date.now(), creado_en: new Date().toISOString(), anulado: false };
-                    lista.unshift(loc); renderHistorial(); return loc.id;
-                }
-                const { data, error } = await supabaseClient.from('historial_descuentos').insert([fila]).select().single();
-                if (error) {
-                    console.error(error);
-                    toast('El descuento se aplicó, pero NO se pudo guardar en el historial: ' + error.message, true);
-                    return null;
-                }
-                lista.unshift(data); renderHistorial();
-                return data.id;
             };
 
             window.renderHistorial = function () {
@@ -5892,13 +5898,14 @@
                     window.descuentos = nuevos;
                     closeM('modalAnular');
                     if (window.quitarReciboDia) quitarReciboDia(h.id);
+                    await window.cargarPagosNomina();
                     actualizarContadoresYTablas();
                     renderHistorial();
                     toast('Descuento anulado: ' + usd(h.monto_total) + ' devueltos a ' + h.nombre_empleado);
                     if (omitidos.length) toast('Aviso: ' + omitidos.length + ' ítem(s) de ese descuento ya no existen en la cuenta y no se pudieron restituir.', true);
 
                     if (corregir) {
-                        setTimeout(() => { currentCedula = h.cedula; abrirModalDescuento(h.cedula); }, 260);
+                        setTimeout(() => { currentCedula = h.cedula; abrirModalDescuento(h.cedula,h.nomina_pago||$('selNomina').value); }, 260);
                     }
                 } finally {
                     anulando = false; pendiente = null; $('btnConfirmarAnular').disabled = false;

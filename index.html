@@ -1339,6 +1339,9 @@
         .field .form-control {
             padding: 14px 14px 14px 44px
         }
+        #loginEmail { padding-right: 10.5em; min-width: 0; }
+        #loginDominio { position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mu);font-size:14px;pointer-events:none; }
+        @media(max-width:400px){#loginDominio{font-size:12px}#loginEmail{padding-right:132px}}
 
         .field.pw-wrap .form-control {
             padding-right: 48px
@@ -2335,15 +2338,16 @@
 
             <form id="loginForm" onsubmit="ejecutarLogin(event)">
                 <div class="form-group stagger" style="--k:1">
-                    <label for="loginEmail">Correo electrónico</label>
+                    <label for="loginEmail">Usuario</label>
                     <div class="field">
                         <svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <rect x="3" y="5" width="18" height="14" rx="2" />
                             <path d="m3 7 9 6 9-6" />
                         </svg>
-                        <input type="email" id="loginEmail" class="form-control" placeholder="usuario@hipergalerias.com"
-                            autocomplete="username" required>
+                        <input type="text" id="loginEmail" class="form-control" placeholder="usuario" aria-describedby="loginDominio"
+                            autocomplete="username" autocapitalize="none" spellcheck="false" required>
+                        <span id="loginDominio" data-no-i18n>@hipermarket.com</span>
                     </div>
                 </div>
 
@@ -2504,9 +2508,18 @@
             document.body.style.overflow = 'auto';
         }
 
+        function usuarioLogin(valor) { return valor.split('@')[0].replace(/\s/g, ''); }
+        function correoLogin() {
+            const campo = document.getElementById('loginEmail');
+            campo.value = usuarioLogin(campo.value);
+            return campo.value + '@hipermarket.com';
+        }
+        document.getElementById('loginEmail').addEventListener('input', e => {
+            e.target.value = usuarioLogin(e.target.value);
+        });
         async function ejecutarLogin(e) {
             e.preventDefault();
-            const email = document.getElementById('loginEmail').value.trim();
+            const email = correoLogin();
             const password = document.getElementById('loginPassword').value;
             const errorDiv = document.getElementById('loginError');
             const btnSubmit = document.getElementById('btnSubmitLogin');
@@ -3061,14 +3074,14 @@
                 const em = $('loginEmail');
                 try {
                     const guardado = localStorage.getItem(KEY_MAIL);
-                    if (guardado && !em.value) { em.value = guardado; $('loginRemember').checked = true; }
+                    if (guardado && !em.value) { em.value = usuarioLogin(guardado); $('loginRemember').checked = true; }
                 } catch (e) { }
                 setTimeout(() => (em.value ? $('loginPassword') : em).focus(), 350);
             };
 
             window.ejecutarLogin = async function (e) {
                 e.preventDefault();
-                const email = $('loginEmail').value.trim();
+                const email = correoLogin();
                 const password = $('loginPassword').value;
                 const btn = $('btnSubmitLogin');
 
