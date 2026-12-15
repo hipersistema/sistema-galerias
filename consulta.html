@@ -1587,7 +1587,7 @@
             }catch(e){if(current===epoch&&seq===sentSeq)msg('cartMsg',errorMsg(e),true);}
         }
         async function loadCart(){if(!canFeatures()||cartBusy)return;const current=epoch, seq=++cartSeq;try{
-            const a=await rows(sb.from('impresion_carrito').select('id,nombre_producto,presentacion,codigo_producto,codigo_barras,precio_usd,precio_bs,copias').eq('usuario_id',user.id).order('agregado_en').order('id'));
+            const a=await rows(sb.from('impresion_carrito').select('id,nombre_producto,presentacion,codigo_producto,codigo_barras,precio_usd,precio_bs,copias').eq('usuario_id',user.id).order('agregado_en',{ascending:false}).order('id'));
             if(current!==epoch||seq!==cartSeq||cartBusy)return;const changed=JSON.stringify(cart)!==JSON.stringify(a)||!cartReady;cart=a;cartReady=true;for(const id of cartDraft.keys())if(!byId(cart,id))cartDraft.delete(id);if(changed)renderCart();
         }catch(e){if(current===epoch&&seq===cartSeq)msg('cartMsg',errorMsg(e),true);}}
         async function cartOp(fn,success,uncertain=false,showSuccess=false){if(!canFeatures()||cartBusy)return false; const current=epoch;cartBusy=true;cartReady=false;++cartSeq;renderCart();try{await fn();if(current!==epoch)return false;$('cartMsg').textContent='';if(showSuccess&&success)showCartToast(t(success));return true;}catch(e){if(current===epoch)msg('cartMsg',uncertain?t('sendUnknown'):errorMsg(e),true);return false;}finally{if(current===epoch){cartBusy=false;renderCart();await loadCart();}}}
