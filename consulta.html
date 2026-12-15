@@ -365,6 +365,17 @@
         .corner.bl { bottom: 12px; left: 12px; border-right: 0; border-top: 0; border-radius: 0 0 0 8px; }
         .corner.br { bottom: 12px; right: 12px; border-left: 0; border-top: 0; border-radius: 0 0 8px; }
         .cam .line { background: #34c759; box-shadow: 0 0 12px #34c75980; }
+        .camera-loading {
+            position:absolute; inset:0; display:grid; place-content:center; justify-items:center;
+            gap:10px; background:#102019; color:#fff; font-size:15px; font-weight:600;
+        }
+        .camera-loading[hidden] { display:none; }
+        .camera-loading-ring {
+            width:34px; height:34px; border:3px solid #64776c; border-top-color:#34c759;
+            border-radius:50%; animation:s .7s linear 6;
+        }
+        .cam.is-consulting video { visibility:hidden; }
+        .cam.is-consulting .line, .cam.is-consulting .corner { visibility:hidden; }
         .scan-button { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; min-height:50px; }
         #camBtn[aria-pressed="true"] {background:#293d31;}
         .icon { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -867,6 +878,9 @@
                     <span class="corner tl" aria-hidden="true"></span><span class="corner tr" aria-hidden="true"></span>
                     <span class="corner bl" aria-hidden="true"></span><span class="corner br" aria-hidden="true"></span>
                     <div class="line hide" id="camLine"></div>
+                    <div class="camera-loading" id="cameraLoading" hidden aria-hidden="true">
+                        <span class="camera-loading-ring"></span><span data-i18n="loading"></span>
+                    </div>
                 </div>
                 <button class="btn scan-button" id="camBtn" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4M8 20H4v-4M4 12h16"/></svg><span id="camBtnText" data-i18n="startCam"></span></button>
                 </section></div>
@@ -1195,6 +1209,19 @@
 
         /* ---------- Cámara ---------- */
         let scanning = false, openingCamera=false, stream = null;
+        let cameraIdleTimer=null, cameraReadEpoch=0;
+        function clearCameraIdle() {
+            clearTimeout(cameraIdleTimer); cameraIdleTimer=null;
+        }
+        function armCameraIdle() {
+            clearCameraIdle();
+            if(scanning&&!busy) cameraIdleTimer=setTimeout(()=>{if(scanning&&!busy)stopCam();},30000);
+        }
+        function syncCameraLoading() {
+            const loading=scanning&&busy;
+            $('cameraFrame').classList.toggle('is-consulting',loading);
+            $('cameraLoading').hidden=!loading;
+        }
         const nativeFormats = ['ean_13','ean_8','upc_a','upc_e','code_128','code_39'];
         Object.assign(T.es,{scanDecoderErr:'No se pudo iniciar el lector de códigos. Puedes escribir el código manualmente.'});
         Object.assign(T.zh,{scanDecoderErr:'无法启动条码识别。您可以手动输入编码。'});
@@ -1207,11 +1234,13 @@
             if(!z) throw new Error('ZXing unavailable');
             const hints=new Map();
             hints.set(z.DecodeHintType.POSSIBLE_FORMATS,[z.BarcodeFormat.EAN_13,z.BarcodeFormat.EAN_8,z.BarcodeFormat.UPC_A,z.BarcodeFormat.UPC_E,z.BarcodeFormat.CODE_128,z.BarcodeFormat.CODE_39]);
-            hints.set(z.DecodeHintType.TRY_HARDER,true);
-            const decoder=new z.MultiFormatReader(); decoder.setHints(hints);
+            const hardHints=new Map(hints);
+            hardHints.set(z.DecodeHintType.TRY_HARDER,true);
+            const decoder=new z.MultiFormatReader();
             const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true});
             if(!ctx) throw new Error('Canvas unavailable');
-            return video=>{
+            return (video,hard=false)=>{
+                decoder.setHints(hard?hardHints:hints);
                 const scale=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight));
                 const w=Math.max(1,Math.round(video.videoWidth*scale)), h=Math.max(1,Math.round(video.videoHeight*scale));
                 if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
@@ -1231,7 +1260,7 @@
             initAudio();
             const v=$('video'), current=()=>version===cameraVersion&&!!user;
             try {
-                const localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+                const localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}},audio:false});
                 if(!current()){localStream.getTracks().forEach(x=>x.stop());return;}
                 stream=localStream; v.srcObject=stream; await v.play(); if(!current())return;
                 const track=stream.getVideoTracks()[0];
@@ -1256,21 +1285,26 @@
                 try {localDecode=makeLocalDecoder();} catch(e){console.warn('[Consulta] ZXing no disponible',e);}
                 if(!det&&!localDecode){await stopCam();setStatus(t('scanDecoderErr'),true);return;}
                 scanning=true; $('camLine').classList.remove('hide');
+                syncCameraLoading(); armCameraIdle();
                 // Un flujo de vídeo, una sola lectura por ciclo. El lector local auxilia al nativo si no reconoce códigos.
                 (async()=>{
-                    let lastNative=Date.now(), lastLocal=0, failures=0;
+                    let lastNative=Date.now(), lastLocal=0, failures=0, normalSince=null, lastHard=0, readEpoch=cameraReadEpoch;
                     while(scanning&&current()){
+                        if(busy||cartBusy){await sleep(150);continue;}
+                        if(readEpoch!==cameraReadEpoch){readEpoch=cameraReadEpoch;lastNative=Date.now();normalSince=null;lastHard=0;}
                         if(v.readyState<2||!v.videoWidth||!v.videoHeight){await sleep(150);continue;}
                         let code=null;
                         if(det){
                             try {
                                 const results=await cameraDeadline(det.detect(v),1000);
                                 if(!current()||!scanning)return;
+                                if(busy||cartBusy||readEpoch!==cameraReadEpoch)continue;
                                 const match=results.find(x=>x.rawValue&&checkOk(String(x.rawValue).trim()));
                                 if(match){code=match.rawValue;lastNative=Date.now();}
                                 failures=0;
                             } catch(e){
                                 if(!current()||!scanning)return;
+                                if(busy||cartBusy||readEpoch!==cameraReadEpoch)continue;
                                 if(++failures>=2||e.message==='Scanner timeout'){
                                     console.warn('[Consulta] Cambiando a ZXing',e);det=null;
                                 }
@@ -1278,7 +1312,15 @@
                         }
                         if(!code&&localDecode&&(!det||Date.now()-lastNative>=5000)&&Date.now()-lastLocal>=400){
                             lastLocal=Date.now();
-                            try {code=localDecode(v);if(code&&!checkOk(String(code).trim()))code=null;}
+                            try {
+                                const now=Date.now();
+                                if(normalSince===null)normalSince=now;
+                                const hard=now-normalSince>=2000&&now-lastHard>=2000;
+                                if(hard)lastHard=now;
+                                code=localDecode(v,hard);
+                                if(code&&!checkOk(String(code).trim()))code=null;
+                                if(code)normalSince=null;
+                            }
                             catch(e){console.warn('[Consulta] Error de ZXing',e);localDecode=null;}
                         }
                         if(!current()||!scanning)return;
@@ -1292,13 +1334,16 @@
             applyLang();
         }
         async function stopCam() {
-            ++cameraVersion; scanning=false; openingCamera=false; $('camBtn').disabled=false;
+            ++cameraVersion; ++cameraReadEpoch; scanning=false; openingCamera=false; $('camBtn').disabled=false;
+            clearCameraIdle(); syncCameraLoading();
             if(stream){stream.getTracks().forEach(x=>x.stop());stream=null;}
             const v=$('video'); v.srcObject=null;
             $('camLine').classList.add('hide');
             applyLang();
         }
         $('camBtn').onclick = () => scanning ? stopCam() : startCam();
+        document.addEventListener('visibilitychange',()=>{if(document.hidden&&(scanning||openingCamera))stopCam();});
+        window.addEventListener('pagehide',()=>{if(scanning||openingCamera)stopCam();});
 
         /* ---------- Consulta ---------- */
         let busy = false, lastCode = '', lastAt = 0, lastSeenAt=0, lastView = null;
@@ -1311,7 +1356,7 @@
 
         function onCode(raw) {
             const c = String(raw).trim(), now = Date.now();
-            const held=c===lastCode && now-lastSeenAt<1500; lastSeenAt=now;
+            const held=c===lastCode; lastSeenAt=now;
             if (!c || held || busy || cartBusy || !['scan','cart'].includes(activeTab) || !checkOk(c) || (c === lastCode && now - lastAt < 3000)) return;
             lastCode = c; lastAt = now; beep(); consultar(c);
         }
@@ -1341,7 +1386,8 @@
         async function consultar(codigo) {
             if (busy || !user || !['scan','cart'].includes(activeTab) || (activeTab==='cart'&&(!canFeatures()||cartBusy))) return;
             const current=epoch, origin=activeTab, navVersion=tabVersion, autoAdd=origin==='cart';
-            $('goBtn').disabled=true; $('cartGo').disabled=true; $('ficha').setAttribute('aria-busy','true'); busy=true; if(canFeatures())renderCart();
+            $('goBtn').disabled=true; $('cartGo').disabled=true; $('ficha').setAttribute('aria-busy','true'); busy=true;
+            ++cameraReadEpoch; clearCameraIdle(); syncCameraLoading(); if(canFeatures())renderCart();
             if (origin==='scan') { lastView=null; $('ficha').replaceChildren(); }
             setStatus('<span class="spin"></span>'+t('loading'));
             try {
@@ -1357,7 +1403,10 @@
                 } else if(r.estado==='no_encontrado') setStatus(t('notFound')+': '+esc(codigo),true);
                 else setStatus(t(r.estado==='timeout'?'noReply':'error'),true);
             } catch(e){if(current===epoch&&navVersion===tabVersion)setStatus(t('error')+': '+esc(e.message||e),true,origin);}
-            finally {busy=false; $('goBtn').disabled=false; $('cartGo').disabled=false; $('ficha').setAttribute('aria-busy','false'); if(canFeatures())renderCart();}
+            finally {
+                busy=false; lastSeenAt=Date.now(); syncCameraLoading(); armCameraIdle();
+                $('goBtn').disabled=false; $('cartGo').disabled=false; $('ficha').setAttribute('aria-busy','false'); if(canFeatures())renderCart();
+            }
         }
 
         /* ---------- Ficha ---------- */
