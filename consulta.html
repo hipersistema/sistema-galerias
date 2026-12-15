@@ -5,32 +5,31 @@
     <meta charset="utf-8">
     <meta name="hg-version" content="local" data-build="0">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Sistema de Encomiendas</title>
-    <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#f2f2f7">
+    <title>Consulta de productos | Galerías</title>
+    <meta name="theme-color" content="#f3f6f4">
     <meta name="color-scheme" content="light">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Consulta">
-    <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
     <style>
         :root {
             color-scheme: light;
-            --bg: #f2f2f7;
+            --bg: #f3f6f4;
             --card: #fff;
-            --tx: #1c1c1e;
-            --mut: #63636b;
-            --line: #e5e5ea;
-            --ac: #237a38;
-            --ac2: #eaf6ed;
-            --warn: #b45309;
+            --tx: #17281f;
+            --mut: #506259;
+            --line: #d6e0da;
+            --ac: #146331;
+            --ac2: #e3f2e7;
+            --warn: #864500;
             --bad: #b42318;
-            --r: 20px;
-            --fill: #f0f0f3;
-            --shadow: 0 1px 2px rgb(0 0 0 / 3%), 0 8px 24px rgb(0 0 0 / 4%);
+            --r: 12px;
+            --fill: #edf2ef;
+            --shadow: 0 2px 5px rgb(16 50 31 / 5%);
+            --inset: clamp(12px, 3.5vw, 18px);
             --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
             --ease: cubic-bezier(.25,.1,.25,1)
         }
@@ -306,7 +305,7 @@
             border: 2px solid var(--line);
             border-top-color: var(--ac);
             border-radius: 50%;
-            animation: s .7s linear infinite;
+            animation: s .7s linear 6;
             vertical-align: -2px;
             margin-right: 6px
         }
@@ -324,13 +323,13 @@
         button { cursor: pointer; }
         button:disabled { cursor: wait; }
         :focus-visible { outline: 3px solid var(--ac); outline-offset: 3px; }
-        #app { max-width: 720px; margin: auto; padding: 0 20px; }
-        header { padding: 24px 4px 20px; gap: 16px; flex-wrap: wrap; }
+        #app { max-width: 760px; margin: auto; padding: 0 var(--inset); }
+        header { padding: 12px 0; gap: 12px; flex-wrap: wrap; }
         .brand { font-size: 13px; font-weight: 800; letter-spacing: .12em; }
         header h1 { font-size: 24px; letter-spacing: -.035em; margin-top: 4px; }
         .header-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .tag { padding: 7px 12px; font-size: 12px; }
-        .btn { min-height: 50px; border-radius: 14px; transition: background .18s var(--ease), opacity .18s var(--ease); }
+        .btn { min-height: 46px; min-width:44px; border-radius: 8px; transition: background .15s var(--ease); }
         .btn.sm { min-height: 44px; }
         .btn.ghost { background: var(--fill); color: var(--tx); }
         .btn:active { background: #195e29; }
@@ -339,34 +338,38 @@
         input::placeholder { color: var(--mut); opacity: 1; }
         input:focus { background: var(--card); border-color: var(--ac); }
         .field-label { display: block; font-size: 13px; font-weight: 600; margin: 16px 0 6px; }
-        .card { margin: 0 0 16px; padding: 20px; border: 0; box-shadow: var(--shadow); }
+        .card { margin: 0 0 12px; padding: var(--inset); }
         #login { max-width: 460px; padding: max(32px, 10vh) 20px 40px; }
         .login-tools { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .login-card { background: var(--card); padding: 28px 24px; border-radius: 24px; box-shadow: var(--shadow); }
+        .login-card { background: var(--card); padding:clamp(16px,5vw,24px); border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow); }
         #login h2 { font-size: 26px; line-height: 1.2; letter-spacing: -.035em; margin: 0 0 8px; }
         .intro { margin: 0 0 20px; color: var(--mut); font-size: 14px; }
         #login input { margin-bottom: 0; }
         #lBtn { width: 100%; margin-top: 16px; }
         .err:not(:empty) { background: #fff0ef; padding: 12px; border-radius: 10px; margin-top: 12px; }
         .err:empty { min-height: 0; }
-        .scanner { padding: 16px; border-radius: 28px; }
-        .cam { margin: 0; height: 160px; aspect-ratio: auto; border-radius: 12px; background: repeating-linear-gradient(0deg, transparent 0 23px, #e5e5eb 23px 24px), repeating-linear-gradient(90deg, transparent 0 23px, #e5e5eb 23px 24px), #f7f7fa; }
+        .scanner { padding:16px; border:0; border-radius:28px; background:var(--card); box-shadow:var(--shadow); }
+        .cam { margin:0 0 12px; height:160px; aspect-ratio:auto; border-radius:12px;
+            background:repeating-linear-gradient(0deg,transparent 0 23px,#e5e5eb 23px 24px),
+                       repeating-linear-gradient(90deg,transparent 0 23px,#e5e5eb 23px 24px),#f7f7fa; }
+        .cam.is-scanning { background:#102019; }
         .cam video { position: absolute; inset: 0; opacity: 0; }
         .cam.is-scanning video { opacity: 1; }
         .cam.is-scanning .camera-hint { visibility: hidden; }
         .camera-hint { text-align: center; padding: 24px 36px; }
         .camera-hint strong { display: block; font-size: 16px; font-weight: 600; }
         .camera-hint small { display: block; color: var(--ac); font: 11px/1.5 var(--mono); letter-spacing: .12em; margin-top: 8px; }
-        .corner { position: absolute; width: 26px; height: 26px; border: 3px solid #34c759; pointer-events: none; }
+        .corner { position:absolute; width:26px; height:26px; border:3px solid #34c759; pointer-events:none; }
         .corner.tl { top: 12px; left: 12px; border-right: 0; border-bottom: 0; border-radius: 8px 0 0; }
         .corner.tr { top: 12px; right: 12px; border-left: 0; border-bottom: 0; border-radius: 0 8px 0 0; }
         .corner.bl { bottom: 12px; left: 12px; border-right: 0; border-top: 0; border-radius: 0 0 0 8px; }
         .corner.br { bottom: 12px; right: 12px; border-left: 0; border-top: 0; border-radius: 0 0 8px; }
         .cam .line { background: #34c759; box-shadow: 0 0 12px #34c75980; }
-        .scan-button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; }
+        .scan-button { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; min-height:50px; }
+        #camBtn[aria-pressed="true"] {background:#293d31;}
         .icon { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
         .section-title { margin: 28px 4px 12px; font-size: 20px; letter-spacing: -.02em; }
-        .lookup .field-label { display:none; }
+        .lookup .field-label { margin:0 0 6px; }
         .manual { margin: 0; }
         .manual input { font-family: var(--mono); font-size: 16px; flex: 1; width: 0; }
         .status { margin: 0 4px 16px; }
@@ -377,17 +380,19 @@
         .empty-state h2 { color: var(--tx); font-size: 18px; margin: 0 0 6px; }
         .empty-state p { font-size: 14px; margin: 0; }
         .product-card { padding: 0; overflow: hidden; }
-        .product-head { padding: 24px 24px 0; }
+        .product-head { padding:var(--inset) var(--inset) 0; }
+        .product-head .sub:empty {display:none;}
         .name { font-size: 23px; line-height: 1.3; letter-spacing: -.025em; overflow-wrap: anywhere; }
         .sub { margin-top: 6px; }
         .product-code { color: var(--mut); font: 13px/1.5 var(--mono); overflow-wrap: anywhere; }
-        .price { padding: 20px 24px 24px; justify-content: space-between; align-items: flex-end; gap: 16px; }
+        .price { padding:12px var(--inset) 14px; justify-content:space-between; align-items:flex-end; gap:8px; }
+        .price > div { min-width:0; overflow-wrap:anywhere; }
         .price small { display: block; color: var(--mut); font-size: 12px; margin-bottom: 6px; }
-        .price b { font-size: clamp(36px, 8vw, 52px); color: var(--tx); line-height: 1.1; letter-spacing: -.04em; }
+        .price b, .price b .price-currency {color:var(--ac);}
         .price .bs-price { text-align: right; }
         .price span { color: var(--tx); font: 600 19px/1.4 var(--mono); }
         .price b, .stock-value, .metric strong { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-        .stock-section { border-top: 1px solid var(--line); padding: 20px 24px; }
+        .stock-section { border-top:1px solid var(--line); padding:12px var(--inset); }
         .stock-section h3 { margin: 0 0 12px; font-size: 13px; color: var(--mut); font-weight: 500; }
         .stock-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--fill); border-radius: 12px; padding: 16px; gap: 12px; }
         .stock-cell { min-width: 0; }
@@ -397,16 +402,16 @@
         .stock-total > span, .stock-total .stock-value { color: var(--ac); }
         .stock-total .stock-value { font-size: 36px; }
         .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .metric { padding: 20px 24px; border-top: 1px solid var(--line); min-width: 0; }
+        .metric { padding:10px var(--inset); border-top:1px solid var(--line);min-width:0; }
         .metric:nth-child(even) { border-left: 1px solid var(--line); }
         .metric > span { display: block; color: var(--mut); font-size: 13px; }
         .metric strong { display: block; font-size: 28px; letter-spacing: -.03em; margin-top: 4px; }
         .metric small { color: var(--mut); font-size: 12px; display: block; margin-top: 4px; }
-        .supplier { padding: 8px 24px 16px; }
-        .row { font-size: 13px; padding: 12px 0; align-items: baseline; }
+        .supplier {padding:0 var(--inset) 6px;}
+        .row {font-size:14px; padding:7px 0; align-items:baseline;}
         .row > span { min-width: 0; overflow-wrap: anywhere; }
         .row > span:first-child { flex-shrink: 0; max-width: 45%; }
-        .admin-heading { margin: 0; padding: 14px 24px; background: var(--ac2); color: var(--ac); font-size: 13px; }
+        .admin-heading { margin:0; padding:9px var(--inset); background:var(--fill); color:var(--tx);font-size:14px; }
         .hist-i { width: 100%; background: transparent; color: var(--tx); border: 0; border-top: 1px solid var(--line); text-align: left; padding: 16px 4px; align-items: center; }
         .hist-i > div { min-width: 0; overflow-wrap: anywhere; }
         .hist-i b { flex-shrink: 0; font: 600 16px var(--mono); }
@@ -425,17 +430,12 @@
         #hgDiagnostico :is(th,td):first-child { text-align:left; }
         #hgDiagnostico tbody tr:last-child { font-weight:700; }
         #hgDiagnostico p { font-size:.85rem; line-height:1.4; }
-        nav { z-index: 20; justify-content: center; background: rgb(255 255 255 / 90%); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); }
-        nav button { flex: 0 1 240px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 68px; font-size: 12px; padding: 10px 8px; }
-        nav button.on { background: var(--ac2); border-radius: 12px; }
+        nav { z-index:20; justify-content:center; background:var(--card); }
+        nav button {flex:1 1 0;max-width:200px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:60px;padding:8px 2px 6px;border-top:3px solid transparent;}
+        nav button.on {background:var(--ac2);border-top-color:var(--ac);}
         main { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
         @media (hover: hover) { .btn:hover { opacity: .88; } .hist-i:hover, nav button:hover { background: var(--fill); } }
         @media (max-width: 480px) {
-            #app { padding-inline: 16px; }
-            header { padding-top: 20px; gap: 12px; }
-            header h1 { font-size: 22px; }
-            .product-head, .stock-section { padding-inline: 16px; }
-            .price, .metric { padding: 16px; }
             .supplier { padding-inline: 16px; }
             .stock-grid { padding: 12px; gap: 8px; }
             .stock-value { font-size: 24px; }
@@ -501,9 +501,9 @@
         .camera-hint small { font-size:11px; font-weight:500; letter-spacing:.14em; }
         .lookup .field-label { font-size:17px; font-weight:600; letter-spacing:-.01em; }
         .manual input { font-size:15px; font-weight:400; font-variant-numeric:tabular-nums; }
-        .scan-tools { display:flex; gap:4px; margin:8px 0; padding:3px; border:1px solid #217638; border-radius:999px; background:white; }
-        .scan-tools .btn { flex:1; min-width:0; min-height:44px; border-radius:999px; background:transparent; color:#195d2c; display:flex; align-items:center; justify-content:center; gap:8px; }
-        .scan-tools .btn[aria-expanded="true"] { background:#217638; color:white; }
+        .scan-tools {display:flex;gap:8px;margin:8px 0 12px;}
+        .scan-tools .btn {flex:1;min-width:0;min-height:44px;border:1px solid #b8cec0;background:var(--card);color:var(--ac);display:flex;align-items:center;justify-content:center;gap:8px;}
+        .scan-tools .btn[aria-expanded="true"] {background:var(--ac2);border-color:var(--ac);}
         .scan-tools .btn::before { content:''; width:16px; height:16px; flex:0 0 16px; display:inline-block; background:currentColor; opacity:.9; -webkit-mask-repeat:no-repeat; -webkit-mask-position:center; -webkit-mask-size:contain; mask-repeat:no-repeat; mask-position:center; mask-size:contain; }
         .scan-tools .btn[aria-controls="codePanel"]::before,
         .scan-tools .btn[aria-controls="cartCodePanel"]::before { -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E"); mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E"); }
@@ -512,23 +512,23 @@
         #topBtn,#cartTopBtn { position:fixed; right:16px; bottom:calc(84px + env(safe-area-inset-bottom)); z-index:8; width:48px; height:48px; padding:0; border-radius:50%; display:grid; place-items:center; background:#217638; color:white; }
         #topBtn[hidden],#cartTopBtn[hidden],.scan-panel[hidden] { display:none; }
         .scan-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-        .name { font-size:22px; font-weight:700; line-height:1.3; letter-spacing:-.015em; }
+        .name { font-size:clamp(18px,4vw,22px);font-weight:700;line-height:1.25;letter-spacing:-.015em; }
         .product-head .sub { font-size:15px; font-weight:400; }
         .product-code { font-size:13px; font-variant-numeric:tabular-nums; }
         .product-code b { color:var(--tx); font-weight:600; }
-        .price b { font-family:var(--mono); font-size:52px; font-weight:700; line-height:1; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
-        .price b .price-currency { font-family:var(--sans); font-size:26px; font-weight:600; vertical-align:8px; letter-spacing:0; margin-right:2px; }
-        .price .bs-price > span { font:600 19px/1.4 var(--mono); font-variant-numeric:tabular-nums; }
+        .price b {font-size:clamp(32px,9vw,42px);font-weight:750;line-height:1.1;letter-spacing:-.03em;}
+        .price b .price-currency {font:inherit;font-size:.72em;vertical-align:top;}
+        .price .bs-price > span {font:650 clamp(18px,5vw,24px)/1.3 var(--sans);font-variant-numeric:tabular-nums;}
         .price small { font-size:12px; font-weight:400; }
         .stock-section h3,.metric > span { font-size:13px; font-weight:400; }
         .stock-cell > span { font-size:12px; font-weight:400; }
-        .stock-value,.metric strong { font-family:var(--mono); font-size:28px; font-weight:700; line-height:1.15; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+        .stock-value,.metric strong {font-size:clamp(18px,5vw,22px);font-weight:700;line-height:1.2;letter-spacing:-.02em;font-variant-numeric:tabular-nums;}
         .stock-total > span { font-size:13px; font-weight:600; }
-        .stock-total .stock-value { font-size:42px; font-weight:800; line-height:1.05; }
+        .stock-total .stock-value {font-weight:800;}
         .stock-value small { font-size:12px; font-weight:400; letter-spacing:0; }
         .metric strong .metric-unit { font-family:var(--sans); font-size:14px; font-weight:400; color:var(--mut); letter-spacing:0; }
         .metric small { font-size:12px; font-weight:400; line-height:1.45; }
-        .row { font-size:13px; line-height:1.55; }
+        .row {line-height:1.4;}
         .row > span:last-child { font-weight:600; }
         .admin-heading { font-size:13px; font-weight:600; }
         .section-title { font-size:20px; font-weight:700; letter-spacing:-.015em; }
@@ -559,13 +559,13 @@
         #cartSendWrap { margin:0 0 12px; }
         .cart-item-head > div { min-width:0; flex:1; }
         #cartList .row { padding:7px 0; }
-        #cartList .feature-line input[type=number] { border-radius:999px; }
+        #cartList .feature-line input[type=number] { border-radius:8px; }
         .feature-line input[type=number] { font-family:var(--mono); font-size:16px; font-weight:700; font-variant-numeric:tabular-nums; }
         #taskList .feature-text { font-size:12px; line-height:1.65; }
         #taskList article > p:not(.feature-text) { font-size:14px; line-height:1.6; }
         .feature-timer { font:800 14px/1.3 var(--mono); letter-spacing:.02em; font-variant-numeric:tabular-nums; }
         .profile-heading h2 { font-size:20px; font-weight:700; letter-spacing:-.01em; }
-        nav button { font-size:11px; font-weight:500; letter-spacing:.01em; }
+        nav button {font-size:12px;font-weight:550;letter-spacing:0;}
         nav button.on { font-weight:600; }
         @media(max-width:360px) {
             .price b { font-size:44px; }
@@ -582,13 +582,13 @@
         .task-tab .count { font-size:12px; margin-inline-start:5px; }
         #taskAllCompleted { width:100%; margin:0 0 12px; }
         .history-pages:not([hidden]) {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;}
-        #taskList .task-card { --task-tint:#e5f5e9; --task-ink:#17652d; --task-line:#c3e5cb; background:var(--task-tint); border:1px solid var(--task-line); padding:16px; }
+        #taskList .task-card {--task-tint:#e5f5e9;--task-ink:#17652d;--task-line:#c3e5cb;background:var(--card);border-inline-start:4px solid var(--task-ink);padding:12px;}
         #taskList .task-card.priority-normal { --task-tint:#fff5d7; --task-ink:#895700; --task-line:#f0db9e; }
         #taskList .task-card.priority-alta,#taskList .task-card.priority-urgente,#taskList .task-card.is-overdue { --task-tint:#ffe8e7; --task-ink:#b42318; --task-line:#f5c8c6; }
         #taskList .task-card.is-terminal { --task-tint:#fff; --task-ink:#63636b; --task-line:#e5e5ea; }
         .task-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex-wrap:wrap; }
         .task-heading .feature-title { flex:1 1 180px; font-size:18px; font-weight:700; margin:0; }
-        .task-priority { color:var(--task-ink); background:#ffffffa8; padding:5px 10px; border-radius:999px; font-size:13px; font-weight:700; white-space:nowrap; }
+        .task-priority {color:var(--task-ink);background:var(--task-tint);padding:3px 7px;border-radius:5px;font-size:13px;font-weight:700;white-space:nowrap;}
         #taskList .task-meta { font-size:14px; line-height:1.6; color:#46464d; margin:10px 0; overflow-wrap:anywhere; }
         .task-meta b { color:var(--tx); font-weight:700; }
         #taskList article > p.task-description { font-size:16px; font-weight:700; line-height:1.55; margin:12px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
@@ -605,7 +605,7 @@
         #taskBadge.amber { background:#ffcc00; color:#3a2800; }
         #taskBadge.red { background:#d70015; color:#fff; }
         /* Aviso de tareas: anima el icono, no modifica el contador ni la prioridad. */
-        nav button.task-attention .task-icon-wrap { animation:taskAttention 1.2s ease-in-out infinite; transform-origin:50% 80%; }
+        nav button.task-attention .task-icon-wrap {animation:taskAttention 1.2s ease-in-out 3;transform-origin:50% 80%;}
         @keyframes taskAttention { 0%,55%,100% { transform:translateY(0) rotate(0); } 9% { transform:translateY(-4px) rotate(-12deg); } 18% { transform:translateY(-2px) rotate(10deg); } 27% { transform:translateY(-4px) rotate(-8deg); } 38% { transform:translateY(0) rotate(5deg); } }
         @media(prefers-reduced-motion:reduce) { nav button.task-attention .task-icon-wrap { animation:none !important; outline:2px solid var(--ac); outline-offset:4px; border-radius:6px; } }
         @media(max-width:360px) { #taskList .feature-timer { font-size:17px; } .task-tab { font-size:14px; } }
@@ -636,7 +636,7 @@
         #cartConfirmYes { background:var(--ac); color:white; }
         #cartConfirmNo:active { background:var(--line); }
         #cartConfirmYes:active { background:#195e29; }
-        #taskList .task-card.is-reported { --task-tint:#fff; --task-ink:#248a3d; --task-line:#e5e5ea; }
+        #taskList .task-card.is-reported { --task-tint:var(--ac2); --task-ink:var(--ac); --task-line:var(--line); }
         #taskList[aria-busy="true"] button { opacity:.55; cursor:wait; }
         .stock-section { padding-block:14px; }
         .stock-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
@@ -713,7 +713,7 @@
         #taskList .task-summary-grid { flex:1; min-width:0; margin-bottom:0; }
         .task-card .task-summary-grid .task-meta-cell { padding:0; border-radius:0; background:transparent; }
         .task-card .task-detail-grid { margin-top:10px; }
-        .task-card .task-collapse-toggle { flex:0 0 34px; width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; border:0; border-radius:999px; background:#eef1f4; color:#2563eb; box-shadow:inset 0 0 1px #dbe1e8; cursor:pointer; padding:0; }
+        .task-card .task-collapse-toggle {flex:0 0 44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:8px;background:var(--fill);color:var(--tx);padding:0;}
         .task-card .task-collapse-toggle .icon { width:18px; height:18px; stroke-width:2.2; transition:transform .2s ease; }
         .task-card[data-expanded="true"] .task-collapse-toggle .icon { transform:rotate(180deg); }
         .task-card .task-extra[hidden] { display:none !important; }
@@ -737,7 +737,7 @@
         #login .brand-logo { width:146px; height:55px; }
         #app > header .brand-logo { width:96px; height:36px; }
         .marca-version {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-        .marca-version small {color:var(--muted);font:600 10px monospace;letter-spacing:0}
+        .marca-version small {color:var(--mut);font:500 12px var(--sans);white-space:nowrap}
         #app > header h1.account-system-title { white-space:normal; overflow:visible; text-overflow:clip; line-height:1.2; }
         #login .login-email, #login .login-password { display:flex; align-items:center; background:var(--fill); border:1px solid transparent; border-radius:12px; min-height:50px; overflow:hidden; }
         #login .login-email:focus-within,#login .login-password:focus-within { border-color:var(--ac); background:white; }
@@ -751,7 +751,84 @@
         .login-remember { display:flex; align-items:center; gap:9px; margin:13px 0 0; min-height:32px; font-size:14px; color:var(--tx); cursor:pointer; }
         #login #lRemember { width:19px; height:19px; min-height:0; margin:0; padding:0; flex:0 0 19px; accent-color:var(--ac); }
         @media(max-width:360px) { #login .login-domain { font-size:12px; padding-right:8px; } #login .login-email input { padding-inline:9px; font-size:15px; } #login .brand-logo { width:126px; height:47px; } #app > header .brand-logo { width:80px; height:30px; } }
-            @media(max-width:480px){#app > header:has(.hg-center-icons #hgTickets:not([hidden])) h1{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2;font-size:clamp(13px,4vw,19px)} }
+        #app > header {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;padding:10px 0;}
+        #app > header h1 {font-size:19px;white-space:normal;overflow:visible;line-height:1.25;}
+        #app > header .header-tools {gap:4px;}
+        #app > header #roleTag {font-size:12px;border-radius:5px;padding:5px 8px;}
+        #app > header .hg-center-icons .hg-center-button, #hgPrintDialog .hp-head #hpClose, #hgTransferDialog #hgTransferClose {min-width:44px;min-height:44px;}
+        #app .btn:disabled {cursor:not-allowed;opacity:1;color:var(--mut);background:var(--fill);border-color:var(--line);}
+        #app #taskBadge:not(.amber):not(.red),#app #cartBadge {background:var(--ac);}
+        #app .icon-btn-remove {width:44px;height:44px;border-radius:8px;}
+        #app :is(.btn,button,summary):focus-visible, #login :is(button,input):focus-visible {outline:3px solid var(--ac);outline-offset:2px;}
+        #login :is(.login-email,.login-password):focus-within {box-shadow:0 0 0 2px var(--ac);}
+        #login .login-remember,#hgDiagnostico summary {min-height:44px;display:flex;align-items:center;}
+        #hgDiagnostico summary::after {content:'+';margin-left:auto;font-size:20px;}
+        #hgDiagnostico[open] summary::after {content:'−';}
+        #hgDiagnostico {padding-block:6px;}
+        #app .manual input {font-size:16px;}
+        #app #tab-scan .scan-tools .btn,#app #tab-cart .scan-tools .btn {white-space:normal;height:auto;font-size:14px;padding:6px 4px;}
+        #taskPending,#taskCompleted {white-space:normal;overflow-wrap:anywhere;}
+        #taskList .task-state {margin:4px 0;}
+        #taskList .task-summary-grid {margin:0;}
+        #taskList .feature-timer {border-radius:6px;padding:5px 8px;background:var(--fill);}
+        .stock-section .stock-grid {margin-bottom:0;border-radius:7px;background:var(--fill);}
+        .stock-section .stock-cell + .stock-cell {border-inline-start:1px solid #c7d5cb;}
+        .stock-section .stock-value {font-size:clamp(19px,5vw,23px);}
+        .stock-badge {border-radius:5px;}
+        .product-head .sub {margin:4px 0;}
+        .product-code {margin-top:4px;}
+        .product-card .print-cta {padding:10px var(--inset);background:white;border-block:1px solid var(--line);}
+        .product-card .print-cta .btn {margin:0;min-height:44px;}
+        #cartList article {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:12px;}
+        #cartList .cart-item-head {grid-column:1/-1;align-items:center;gap:8px;}
+        #cartList .row {grid-column:1;gap:6px;flex-wrap:wrap;border:0;padding:2px 0;}
+        #cartList .row > span:last-child {font:650 16px var(--sans);font-variant-numeric:tabular-nums;}
+        #cartList .feature-line {grid-column:2;grid-row:2/4;align-self:center;margin:0;}
+        #cartList .copies-wrap {flex-wrap:wrap;justify-content:flex-end;}
+        #cartList .feature-line input[type=number] {width:76px;}
+        #cartList .feature-title {font-weight:650;margin-bottom:3px;}
+        #cartList .cart-index {border-radius:6px;}
+        #cartEmptyState {padding:12px 0;font-size:15px;color:var(--mut);}
+        #cartConfirm .confirm-actions .btn,#taskToolbar #taskNew {border-radius:8px;}
+        #hgPrintDialog .hp-queue .hp-queue-head button,#hgPrintDialog .hp-detail-pane .hp-mobile-back {min-height:44px;}
+        #hgPrintDialog .hp-queue .hp-queue-head {flex-wrap:wrap;}
+        #hgPrintDialog .hp-review-table .hp-qty {width:auto;border-radius:8px;padding:0;}
+        #hgPrintDialog .hp-review-table .hp-qty input {width:48px;min-height:44px;font-size:16px;}
+        #hgPrintDialog .hp-review-table .hp-arrows {flex-direction:row;}
+        #hgPrintDialog .hp-review-table .hp-arrows button {min-width:44px;min-height:44px;background:var(--fill);color:var(--tx);}
+        #hgPrintDialog .hp-detail-pane .hp-review-table :is(td,th):last-child {width:148px;}
+        #hgPrintDialog .hp-detail-pane .hp-mix {min-height:44px;cursor:pointer;}
+        #app #hgTickets.attention svg {animation-iteration-count:3;}
+        @media(max-width:520px) {
+            body #hgPrintDialog .hp-head {flex-wrap:wrap;gap:6px;}
+            #hgPrintDialog .hp-head #hpTitle {font-size:17px;line-height:1.25;min-width:105px;}
+            #hgPrintDialog .hp-head .hp-actions {margin-inline-start:auto;}
+            #hgPrintDialog #hpTabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-inline:4px;gap:2px;}
+            #hgPrintDialog #hpTabs .hp-tab {min-width:0;min-height:56px;padding:5px 2px;white-space:normal;font-size:13px;line-height:1.2;}
+            #hgPrintDialog #hpTabs .hp-tab-count {display:block;width:fit-content;margin:4px auto 0;line-height:22px;}
+            #app > header > div:first-child {display:contents;}
+            #app > header .header-tools {display:contents;}
+            #app > header {grid-template-columns:minmax(0,1fr) auto auto;}
+            #app > header h1 {grid-row:2;grid-column:1/3;}
+            #app > header #roleTag {grid-row:2;grid-column:3;justify-self:end;}
+            #app > header .header-tools > button {grid-column:3;grid-row:1;justify-self:end;}
+            #app > header .hg-center-icons {grid-column:2;grid-row:1;}
+            #app > header .marca-version {grid-column:1;grid-row:1;gap:2px 6px;}
+            #app > header .brand-logo {width:80px;height:30px;}
+            #cartList .feature-line .copies-wrap {gap:2px;flex-direction:column;}
+            #hgPrintDialog .hp-review-table .hp-qty {flex-shrink:0;}
+            #hgPrintDialog .hp-review-table td:last-child {flex-wrap:wrap;}
+        }
+        @media(min-width:900px){
+            #app:has(#tab-scan:not(.hide) .product-card),#app:has(#tab-cart:not(.hide) #cartCurrent:not([hidden])) {max-width:1060px;}
+            #tab-scan:has(#ficha:not([hidden]) .product-card), #tab-cart:has(#cartCurrent:not([hidden])) {display:grid;grid-template-columns:minmax(320px, 2fr) minmax(0,3fr);gap:18px;align-items:start;}
+            .scan-work {position:sticky;top:12px;}
+            #histBox {max-height:38dvh;}
+        }
+        @media(hover:hover){
+            .btn:hover:not(:disabled) {opacity:1;filter:brightness(.94);}
+            #app :is(.task-collapse-toggle,.icon-btn-remove,summary):hover {background:var(--ac2);}
+        }
     </style>
 </head>
 
@@ -759,7 +836,7 @@
 
     <!-- LOGIN -->
     <section id="login" class="hide">
-        <div class="login-tools"><img class="brand-logo" src="logo-habladores.png" alt="Galería Hipermarket"><button class="btn ghost sm" onclick="toggleLang()" data-i18n="langBtn"></button></div>
+        <div class="login-tools"><img class="brand-logo" width="146" height="55" src="logo-habladores.png" alt="Galería Hipermarket"><button class="btn ghost sm" onclick="toggleLang()" data-i18n="langBtn"></button></div>
         <form class="login-card" id="loginForm">
         <h2 data-i18n="title"></h2>
         <p class="intro" data-i18n="loginIntro"></p>
@@ -777,14 +854,15 @@
     <section id="app" class="hide">
         <div id="cartToast" role="status" aria-live="polite" aria-atomic="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span id="cartToastText"></span></div>
         <header>
-            <div><div class="marca-version"><img class="brand-logo" src="logo-habladores.png" alt="Galería Hipermarket"><small id="versionConsulta"></small></div><h1 id="pageTitle"></h1></div>
+            <div><div class="marca-version"><img class="brand-logo" width="96" height="36" src="logo-habladores.png" alt="Galería Hipermarket"><small id="versionConsulta" data-i18n="moduleVersion">Versión 1.2</small></div><h1 id="pageTitle"></h1></div>
             <div class="header-tools"><button class="btn ghost sm" onclick="toggleLang()" data-i18n="langBtn"></button><span class="tag" id="roleTag"></span></div>
         </header>
         <main>
             <div id="tab-scan">
+                <div class="scan-work">
                 <div id="scanCameraHome"><section class="card scanner" id="sharedScanner">
                 <div class="cam" id="cameraFrame">
-                    <video id="video" playsinline muted></video>
+                    <video id="video" width="640" height="360" playsinline muted></video>
                     <div class="camera-hint"><strong data-i18n="cameraHint"></strong><small>EAN · UPC · CODE 128</small></div>
                     <span class="corner tl" aria-hidden="true"></span><span class="corner tr" aria-hidden="true"></span>
                     <span class="corner bl" aria-hidden="true"></span><span class="corner br" aria-hidden="true"></span>
@@ -798,19 +876,21 @@
                     <button class="btn ghost" type="button" aria-expanded="false" aria-controls="historyPanel" data-i18n="recentLookups"></button>
                 </div>
                 <section class="card lookup scan-panel" id="codePanel" hidden>
-                <label class="field-label" for="manual" data-i18n="lookupTitle"></label>
+                <label class="field-label" for="manual" data-i18n="manual"></label>
                 <div class="manual">
-                    <input id="manual" inputmode="numeric" autocomplete="off" data-i18n-ph="manual">
+                    <input id="manual" inputmode="numeric" autocomplete="off">
                     <button class="btn" id="goBtn" data-i18n="go"></button>
                 </div>
                 </section>
                 <section class="scan-panel" id="historyPanel" hidden>
                 <p class="intro" data-i18n="historyHint"></p>
                 <div class="card" id="histBox"></div></section>
-                <div id="ficha"></div>
+                </div>
+                <div id="ficha" aria-live="polite" aria-atomic="true"></div>
                 <button class="btn" type="button" id="topBtn" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg><span class="scan-sr" data-i18n="backTop"></span></button>
             </div>
             <div id="tab-cart" class="hide">
+                <div class="scan-work">
                 <div id="cartCameraHome"></div>
                 <div id="cartMsg" class="feature-msg" role="status"></div>
                 <div class="scan-tools cart-tools">
@@ -818,8 +898,8 @@
                     <button class="btn ghost" type="button" aria-expanded="false" aria-controls="sentPanel" data-i18n="recentRequests"></button>
                 </div>
                 <section class="card lookup scan-panel" id="cartCodePanel" hidden>
-                    <label class="field-label" for="cartCode" data-i18n="lookupTitle"></label>
-                    <div class="manual"><input id="cartCode" inputmode="numeric" autocomplete="off" data-i18n-ph="manual"><button class="btn" id="cartGo" data-i18n="addCart"></button></div>
+                    <label class="field-label" for="cartCode" data-i18n="manual"></label>
+                    <div class="manual"><input id="cartCode" inputmode="numeric" autocomplete="off"><button class="btn" id="cartGo" data-i18n="addCart"></button></div>
                 </section>
                 <section class="scan-panel" id="sentPanel" hidden>
                     <p class="intro card" style="margin-bottom:12px" data-i18n="recentRequestsHint"></p>
@@ -827,6 +907,8 @@
                     <div class="history-pages" id="sentPages" hidden></div>
                 </section>
                 <div id="cartScanStatus" class="status" role="status" aria-live="polite"></div>
+                <p id="cartEmptyState" hidden data-i18n="cartEmptyHint"></p>
+                </div>
                 <div id="cartCurrent" hidden>
                 <div id="cartList"></div>
                 <div class="cart-actions"><button type="button" class="btn outline-danger" id="cartEmpty" data-i18n="emptyCart"></button><button type="button" class="btn" id="cartSend" data-i18n="sendCart"></button></div></div>
@@ -923,7 +1005,7 @@
             else sessionStorage.removeItem(tabAuthKey);
         }
         const $ = id => document.getElementById(id);
-        $('versionConsulta').textContent = 'v ' + document.querySelector('meta[name="hg-version"]').content.slice(0,8);
+        const versionConsulta = '1.2';
         const sleep = ms => new Promise(r => setTimeout(r, ms));
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const store = {
@@ -934,13 +1016,16 @@
         /* ---------- Idiomas ---------- */
         const T = {
             es: {
-                loginIntro: 'Accede con tu cuenta de la tienda para consultar productos, solicitar impresiones y gestionar tareas.',
-                cameraHint: 'Coloca el código de barras en el recuadro', lookupTitle: 'Buscar por código',
+                loginIntro: 'Ingresa con tu usuario de la tienda.',
+                moduleVersion: 'Versión ' + versionConsulta,
+                cameraHint: 'Coloca el código de barras en el recuadro', lookupTitle: 'Por código',
+                cartEmptyHint:'El carrito está vacío. Escanea un producto o ingresa su código para agregarlo.',
+                commercial:'Costos y rentabilidad',missing:'Sin datos',
                 readyTitle: 'Listo para consultar', readyDesc: 'Activa la cámara o escribe un código para ver el precio y la disponibilidad del producto.',
                 historyHint: 'Tus últimas 10 consultas. Selecciona un producto para actualizar sus datos.',
                 inventory: 'Inventario actual', stockTotalShort:'Total', stockUnits:'uds.', estimatedCoverage:'Cobertura estimada', code: 'Código', inactive: 'Producto inactivo', coverFormula: 'Inventario ÷ ventas de los últimos 30 días',
-                title: 'Sistema de Encomiendas', scanTitle: 'Escanear artículo', email: 'Correo', pass: 'Contraseña', login: 'Iniciar sesión', loginErr: 'Usuario o contraseña incorrectos',
-                langBtn: '中文', tScan: 'Escanear', tHist: 'Historial', tMe: 'Mi cuenta', startCam: 'Escanear Producto', manual: 'Código de barras o interno', go: 'Buscar',
+                title: 'Consulta de productos', scanTitle: 'Consultar producto', email: 'Usuario', pass: 'Contraseña', login: 'Iniciar sesión', loginErr: 'Usuario o contraseña incorrectos',
+                langBtn: '中文', tScan: 'Escanear', tHist: 'Historial', tMe: 'Mi cuenta', startCam: 'Escanear producto', manual: 'Código de barras o interno', go: 'Buscar',
                 sale: 'Precio venta (USD)', saleBs: 'Precio venta (Bs)', rate: 'Tasa', floor: 'Piso de venta', store: 'Depósito', total: 'Inventario total',
                 sold30: 'Ventas 30 días', cover: 'Cobertura', months: 'meses', supplier: 'Último proveedor', lastEntry: 'Última entrada',
                 cost: 'Costo (USD)', costBs: 'Costo (Bs)', margin: 'Margen', markupCost: 'Utilidad sobre costo', suggested: 'Pedido sugerido', admin: 'Solo administrador',
@@ -949,12 +1034,13 @@
                 negNote: 'sistema:', camErr: 'No se pudo abrir la cámara', stopCam: 'Finalizar escaneo'
             },
             zh: {
-                loginIntro: '使用门店账号登录，查询商品、申请打印并管理任务。',
+                loginIntro: '使用门店账号登录。',cartEmptyHint:'购物车为空。扫描商品或输入编码即可添加。',commercial:'成本与利润',missing:'暂无数据',
+                moduleVersion: '版本 ' + versionConsulta,
                 cameraHint: '将条形码放入框内', lookupTitle: '输码查询',
                 readyTitle: '准备查询', readyDesc: '开启摄像头或输入编码，查看商品价格和库存。',
                 historyHint: '最近10条查询记录。点击商品以更新数据。',
                 inventory: '当前库存', stockTotalShort:'总计', stockUnits:'件', estimatedCoverage:'预计可售时间', code: '编码', inactive: '商品已停用', coverFormula: '库存 ÷ 近30天销量',
-                title: '任务委派系统', scanTitle: '扫描商品', email: '账号（邮箱）', pass: '密码', login: '登录', loginErr: '账号或密码错误',
+                title: '商品查询', scanTitle: '查询商品', email: '用户名', pass: '密码', login: '登录', loginErr: '账号或密码错误',
                 langBtn: 'Español', tScan: '扫描', tHist: '历史', tMe: '我的', startCam: '扫描商品', manual: '条码或内部编码', go: '查询',
                 sale: '售价（美元）', saleBs: '售价（Bs）', rate: '汇率', floor: '售场库存', store: '仓库库存', total: '总库存',
                 sold30: '近30天销量', cover: '可售月数', months: '个月', supplier: '最近供应商', lastEntry: '最近进货日期',
@@ -978,14 +1064,16 @@
         Object.assign(T.es,{emailUser:'Usuario',rememberMe:'Recordarme',showPassword:'Mostrar contraseña',hidePassword:'Ocultar contraseña',emailDomainError:'Escribe tu usuario o un correo @hipermarket.com.'});
         Object.assign(T.zh,{emailUser:'用户名',rememberMe:'记住我',showPassword:'显示密码',hidePassword:'隐藏密码',emailDomainError:'请输入用户名或 @hipermarket.com 邮箱。'});
         let activeTab='scan', tabVersion=0;
-        function currentTitleKey(){ return activeTab==='tasks'?'tTasks':activeTab==='cart'?'tCart':activeTab==='scan'&&user?'scanTitle':'title'; }
+        Object.assign(T.es,{recentLookups:'Recientes',recentRequests:'Solicitudes',printAdd:'Agregar al carrito',cartScanButton:'Escanear para agregar',report:'Enviar informe'});
+        Object.assign(T.zh,{printAdd:'加入购物车',cartScanButton:'扫码加入购物车'});
+        function currentTitleKey(){ return activeTab==='me'?'tMe':activeTab==='tasks'?'tTasks':activeTab==='cart'?'tCart':activeTab==='scan'&&user?'scanTitle':'title'; }
         function applyLang() {
             window.hgEgress?.traducir(lang);
             document.documentElement.lang = lang;
             document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = t(e.dataset.i18n));
             document.querySelectorAll('[data-i18n-ph]').forEach(e => e.placeholder = t(e.dataset.i18nPh));
             const pageTitle=t(currentTitleKey());
-            document.title = pageTitle;
+            document.title = pageTitle + ' | Galerías';
             $('pageTitle').textContent = pageTitle;
             $('pageTitle').classList.toggle('account-system-title',activeTab==='me');
             updatePasswordToggle();
@@ -1254,6 +1342,7 @@
             if (busy || !user || !['scan','cart'].includes(activeTab) || (activeTab==='cart'&&(!canFeatures()||cartBusy))) return;
             const current=epoch, origin=activeTab, navVersion=tabVersion, autoAdd=origin==='cart';
             $('goBtn').disabled=true; $('cartGo').disabled=true; $('ficha').setAttribute('aria-busy','true'); busy=true; if(canFeatures())renderCart();
+            if (origin==='scan') { lastView=null; $('ficha').replaceChildren(); }
             setStatus('<span class="spin"></span>'+t('loading'));
             try {
                 let r=await pedir(codigo,current);
@@ -1272,19 +1361,19 @@
         }
 
         /* ---------- Ficha ---------- */
-        const fmt = (n, d = 2) => n == null ? '—' : Number(n).toLocaleString(lang === 'zh' ? 'zh-CN' : 'es-VE', { minimumFractionDigits: d, maximumFractionDigits: d });
-        const fecha = s => { if (!s) return '—'; const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; };
+        const fmt = (n, d = 2) => n == null ? t('missing') : Number(n).toLocaleString(lang === 'zh' ? 'zh-CN' : 'es-VE', { minimumFractionDigits: d, maximumFractionDigits: d });
+        const fecha = s => { if (!s) return t('missing'); const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; };
         function almacen(d, re) { return (d.stock || []).find(x => re.test(x.almacen || '')); }
         function filaStock(label, f) {
             const neg = f && f.cantidad < 0;
-            return `<div class="stock-cell"><span>${label}</span><strong class="stock-value ${neg ? 'warn' : ''}">${!f ? '—' : neg ? '0 <small>(' + fmt(f.cantidad, 0) + ')</small>' : fmt(f.cantidad, 0)}</strong></div>`;
+            return `<div class="stock-cell"><span>${label}</span><strong class="stock-value ${neg ? 'warn' : ''}">${!f ? '<small>'+t('missing')+'</small>' : neg ? '0 <small>(' + fmt(f.cantidad, 0) + ')</small>' : fmt(f.cantidad, 0)}</strong></div>`;
         }
         function renderFicha(d, a) {
             const total = d.stock_total != null && Number.isFinite(Number(d.stock_total)) ? Number(d.stock_total) : (d.stock || []).reduce((s,f)=>s+(Number(f.cantidad)||0),0);
             const viewRate=d.tasa;
             const viewBs=d.venta_bs;
             const stockState=total<=0?'stockOut':!(Number(d.ventas_30d)>0)?'stockNoSales':total/Number(d.ventas_30d)>=1.5?'stockEnough':total/Number(d.ventas_30d)>=.6?'stockLow':'stockCritical';
-            const cob = d.ventas_30d > 0 ? fmt(total / d.ventas_30d, 1) + ' <span class="metric-unit">' + t('months') + '</span>' : '—';
+            const cob = d.ventas_30d > 0 ? fmt(total / d.ventas_30d, 1) + ' <span class="metric-unit">' + t('months') + '</span>' : t('missing');
             const p = d.proveedor;
             let h = `<article class="card product-card">
     <div class="product-head"><h2 class="name">${esc(d.nombre)}</h2>
@@ -1295,11 +1384,12 @@
     ${filaStock(t('floor'), almacen(d, /piso/i))}
     ${filaStock(t('store'), almacen(d, /dep/i))}
     <div class="stock-cell stock-total"><span>${t('stockTotalShort')}</span><strong class="stock-value">${fmt(total, 0)}</strong></div></div></section>
+    ${canFeatures() && lastView?.id ? `<section class="print-cta"><button id="addCartBtn" class="btn scan-button" type="button" ${cartBusy||busy?'disabled':''}>${t('printAdd')}</button><p id="printFeedback" class="print-feedback" role="status"></p></section>` : ''}
     <div class="metrics"><div class="metric"><span>${t('sold30')}</span><strong>${fmt(d.ventas_30d, 0)}</strong></div>
     <div class="metric"><span>${t('cover')}</span><strong>${cob}</strong><small>${t('coverFormula')}</small></div></div>
     <div class="supplier"><div class="row"><span>${t('rate')} Bs/$</span><span>${fmt(viewRate, 4)}</span></div>
-    <div class="row"><span>${t('supplier')}</span><span>${p ? esc(p.nombre) : '—'}</span></div>
-    <div class="row"><span>${t('lastEntry')}</span><span>${p ? esc(fecha(p.fecha)) : '—'}</span></div></div>`;
+    <div class="row"><span>${t('supplier')}</span><span>${p ? esc(p.nombre) : t('missing')}</span></div>
+    <div class="row"><span>${t('lastEntry')}</span><span>${p ? esc(fecha(p.fecha)) : t('missing')}</span></div></div>`;
             if (canViewCommercial() && a) {
                 const m = d.venta_usd > 0 && a.costo_usd != null ? (d.venta_usd - a.costo_usd) / d.venta_usd * 100 : null;
                 // Los importes Bs conservan mas precision que los USD redondeados.
@@ -1308,13 +1398,12 @@
                 const utilidad = Object.prototype.hasOwnProperty.call(a, 'utilidad_pct')
                     ? numeroComercial(a.utilidad_pct)
                     : venta != null && venta >= 0 && costo != null && costo > 0 ? (venta / costo - 1) * 100 : null;
-                h += `<div class="metrics">
+                h += `<h3 class="admin-heading">${t('commercial')}</h3><div class="metrics">
       <div class="metric"><span>${t('cost')}</span><strong>$ ${fmt(a.costo_usd)}</strong><small>${t('costBs')}: ${fmt(a.costo_bs)}</small></div>
-      <div class="metric"><span>${t('margin')}</span><strong class="${m != null && m < 15 ? 'warn' : ''}">${m == null ? '—' : fmt(m, 1) + ' %'}</strong></div>
+      <div class="metric"><span>${t('margin')}</span><strong class="${m != null && m < 15 ? 'warn' : ''}">${m == null ? t('missing') : fmt(m, 1) + ' %'}</strong></div>
       <div class="metric"><span>${t('suggested')}</span><strong>${fmt(d.ventas_30d!=null ? Math.max(0,Math.ceil(1.5*Number(d.ventas_30d)-total)) : a.pedido_sugerido, 0)}</strong></div>
-      <div class="metric"><span>${t('markupCost')}</span><strong class="${utilidad != null && utilidad < 0 ? 'warn' : ''}">${utilidad == null || !Number.isFinite(utilidad) ? '—' : fmt(utilidad, 2) + ' %'}</strong></div></div>`;
+      <div class="metric"><span>${t('markupCost')}</span><strong class="${utilidad != null && utilidad < 0 ? 'warn' : ''}">${utilidad == null || !Number.isFinite(utilidad) ? t('missing') : fmt(utilidad, 2) + ' %'}</strong></div></div>`;
             }
-            if(canFeatures() && lastView?.id) h+=`<section class="print-cta" aria-labelledby="printTitle"><h3 id="printTitle">${t('printTitle')}</h3><p>${t('printDesc')}</p><button id="addCartBtn" class="btn scan-button" type="button" ${cartBusy||busy?'disabled':''}>${t('printAdd')}</button><p id="printFeedback" class="print-feedback" role="status" aria-live="polite"></p></section>`;
             $('ficha').innerHTML = h + '</article>';
             if($('addCartBtn')) $('addCartBtn').onclick=()=>addProduct(lastView.id);
         }
@@ -1332,6 +1421,7 @@
             b.innerHTML = hist.map((x, i) => `<button type="button" class="hist-i" data-i="${i}"><div><div>${esc(x.n)}</div><small>${esc(x.c)} · ${new Date(x.ts).toLocaleString(lang === 'zh' ? 'zh-CN' : 'es-VE', { dateStyle: 'short', timeStyle: 'short' })}</small></div><b>$ ${fmt(x.p)}</b></button>`).join('');
             b.querySelectorAll('.hist-i').forEach(e => e.onclick = () => {
                 document.querySelector('nav button[data-tab="scan"]').click();
+                setScanPanel(null);
                 consultar(hist[+e.dataset.i].c);
             });
         }
@@ -1349,7 +1439,7 @@
         let taskAlertTimer=null, taskAlertVoices=new Set(), lastTaskPulse=-Infinity, lastTaskVibration=-Infinity;
         let seenNoticeIds=new Set(), ackPending=new Set(), ackInFlight=false;
         const byId=(a,id)=>a.find(x=>x.id===id);
-        const dateTime=v=>v?new Date(v).toLocaleString(lang==='zh'?'zh-CN':'es-VE'):'—';
+        const dateTime=v=>v?new Date(v).toLocaleString(lang==='zh'?'zh-CN':'es-VE'):t('missing');
         const terminal=x=>['completada','cancelada'].includes(x.estado);
         const clockActive=x=>['pendiente','en_proceso'].includes(x.estado);
         const clockOverdue=(x,now)=>clockActive(x)&&Date.parse(x.fecha_limite)<now;
@@ -1438,6 +1528,7 @@
         function setCartPanel(id){
             cartTools.forEach(b=>{const panel=$(b.getAttribute('aria-controls'));panel.hidden=panel.id!==id;b.setAttribute('aria-expanded',String(!panel.hidden));});
             $('cartCurrent').hidden=id==='sentPanel'||cart.length===0;
+            $('cartEmptyState').hidden=id==='sentPanel'||cart.length>0||!cartReady;
             if(id==='sentPanel'&&activeTab==='cart'){ stopCam(); sentPage=0; loadSent(); }
             if(id==='cartCodePanel') $('cartCode').focus();
         }
@@ -1457,6 +1548,7 @@
         function renderCart(){
             $('cartBadge').textContent=cart.length||'';
             $('cartCurrent').hidden=cart.length===0||!$('sentPanel').hidden;
+            $('cartEmptyState').hidden=!$('sentPanel').hidden||cart.length>0||!cartReady;
             $('cartSend').disabled=busy||scanning||openingCamera||cartBusy||!cartReady||!cart.length;
             $('cartEmpty').disabled=busy||scanning||openingCamera||cartBusy||!cartReady||!cart.length;
             if($('addCartBtn'))$('addCartBtn').disabled=cartBusy||busy;
@@ -1606,7 +1698,7 @@
             if(overdueSignature!==lastOverdueAlertSignature){lastOverdueAlertSignature=overdueSignature;window.dispatchEvent(new Event('hg:tasks-updated'));}
             let crossed=false;
             document.querySelectorAll('[data-deadline]').forEach(e=>{
-                const delta=Date.parse(e.dataset.deadline)-Date.now();if(!Number.isFinite(delta)){e.textContent='—';return;}
+                const delta=Date.parse(e.dataset.deadline)-Date.now();if(!Number.isFinite(delta)){e.textContent=t('missing');return;}
                 const n=Math.floor(Math.abs(delta)/1000), late=delta<0;
                 e.textContent=(late?t('overdue')+' +':'')+[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(v=>String(v).padStart(2,'0')).join(':');
                 e.setAttribute('aria-label',late?t('overdue'):t('remaining'));
@@ -1914,7 +2006,6 @@
         /* ---------- Inicio ---------- */
         (async function init() {
             applyLang();
-            if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
             const { data } = await sb.auth.getSession();
             if (data.session) await entrar(data.session.user); else $('login').classList.remove('hide');
             sb.auth.onAuthStateChange((event,session)=>{if(user&&(event==='SIGNED_OUT'||(session?.user?.id&&session.user.id!==user.id))){++epoch;$('app').classList.add('hide');setTimeout(resetSession,0);}});
