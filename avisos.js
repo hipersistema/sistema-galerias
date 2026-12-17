@@ -1,0 +1,113 @@
+// Preferencias de Mi cuenta. La clave privada VAPID sólo existe en la función de envío.
+(() => {
+    const panel = $('pushPanel'), opciones = $('pushOpciones'), cambiar = $('pushCambiar');
+    const tareas = $('pushTareas'), impresion = $('pushImpresion'), prueba = $('pushPrueba');
+    const dispositivo = window.hgPushDispositivo;
+    let estado, registro, suscripcion, ocupado = false;
+    let pendiente = new URL(location.href).searchParams.get('aviso');
+
+    function abrirPendiente() {
+        if (!user || !pendiente) return;
+        const tipo = pendiente;
+        pendiente = null;
+        const url = new URL(location.href);
+        url.searchParams.delete('aviso');
+        history.replaceState(history.state, '', url);
+        if (tipo === 'tareas' && canFeatures()) selectTab('tasks');
+        if (tipo === 'impresion' && isAdmin) $('hgTickets')?.click();
+        if (tipo === 'prueba') selectTab('me');
+    }
+    navigator.serviceWorker?.addEventListener('message', e => {
+        if (!e.data?.avisoHG) return;
+        pendiente = e.data.avisoHG;
+        abrirPendiente();
+    });
+
+    function texto(elemento, clave) {
+        elemento.dataset.i18n = clave;
+        elemento.textContent = t(clave);
+    }
+    function mostrar(mensaje) {
+        const activo = !!estado?.activo;
+        const denegado = window.Notification?.permission === 'denied';
+        opciones.hidden = !activo || denegado;
+        tareas.checked = activo && canFeatures() && estado.tareas;
+        impresion.checked = activo && isAdmin && estado.impresion;
+        $('pushFilaImpresion').hidden = !isAdmin;
+        $('pushFilaTareas').hidden = !canFeatures();
+        cambiar.hidden = denegado || mensaje === 'pushUnsupported' || mensaje === 'pushUnavailable';
+        cambiar.classList.toggle('ghost', activo);
+        prueba.classList.toggle('ghost', !activo);
+        texto(cambiar, !estado ? 'pushRetry' : activo ? 'pushOff' : 'pushOn');
+        texto($('pushEstado'), denegado ? 'pushDenied' : mensaje || (activo ? 'pushActive' : 'pushInactive'));
+        for (const el of [cambiar, tareas, impresion, prueba]) el.disabled = ocupado;
+    }
+    async function ejecutar(accion) {
+        if (!user || ocupado) return;
+        panel.hidden = false;
+        if (!dispositivo || !window.PushManager || !window.Notification) return mostrar('pushUnsupported');
+        const inicio = epoch;
+        const activar = accion === 'guardar' && !estado?.activo;
+        const preferencias = {
+            tareas: canFeatures() && (activar || tareas.checked),
+            impresion: isAdmin && (activar || impresion.checked)
+        };
+        ocupado = true;
+        let mensaje;
+        try {
+            for (const el of [cambiar, tareas, impresion, prueba]) el.disabled = true;
+            if (activar && await Notification.requestPermission() !== 'granted') return;
+            await dispositivo.listo();
+            if (inicio !== epoch) return;
+            if (accion === 'estado') {
+                estado = null;
+                opciones.hidden = cambiar.hidden = true;
+                texto($('pushEstado'), 'loading');
+                registro = await navigator.serviceWorker.getRegistration('./');
+                if (!registro?.pushManager) throw Error('Registro no disponible');
+                suscripcion = await registro.pushManager.getSubscription();
+            } else if (activar) {
+                const clave = Uint8Array.from(atob(estado.clave.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
+                suscripcion = await registro.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:clave });
+            }
+            if (inicio !== epoch) return;
+            const { data, error } = await sb.rpc('hg_push_dispositivo', {
+                accion, suscripcion: suscripcion?.toJSON() || {}, ...preferencias
+            });
+            if (inicio !== epoch) return;
+            if (error) {
+                if (error.code === 'PGRST202') { mensaje = 'pushUnavailable'; return; }
+                throw error;
+            }
+            if (accion === 'borrar') {
+                estado = { activo:false, clave:estado.clave };
+                suscripcion = null;
+                await dispositivo.borrar();
+            } else {
+                estado = data;
+                if (estado.activo) dispositivo.guardar(user.id);
+                if (!estado.clave) mensaje = 'pushUnavailable';
+                else if (accion === 'prueba') mensaje = 'pushSent';
+            }
+        } catch {
+            mensaje = accion === 'prueba' ? 'pushFail' : 'pushError';
+        } finally {
+            if (inicio === epoch) {
+                ocupado = false;
+                mostrar(mensaje);
+            }
+        }
+    }
+    cambiar.onclick = () => ejecutar(!estado ? 'estado' : estado.activo ? 'borrar' : 'guardar');
+    tareas.onchange = impresion.onchange = () => ejecutar('guardar');
+    prueba.onclick = () => ejecutar('prueba');
+    window.hgAvisos = {
+        abrirPendiente, cargar: () => ejecutar('estado'),
+        limpiar() {
+            estado = registro = suscripcion = pendiente = null;
+            ocupado = false;
+            panel.hidden = opciones.hidden = cambiar.hidden = true;
+        }
+    };
+    abrirPendiente();
+})();

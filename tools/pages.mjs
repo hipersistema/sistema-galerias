@@ -4,6 +4,8 @@ import { pathToFileURL } from 'node:url';
 
 // Lista explícita: nunca publicar los servicios Node, sus credenciales o sus registros.
 const archivos = [
+  'manifest.webmanifest', 'sw.js', 'pwa.js', 'avisos.js', 'offline.html', 'instalar.html', 'instalar.js',
+  'galerias-180.png', 'galerias-192.png', 'galerias-512.png',
   'index.html', 'consulta.html', 'auditoria.html', 'descuentos.html', 'proveedores.html',
   'recepcionyfechas.html', 'recetarioycostos.html', 'ultimoproveedor.html',
   'analisis.js', 'conexion.js', 'editar-productos-cuenta.js', 'habladores.js', 'i18n.js',
@@ -18,6 +20,11 @@ export async function publicar(destino, sha, numero) {
   await mkdir(destino);
   for (const archivo of archivos) {
     const salida = join(destino, archivo);
+    if (archivo === 'sw.js') {
+      const worker = await readFile(archivo, 'utf8');
+      await writeFile(salida, worker.replace("prefijo + 'local'", `prefijo + '${sha}'`));
+      continue;
+    }
     if (!archivo.endsWith('.html')) {
       await copyFile(archivo, salida);
       continue;

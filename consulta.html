@@ -7,6 +7,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Consulta de productos | Galerías</title>
     <meta name="theme-color" content="#f3f6f4">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="galerias-180.png">
+    <script defer src="pwa.js"></script>
     <meta name="color-scheme" content="light">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -433,6 +436,13 @@
         .profile-heading h2 { margin: 0; font-size: 20px; }
         .account-actions { display: flex; gap: 12px; flex-wrap: wrap; }
         .account-actions .btn { flex: 1; }
+        #pushPanel [hidden], #tab-me [hidden] { display:none !important; }
+        #pushPanel h2 { margin:0; font-size:20px; }
+        #pushPanel label { display:flex; gap:12px; align-items:center; min-height:48px; }
+        #pushPanel input { width:22px; height:22px; min-height:0; flex:none; padding:0; margin:0; accent-color:var(--ac); }
+        #pushPanel .btn, #instalarApp { width:100%; margin-top:8px; white-space:normal; }
+        #pushEstado { font-size:14px; line-height:1.45; color:var(--mut); margin:8px 0; }
+        #instalarApp:not([hidden]) { display:flex; align-items:center; justify-content:center; text-decoration:none; }
         #outBtn { background: #fff0ef; color: var(--bad); }
         #hgDiagnostico[hidden] { display:none; }
         #hgDiagnostico summary { cursor:pointer; font-weight:700; }
@@ -957,6 +967,17 @@
                     <div class="row"><span data-i18n="personName"></span><span id="meName"></span></div>
                     <div class="row"><span data-i18n="account"></span><span id="meEmail"></span></div>
                     <div class="row"><span data-i18n="role"></span><span id="meRole"></span></div>
+                    <a class="btn ghost" id="instalarApp" href="instalar.html" data-i18n="installApp" hidden></a>
+                </div>
+                <div id="pushPanel" class="card" hidden>
+                    <h2 data-i18n="pushTitle"></h2>
+                    <p id="pushEstado" role="status"></p>
+                    <div id="pushOpciones" hidden>
+                        <label id="pushFilaImpresion" hidden><input type="checkbox" id="pushImpresion"><span data-i18n="pushPrint"></span></label>
+                        <label id="pushFilaTareas" hidden><input type="checkbox" id="pushTareas"><span data-i18n="pushTasks"></span></label>
+                        <button class="btn ghost" id="pushPrueba" type="button" data-i18n="pushTest"></button>
+                    </div>
+                    <button class="btn" id="pushCambiar" type="button" hidden></button>
                 </div>
                 <details id="hgDiagnostico" class="card" hidden>
                     <summary>Diagnóstico local</summary>
@@ -1030,6 +1051,11 @@
         /* ---------- Idiomas ---------- */
         const T = {
             es: {
+                installApp:'Instalar aplicación',
+                pushTitle:'Notificaciones', pushPrint:'Solicitudes de habladores', pushTasks:'Tareas', pushTest:'Enviar notificación de prueba',
+                pushOn:'Activar en este dispositivo', pushOff:'Desactivar en este dispositivo', pushActive:'Activadas en este dispositivo.', pushInactive:'Desactivadas en este dispositivo.',
+                pushDenied:'Permiso bloqueado. Habilita las notificaciones en los ajustes del dispositivo o del navegador.', pushUnsupported:'Instala Galerías y ábrela desde la pantalla de inicio o usa un navegador compatible.',
+                pushError:'No se pudo actualizar la configuración. Comprueba la conexión e inténtalo de nuevo.', pushUnavailable:'El servicio de notificaciones aún no está configurado.', pushRetry:'Reintentar', pushSent:'Prueba solicitada. Revisa tus notificaciones.', pushFail:'No se pudo solicitar la prueba. Espera 15 segundos y vuelve a intentarlo.',
                 loginIntro: 'Ingresa con tu usuario de la tienda.',
                 moduleVersion: 'Versión ' + versionConsulta,
                 cameraHint: 'Coloca el código de barras en el recuadro', lookupTitle: 'Por código',
@@ -1048,6 +1074,11 @@
                 negNote: 'sistema:', camErr: 'No se pudo abrir la cámara', stopCam: 'Finalizar escaneo'
             },
             zh: {
+                installApp:'安装应用',
+                pushTitle:'通知', pushPrint:'价签打印申请', pushTasks:'任务', pushTest:'发送测试通知',
+                pushOn:'在此设备上启用', pushOff:'在此设备上停用', pushActive:'已在此设备上启用。', pushInactive:'已在此设备上停用。',
+                pushDenied:'通知权限已被阻止。请在设备或浏览器设置中允许通知。', pushUnsupported:'请安装应用并从主屏幕打开，或使用支持通知的浏览器。',
+                pushError:'无法更新设置。请检查网络并重试。', pushUnavailable:'通知服务尚未配置。', pushRetry:'重试', pushSent:'已请求测试，请查看通知。', pushFail:'测试失败，请等待15秒后重试。',
                 loginIntro: '使用门店账号登录。',cartEmptyHint:'购物车为空。扫描商品或输入编码即可添加。',commercial:'成本与利润',missing:'暂无数据',
                 moduleVersion: '版本 ' + versionConsulta,
                 cameraHint: '将条形码放入框内', lookupTitle: '输码查询',
@@ -1130,6 +1161,7 @@
             document.querySelectorAll('nav button[data-tab="cart"],nav button[data-tab="tasks"]').forEach(b=>b.classList.toggle('hide',!canFeatures()));
             syncTaskNew();
             $('lErr').textContent=''; applyLang(); startFeatures();
+            window.hgAvisos?.abrirPendiente();
         }
         const loginDomain='@hipermarket.com';
         function loginLocalPart(value){
@@ -1171,6 +1203,7 @@
             finally { $('lBtn').disabled = false; }
         };
         async function resetSession() {
+            window.hgAvisos?.limpiar();
             escanerSesion?.cerrar();escanerSesion=null;
             pendingLoads.clear();changedTasks.clear();
             window.hgEgress?.iniciar(false);
@@ -1187,6 +1220,7 @@
             if(n!==activeTab){finishCartConfirm(false);stopCam(); ++tabVersion; activeTab=n; lastCode=''; lastAt=0; $('cartScanStatus').textContent='';}
             if(n==='scan'||n==='cart') $(n==='cart'?'cartCameraHome':'scanCameraHome').appendChild($('sharedScanner'));
             updateTopButton();
+            if(n==='me') window.hgAvisos?.cargar();
             if(n==='tasks'){
                 // Silenciar al instante. Los avisos se reconocen tras cargar las tareas.
                 if(hasUnseenTaskNotices()){archive=false;showAllCompleted=false;}
@@ -2062,6 +2096,7 @@
     </script>
     <script src="habladores.js?v=etiqueta80x40-1"></script>
     <script src="impresion-admin.js?v=limpia24"></script>
+    <script defer src="avisos.js"></script>
     <script src="version-manager.js"></script>
 </body>
 

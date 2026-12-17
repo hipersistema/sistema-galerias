@@ -16,7 +16,27 @@ test('Pages genera versión coherente y publica sólo recursos de la web',async 
     const destino=join(dir,'web');
     await publicar(destino,nueva,42);
     const archivos=await readdir(destino);
-    assert(archivos.every(a=>/^[^./][^/]*\.(js|html|png)$/.test(a)||a==='version.json'));
+    assert(archivos.every(a=>/^[^./][^/]*\.(js|html|png)$/.test(a)||['version.json','manifest.webmanifest'].includes(a)));
+    const manifest=JSON.parse(await readFile(join(destino,'manifest.webmanifest')));
+    assert.equal(manifest.start_url,'./index.html');
+    assert.equal(manifest.scope,'./');
+    assert.equal(manifest.display,'standalone');
+    for(const icono of [...manifest.icons,{src:'galerias-180.png',sizes:'180x180'}]){
+        const png=await readFile(join(destino,icono.src));
+        assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`,icono.sizes);
+    }
+    const paginas=archivos.filter(a=>a.endsWith('.html') && a!=='offline.html');
+    assert.equal(paginas.length,9);
+    const instalador=await readFile(join(destino,'instalar.html'),'utf8');
+    assert(instalador.includes(`src="instalar.js?v=${nueva}"`));
+    assert.doesNotMatch(instalador,/supabase|conexion\.js/i);
+    for(const pagina of paginas){
+        const contenido=await readFile(join(destino,pagina),'utf8');
+        assert(contenido.includes('rel="manifest" href="manifest.webmanifest"'),pagina);
+        assert(contenido.includes(`src="pwa.js?v=${nueva}"`),pagina);
+    }
+    assert((await readFile(join(destino,'sw.js'),'utf8')).includes(nueva));
+    assert((await readFile(join(destino,'offline.html'),'utf8')).includes('Conexión perdida.'));
     assert.deepEqual(JSON.parse(await readFile(join(destino,'version.json'))),{sha:nueva,numero:42});
     const html=await readFile(join(destino,'consulta.html'),'utf8');
     assert(html.includes(`name="hg-version" content="${nueva}" data-build="42"`));
@@ -25,6 +45,102 @@ test('Pages genera versión coherente y publica sólo recursos de la web',async 
         new vm.Script(await readFile(join(destino,js+'.js'),'utf8'));
     }
     for(const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
+});
+
+test('PWA: sólo dos recursos en caché y recuperación en la misma ruta',async ()=>{
+    const scope='https://ejemplo.test/galerias/';
+    const eventos={}, recursos=[];
+    let conectado=false;
+    const self={registration:{scope},skipWaiting(){},addEventListener(tipo,fn){eventos[tipo]=fn;}};
+    const caches={
+        async open(){return {addAll(lista){for(const r of lista) recursos.push(r.url);}};},
+        async match(url){return recursos.includes(url)?url:undefined;}
+    };
+    vm.runInNewContext(await readFile('sw.js','utf8'),{self,caches,URL,Request,
+        async fetch(r){if(!conectado) throw Error('offline'); return r.url;}});
+    let listo;
+    eventos.install({waitUntil(p){listo=p;}});
+    await listo;
+    assert.deepEqual(recursos,[scope+'offline.html',scope+'galerias-180.png']);
+    function pedir(url,mode='navigate',method='GET'){
+        let respuesta;
+        eventos.fetch({request:{url,mode,method},respondWith(p){respuesta=p;}});
+        return respuesta;
+    }
+    const modulo=scope+'consulta.html?hg_build=abc';
+    assert.equal(await pedir(modulo),scope+'offline.html');
+    assert.equal(await pedir(scope+'galerias-180.png','no-cors'),scope+'galerias-180.png');
+    assert.equal(pedir(scope+'version.json','cors'),undefined);
+    assert.equal(pedir('https://ejemplo.supabase.co/rest/v1/productos','cors'),undefined);
+    assert.equal(pedir(scope+'index.html','navigate','POST'),undefined);
+    conectado=true;
+    assert.equal(await pedir(modulo),modulo);
+});
+
+test('Push: aviso sonoro en segundo plano, silencioso en Consulta visible y apertura sin recargar',async ()=>{
+    const scope='https://ejemplo.test/galerias/';
+    const eventos={}, avisos=[], abiertas=[], mensajes=[];
+    let ventanas=[], fin;
+    const self={registration:{scope,showNotification(titulo,opciones){avisos.push(opciones);}},
+        addEventListener(tipo,fn){eventos[tipo]=fn;},
+        clients:{matchAll:async()=>ventanas,openWindow:url=>abiertas.push(url)}};
+    vm.runInNewContext(await readFile('sw.js','utf8'),{self,URL});
+    const push=async tipo=>{
+        eventos.push({data:{json:()=>({tipo,evento:'23'})},waitUntil(p){fin=p;}});
+        await fin;
+    };
+    const click=async()=>{
+        eventos.notificationclick({notification:{...avisos.at(-1),close(){}},waitUntil(p){fin=p;}});
+        await fin;
+    };
+    await push('impresion');
+    assert.equal(avisos[0].silent,false);
+    await click();
+    assert.deepEqual(abiertas,[scope+'consulta.html?aviso=impresion']);
+    ventanas=[{url:scope+'consulta.html?hg_build=1',visibilityState:'visible',focus(){},postMessage:m=>mensajes.push(m.avisoHG)}];
+    await push('tareas');
+    assert.equal(avisos.at(-1).silent,true);
+    await click();
+    assert.deepEqual(mensajes,['tareas']);
+    assert.equal(abiertas.length,1);
+    ventanas[0].visibilityState='hidden';
+    await push('tareas');
+    assert.equal(avisos.at(-1).silent,false);
+    assert.equal(avisos[1].tag,avisos[2].tag);
+});
+
+test('PWA: avisa al desconectar, retira el aviso al volver y usa una sola invitación de instalación',async ()=>{
+    const eventos={}, boton={}, aviso={style:{},setAttribute(){},remove(){this.visible=false;}};
+    const document={createElement:()=>aviso,body:{append(el){el.visible=true;}},getElementById:()=>boton};
+    const navigator={onLine:true,userAgent:'Chrome',serviceWorker:{register:async()=>{}}};
+    const window={isSecureContext:true,addEventListener(tipo,fn){eventos[tipo]=fn;}};
+    boton.addEventListener=window.addEventListener;
+    vm.runInNewContext(await readFile('pwa.js','utf8'),{window,document,navigator,URL,location:{href:'https://test.local/'},matchMedia:()=>({matches:false})});
+    navigator.onLine=false;
+    eventos.offline();
+    assert(aviso.visible);
+    navigator.onLine=true;
+    eventos.online();
+    assert(!aviso.visible);
+    assert(!boton.hidden);
+    eventos.appinstalled();
+    assert(boton.hidden);
+});
+
+test('Instalador: ofrece ayuda sin invitación y consume cada invitación una sola vez',async()=>{
+    let veces=0;
+    const eventos={},boton={},ayuda={showModal(){this.open=true;},close(){this.open=false;}};
+    const window={addEventListener(tipo,fn){eventos[tipo]=fn;}};
+    const document={getElementById:id=>({instalar:boton,ayuda}[id]||{})};
+    vm.runInNewContext(await readFile('instalar.js','utf8'),{window,document,navigator:{userAgent:'Chrome'},matchMedia:()=>({matches:false})});
+    await boton.onclick();
+    assert(ayuda.open);
+    eventos.beforeinstallprompt({preventDefault(){},async prompt(){veces++;}});
+    assert(!ayuda.open);
+    await boton.onclick();
+    await boton.onclick();
+    assert.equal(veces,1);
+    assert(ayuda.open);
 });
 
 const datos=vm.runInNewContext(await readFile('consulta-datos.js','utf8')+';window.hgConsultaDatos',

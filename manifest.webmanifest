@@ -1,0 +1,15 @@
+{
+  "name": "Galerías",
+  "short_name": "Galerías",
+  "lang": "es",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f4",
+  "theme_color": "#f3f6f4",
+  "icons": [
+    { "src": "galerias-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "galerias-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

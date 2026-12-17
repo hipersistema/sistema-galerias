@@ -161,7 +161,8 @@
   window.addEventListener('storage', e => { if (e.key === viewedKey() && uid) { readViewed(); render(); } });
   function stopAlarm() { clearInterval(alarm); alarm = null; for (const o of nodes) { try { o.stop(); } catch (_) { } } nodes.clear(); }
   function tone() { if (!hasUnseen() || audio?.state !== 'running') return; try { const start = audio.currentTime;[720, 1050, 720].forEach((hz, i) => { const o = audio.createOscillator(), g = audio.createGain(), at = start + i * .19; o.type = 'sine'; o.frequency.value = hz; g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(.16, at + .025); g.gain.exponentialRampToValueAtTime(.0001, at + .15); o.connect(g); g.connect(audio.destination); nodes.add(o); o.onended = () => { nodes.delete(o); o.disconnect(); g.disconnect(); }; o.start(at); o.stop(at + .16); }); } catch (e) { console.warn('Alarma impresión:', e); } }
-  function syncAlarm() { if (!hasUnseen()) { stopAlarm(); return; } if (alarm === null) { tone(); alarm = setInterval(tone, 3000); } }
+  function syncAlarm() { if (document.hidden || !hasUnseen()) { stopAlarm(); return; } if (alarm === null) { tone(); alarm = setInterval(tone, 3000); } }
+  document.addEventListener('visibilitychange', syncAlarm);
   function unlock() { try { const fresh = !audio; audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume().then(() => { if (hasUnseen()) tone(); }).catch(() => { }); else if (fresh && hasUnseen()) tone(); } catch (_) { } }
   document.addEventListener('pointerdown', unlock, { passive: true }); document.addEventListener('keydown', unlock, { passive: true });
   const requester = r => (typeof r.nombre_solicitante === 'string' && r.nombre_solicitante.trim()) || tr('unknown') + ' ' + String(r.solicitado_por ?? '').slice(0, 8);

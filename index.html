@@ -5,6 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel Principal - GALERIA</title>
+    <meta name="theme-color" content="#f3f6f4">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="galerias-180.png">
+    <script defer src="pwa.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -30,6 +34,26 @@
             --shadow: 0 1px 2px rgba(16, 32, 26, .05), 0 8px 24px -12px rgba(16, 32, 26, .12);
             --ease: cubic-bezier(.22, .8, .3, 1)
         }
+
+        #instalarApp {
+            text-decoration: none;
+            width: fit-content;
+            min-height: 48px;
+            padding: 10px 18px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--surface);
+            color: var(--tx);
+            font: 600 .94rem/1.4 Inter, system-ui, sans-serif;
+            cursor: pointer;
+        }
+        #instalarApp:not([hidden]) {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 24px auto;
+        }
+        #instalarApp:hover { border-color: var(--g4) }
 
         body.dark-mode {
             --bg: #0a1310;
@@ -2319,6 +2343,9 @@
                 </div>
             </div>
             <div class="mods" id="modulesGrid"></div>
+            <a href="instalar.html" id="instalarApp" hidden>
+                <i data-lucide="download" aria-hidden="true"></i>Instalar aplicación
+            </a>
         </main>
     </div>
     <!-- ===== FIN NUEVO PANEL GALERÍAS ===== -->
@@ -3202,14 +3229,23 @@
             };
 
             // Mantiene la consulta de rol; la visibilidad de módulos sigue dependiendo del perfil.
+            let revisionPerfil = 0;
             window.configurarModulosPorRol = async function (session) {
+                const revision = ++revisionPerfil;
                 rolPanelActual = null;
                 try {
                     const clienteSupabase = (typeof supabaseClient !== 'undefined') ? supabaseClient : window.supabaseClient;
                     if (session && clienteSupabase) {
-                        rolPanelActual = (typeof window.hgRolActual === 'function')
-                            ? await window.hgRolActual(session)
-                            : (((await clienteSupabase.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle()).data || {}).rol || 'empleado');
+                        const { data, error } = await clienteSupabase.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle();
+                        if (revision !== revisionPerfil) return;
+                        if (error) throw error;
+                        if (data?.rol === 'empleado') {
+                            // El panel usa la sesión persistente, no una sesión anterior de pestaña.
+                            sessionStorage.removeItem('hg_consulta_auth_tab_v1');
+                            location.replace('consulta.html');
+                            return;
+                        }
+                        rolPanelActual = data?.rol || 'empleado';
                     }
                 } catch (error) {
                     console.warn('No se pudo consultar el rol del usuario:', error);
