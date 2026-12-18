@@ -377,7 +377,7 @@
             width:34px; height:34px; border:3px solid #64776c; border-top-color:#34c759;
             border-radius:50%; animation:s .7s linear 6;
         }
-        .cam.is-consulting video { visibility:hidden; }
+        .cam.is-consulting video, .cam.is-consulting .camera-hint { visibility:hidden; }
         .cam.is-consulting .line, .cam.is-consulting .corner { visibility:hidden; }
         .scan-button { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; min-height:50px; }
         #camBtn[aria-pressed="true"] {background:#293d31;}
@@ -533,6 +533,7 @@
         .scan-tools .btn {flex:1;min-width:0;min-height:44px;border:1px solid #b8cec0;background:var(--card);color:var(--ac);display:flex;align-items:center;justify-content:center;gap:8px;}
         .scan-tools .btn[aria-expanded="true"] {background:var(--ac2);border-color:var(--ac);}
         .scan-tools .btn::before { content:''; width:16px; height:16px; flex:0 0 16px; display:inline-block; background:currentColor; opacity:.9; -webkit-mask-repeat:no-repeat; -webkit-mask-position:center; -webkit-mask-size:contain; mask-repeat:no-repeat; mask-position:center; mask-size:contain; }
+        .scan-tools .btn[aria-controls="namePanel"]::before,
         .scan-tools .btn[aria-controls="codePanel"]::before,
         .scan-tools .btn[aria-controls="cartCodePanel"]::before { -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E"); mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E"); }
         .scan-tools .btn[aria-controls="historyPanel"]::before,
@@ -795,6 +796,21 @@
         #hgDiagnostico {padding-block:6px;}
         #app .manual input {font-size:16px;}
         #app #tab-scan .scan-tools .btn,#app #tab-cart .scan-tools .btn {white-space:normal;height:auto;font-size:14px;padding:6px 4px;}
+        .scan-tools .btn[aria-controls$="odePanel"]::before {
+            -webkit-mask-image:none; mask-image:none;
+            background:linear-gradient(to right,currentColor 2px,transparent 2px 4px,currentColor 4px 5px,transparent 5px 7px,currentColor 7px 10px,transparent 10px 12px,currentColor 12px 13px,transparent 13px 15px,currentColor 15px);
+            height:13px;
+        }
+        @media(max-width:420px){ .scan-tools .btn::before {display:none;} }
+        #namePanel {padding:12px;}
+        #productName {width:100%;font-size:16px;min-height:46px;}
+        #nameStatus {font-size:14px;color:var(--mut);line-height:1.4;}
+        #nameStatus:not(:empty) {margin-top:10px;}
+        #nameResults {max-height:min(42dvh,360px);overflow-y:auto;}
+        #nameResults button {display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:56px;padding:12px 4px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--tx);text-align:left;font-size:15px;font-weight:600;line-height:1.35;overflow-wrap:anywhere;}
+        #nameResults button:is(:hover,:focus-visible,:active) {background:var(--ac2);outline-offset:-2px;}
+        #nameResults small {display:block;color:var(--mut);font:13px/1.5 var(--mono);margin-top:3px;}
+        #nameResults svg {flex:none;color:var(--ac);}
         #taskPending,#taskCompleted {white-space:normal;overflow-wrap:anywhere;}
         #taskList .task-state {margin:4px 0;}
         #taskList .task-summary-grid {margin:0;}
@@ -882,7 +898,7 @@
     <section id="app" class="hide">
         <div id="cartToast" role="status" aria-live="polite" aria-atomic="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span id="cartToastText"></span></div>
         <header>
-            <div><div class="marca-version"><img class="brand-logo" width="96" height="36" src="logo-habladores.png" alt="Galería Hipermarket"><small id="versionConsulta" data-i18n="moduleVersion">Versión 1.2</small></div><h1 id="pageTitle"></h1></div>
+            <div><div class="marca-version"><img class="brand-logo" width="96" height="36" src="logo-habladores.png" alt="Galería Hipermarket"><small id="versionConsulta" data-i18n="moduleVersion">Versión 1.5</small></div><h1 id="pageTitle"></h1></div>
             <div class="header-tools"><button class="btn ghost sm" onclick="toggleLang()" data-i18n="langBtn"></button><span class="tag" id="roleTag"></span></div>
         </header>
         <main>
@@ -895,7 +911,7 @@
                     <span class="corner tl" aria-hidden="true"></span><span class="corner tr" aria-hidden="true"></span>
                     <span class="corner bl" aria-hidden="true"></span><span class="corner br" aria-hidden="true"></span>
                     <div class="line hide" id="camLine"></div>
-                    <div class="camera-loading" id="cameraLoading" hidden aria-hidden="true">
+                    <div class="camera-loading" id="cameraLoading" hidden role="status">
                         <span class="camera-loading-ring"></span><span data-i18n="loading"></span>
                     </div>
                 </div>
@@ -904,8 +920,15 @@
                 <div class="status" id="status" role="status" aria-live="polite"></div>
                 <div class="scan-tools">
                     <button class="btn ghost" type="button" aria-expanded="false" aria-controls="codePanel" data-i18n="lookupTitle"></button>
+                    <button class="btn ghost" type="button" aria-expanded="false" aria-controls="namePanel" data-i18n="byName"></button>
                     <button class="btn ghost" type="button" aria-expanded="false" aria-controls="historyPanel" data-i18n="recentLookups"></button>
                 </div>
+                <section class="card scan-panel" id="namePanel" hidden>
+                    <label class="scan-sr" for="productName" data-i18n="searchName"></label>
+                    <input id="productName" type="search" autocomplete="off" enterkeyhint="search" data-i18n-ph="searchName" aria-controls="nameResults" aria-describedby="nameStatus">
+                    <div id="nameStatus" role="status"></div>
+                    <div id="nameResults"></div>
+                </section>
                 <section class="card lookup scan-panel" id="codePanel" hidden>
                 <label class="field-label" for="manual" data-i18n="manual"></label>
                 <div class="manual">
@@ -926,6 +949,7 @@
                 <div id="cartMsg" class="feature-msg" role="status"></div>
                 <div class="scan-tools cart-tools">
                     <button class="btn ghost" type="button" aria-expanded="false" aria-controls="cartCodePanel" data-i18n="lookupTitle"></button>
+                    <button class="btn ghost" type="button" aria-expanded="false" aria-controls="namePanel" data-i18n="byName"></button>
                     <button class="btn ghost" type="button" aria-expanded="false" aria-controls="sentPanel" data-i18n="recentRequests"></button>
                 </div>
                 <section class="card lookup scan-panel" id="cartCodePanel" hidden>
@@ -1060,7 +1084,7 @@
             else sessionStorage.removeItem(tabAuthKey);
         }
         const $ = id => document.getElementById(id);
-        const versionConsulta = '1.2';
+        const versionConsulta = '1.5';
         const sleep = ms => new Promise(r => setTimeout(r, ms));
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const store = {
@@ -1133,6 +1157,8 @@
         let activeTab='scan', tabVersion=0;
         Object.assign(T.es,{recentLookups:'Recientes',recentRequests:'Solicitudes',printAdd:'Agregar al carrito',cartScanButton:'Escanear para agregar',report:'Enviar informe'});
         Object.assign(T.zh,{printAdd:'加入购物车',cartScanButton:'扫码加入购物车'});
+        Object.assign(T.es,{byName:'Por nombre',searchName:'Buscar producto por nombre',nameMin:'Escribe al menos dos caracteres.',nameEmpty:'No encontramos productos con ese nombre.',nameError:'No se pudo buscar. Pulsa Enter para reintentar.',nameLimit:'Se muestran hasta 30 productos. Escribe más para filtrar.',nameCount:'Resultados: '});
+        Object.assign(T.zh,{byName:'按名称',searchName:'按名称搜索商品',nameMin:'请至少输入两个字符。',nameEmpty:'未找到匹配的商品。',nameError:'搜索失败，请按回车重试。',nameLimit:'最多显示30个商品，请输入更多字符。',nameCount:'结果：'});
         function currentTitleKey(){ return activeTab==='me'?'tMe':activeTab==='tasks'?'tTasks':activeTab==='cart'?'tCart':activeTab==='scan'&&user?'scanTitle':'title'; }
         function applyLang() {
             window.hgEgress?.traducir(lang);
@@ -1225,6 +1251,8 @@
             finally { $('lBtn').disabled = false; }
         };
         async function resetSession() {
+            nameCache.clear();
+            closeNameSearch();
             window.hgAvisos?.limpiar();
             escanerSesion?.cerrar();escanerSesion=null;
             pendingLoads.clear();changedTasks.clear();
@@ -1237,6 +1265,7 @@
         $('outBtn').onclick=async()=>{ await resetSession(); await sb.auth.signOut({ scope:'local' }); };
         function selectTab(n) {
             if (['cart','tasks'].includes(n) && !canFeatures()) return;
+            if(n!==activeTab) closeNameSearch();
             document.querySelectorAll('nav button').forEach(b=>{ const on=b.dataset.tab===n; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); });
             ['scan','cart','tasks','me'].forEach(k=>$('tab-'+k).classList.toggle('hide',k!==n));
             if(n!==activeTab){finishCartConfirm(false);stopCam(); ++tabVersion; activeTab=n; lastCode=''; lastAt=0; $('cartScanStatus').textContent='';}
@@ -1274,9 +1303,8 @@
             if(scanning&&!busy) cameraIdleTimer=setTimeout(()=>{if(scanning&&!busy)stopCam();},30000);
         }
         function syncCameraLoading() {
-            const loading=scanning&&busy;
-            $('cameraFrame').classList.toggle('is-consulting',loading);
-            $('cameraLoading').hidden=!loading;
+            $('cameraFrame').classList.toggle('is-consulting',busy);
+            $('cameraLoading').hidden=!busy;
         }
         const nativeFormats = ['ean_13','ean_8','upc_a','upc_e','code_128','code_39'];
         Object.assign(T.es,{scanDecoderErr:'No se pudo iniciar el lector de códigos. Puedes escribir el código manualmente.'});
@@ -1312,6 +1340,7 @@
         }
         async function startCam() {
             if(openingCamera||scanning||!user||!['scan','cart'].includes(activeTab)||(activeTab==='cart'&&!canFeatures()))return;
+            closeNameSearch();
             const version=++cameraVersion; openingCamera=true; $('camBtn').disabled=true; if(canFeatures())renderCart();
             initAudio();
             const v=$('video'), current=()=>version===cameraVersion&&!!user;
@@ -1445,7 +1474,7 @@
             $('goBtn').disabled=true; $('cartGo').disabled=true; $('ficha').setAttribute('aria-busy','true'); busy=true;
             ++cameraReadEpoch; clearCameraIdle(); syncCameraLoading(); if(canFeatures())renderCart();
             if (origin==='scan') { lastView=null; $('ficha').replaceChildren(); }
-            setStatus('<span class="spin"></span>'+t('loading'));
+            setStatus('');
             try {
                 let r=await pedir(codigo,current);
                 if(r.estado==='no_encontrado') for(const alt of variantes(codigo)){r=await pedir(alt,current); if(r.estado!=='no_encontrado') break;}
@@ -1622,20 +1651,101 @@
         async function rows(q){const {data,error}=await q;if(error)throw error;return data||[];}
         const button=(label,action,id='',extra='')=>`<button type="button" class="btn ghost sm ${extra}" data-action="${action}" data-id="${esc(id)}">${t(label)}</button>`;
         const emptyCard=()=>`<div class="card feature-text">${t('emptyList')}</div>`;
+        const namePanel=$('namePanel'), nameInput=$('productName'), nameResults=$('nameResults');
+        let nameTimer, nameRequest;
+        const nameCache=new Map(), nameCacheTTL=10*60*1000, nameCacheLimit=100;
+        async function findProducts(term,request){
+            const key=user.id+':'+term.toLowerCase();
+            const cached=nameCache.get(key);
+            if(cached){
+                nameCache.delete(key);
+                if(cached.expires>Date.now()){
+                    nameCache.set(key,cached);
+                    return cached.rows;
+                }
+            }
+            const pattern=term.replace(/[\\%_]/g,'\\$&');
+            const {data,error}=await sb.from('articulos').select('codigoInterno,codigoBarras,descripcion')
+                .ilike('descripcion','%'+pattern+'%').order('descripcion').limit(30).abortSignal(request.signal);
+            if(error)throw error;
+            if(!request.signal.aborted && Array.isArray(data)){
+                if(nameCache.size>=nameCacheLimit)nameCache.delete(nameCache.keys().next().value);
+                nameCache.set(key,{rows:data,expires:Date.now()+nameCacheTTL});
+            }
+            return data;
+        }
+        function clearMatches(){
+            clearTimeout(nameTimer);
+            nameRequest?.abort(); nameRequest=null;
+            nameResults.replaceChildren();
+            $('nameStatus').textContent='';
+        }
+        function closeNameSearch(){
+            if(namePanel.hidden)return;
+            clearMatches(); nameInput.value=''; namePanel.hidden=true;
+            document.querySelectorAll('[aria-controls="namePanel"]').forEach(b=>b.setAttribute('aria-expanded','false'));
+        }
+        function prepareNameSearch(id,tools){
+            closeNameSearch();
+            if(id!=='namePanel')return;
+            if(scanning||openingCamera)stopCam();
+            tools[0].parentElement.after(namePanel);
+        }
+        function searchNames(delay){
+            clearMatches();
+            const term=nameInput.value.trim(), origin=activeTab, status=$('nameStatus');
+            if(!user||namePanel.hidden||!term)return;
+            if([...term].length<2){status.textContent=t('nameMin');return;}
+            const request=new AbortController(); nameRequest=request;
+            nameTimer=setTimeout(async()=>{
+                try{
+                    const data=await findProducts(term,request);
+                    if(request!==nameRequest)return;
+                    const seen=new Set();
+                    for(const item of data){
+                        const internal=String(item.codigoInterno??'').trim(), bars=String(item.codigoBarras??'').trim();
+                        const code=internal||bars;
+                        if(!code||seen.has(code))continue;
+                        seen.add(code);
+                        const row=document.createElement('button'); row.type='button';
+                        const codes=internal&&bars&&internal!==bars?internal+' · '+bars:code;
+                        const icon=origin==='cart'?'M5 12h14M12 5v14':'M9 6l6 6-6 6';
+                        row.innerHTML=`<span>${esc(item.descripcion)}<small>${esc(codes)}</small></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>`;
+                        if(origin==='cart')row.setAttribute('aria-label',`${t('printAdd')}: ${item.descripcion}, ${codes}`);
+                        row.onclick=()=>{
+                            if(request!==nameRequest||origin!==activeTab||busy||(origin==='cart'&&cartBusy))return;
+                            initAudio(); closeNameSearch(); consultar(code);
+                        };
+                        nameResults.append(row);
+                    }
+                    status.textContent=!seen.size?t('nameEmpty'):data.length===30?t('nameLimit'):t('nameCount')+seen.size;
+                }catch{if(request===nameRequest)status.textContent=t('nameError');}
+            },delay);
+        }
+        nameInput.oninput=e=>{if(!e.isComposing)searchNames(400);};
+        nameInput.onkeydown=e=>{
+            if(e.isComposing)return;
+            if(e.key==='Enter'){e.preventDefault();searchNames(0);}
+            if(e.key==='Escape')closeNameSearch();
+        };
         const scanTools=document.querySelectorAll('#tab-scan .scan-tools button');
         function setScanPanel(id){
+            prepareNameSearch(id,scanTools);
             $('ficha').hidden=id==='historyPanel';
             scanTools.forEach(b=>{const panel=$(b.getAttribute('aria-controls'));panel.hidden=panel.id!==id;b.setAttribute('aria-expanded',String(!panel.hidden));});
             if(id==='codePanel') $('manual').focus();
+            if(id==='namePanel')nameInput.focus();
         }
         scanTools.forEach(b=>b.onclick=()=>setScanPanel(b.getAttribute('aria-expanded')==='true'?null:b.getAttribute('aria-controls')));
         const cartTools=document.querySelectorAll('#tab-cart .scan-tools button');
         function setCartPanel(id){
+            prepareNameSearch(id,cartTools);
             cartTools.forEach(b=>{const panel=$(b.getAttribute('aria-controls'));panel.hidden=panel.id!==id;b.setAttribute('aria-expanded',String(!panel.hidden));});
             $('cartCurrent').hidden=id==='sentPanel'||cart.length===0;
             $('cartEmptyState').hidden=id==='sentPanel'||cart.length>0||!cartReady;
             if(id==='sentPanel'&&activeTab==='cart'){ stopCam(); sentPage=0; loadSent(); }
             if(id==='cartCodePanel') $('cartCode').focus();
+            if(id==='namePanel')nameInput.focus();
         }
         cartTools.forEach(b=>b.onclick=()=>setCartPanel(b.getAttribute('aria-expanded')==='true'?null:b.getAttribute('aria-controls')));
         function updateTopButton(){
@@ -1654,7 +1764,7 @@
             $('cartBadge').textContent=cart.length||'';
             $('cartCurrent').hidden=cart.length===0||!$('sentPanel').hidden;
             $('cartEmptyState').hidden=!$('sentPanel').hidden||cart.length>0||!cartReady;
-            $('cartSend').disabled=busy||scanning||openingCamera||cartBusy||!cartReady||!cart.length;
+            $('cartSend').disabled=!canSendCart();
             $('cartEmpty').disabled=busy||scanning||openingCamera||cartBusy||!cartReady||!cart.length;
             if($('addCartBtn'))$('addCartBtn').disabled=cartBusy||busy;
             const cartHtml=cart.length?cart.map((x,i)=>`<article class="card feature-form"><div class="cart-item-head"><span class="cart-index">${i+1}</span><div><h3 class="feature-title">${esc(x.nombre_producto)}</h3><div class="feature-text">${esc(x.presentacion||'')} · ${esc(x.codigo_producto)}${x.codigo_barras?' · '+esc(x.codigo_barras):''}</div></div><button type="button" class="icon-btn-remove" aria-label="${t('remove')}" title="${t('remove')}" data-action="remove" data-id="${esc(x.id)}">×</button></div><div class="row"><span>USD</span><span>$ ${fmt(x.precio_usd)}</span></div><div class="row"><span>Bs</span><span>${fmt(x.precio_bs)}</span></div><div class="feature-line"><div class="copies-wrap"><label for="c-${esc(x.id)}">${t('copies')}</label><input id="c-${esc(x.id)}" type="number" min="1" max="999" step="1" value="${esc(cartDraft.get(x.id)??x.copias)}"></div></div></article>`).join(''):'';
@@ -1716,12 +1826,14 @@
             },'saved');
         }
         const cartBatchSnapshot=()=>JSON.stringify(cart.map(x=>[x.id,x.codigo_producto,x.nombre_producto,x.precio_usd,x.precio_bs,Number(cartDraft.get(x.id)??x.copias)]));
+        function canSendCart(){return canFeatures()&&cartReady&&cart.length>0&&!busy&&!cartBusy;}
         $('cartSend').onclick=async()=>{
-            if(busy||scanning||openingCamera||!cart.length||cartBusy||!cartReady||cartConfirmResolve)return;
+            if(activeTab!=='cart'||!canSendCart()||cartConfirmResolve)return;
             if([...cartDraft.values()].some(v=>!validCopies(v))){msg('cartMsg','1–999',true);return;}
+            if(scanning||openingCamera)stopCam();
             const current=epoch, snapshot=cartBatchSnapshot();
             if(!await askCartConfirm())return;
-            if(current!==epoch||activeTab!=='cart'||!canFeatures()||busy||scanning||openingCamera||cartBusy||!cartReady)return;
+            if(current!==epoch||activeTab!=='cart'||!canSendCart())return;
             if(snapshot!==cartBatchSnapshot()){msg('cartMsg',t('cartChanged'),true);return;}
             if(!await saveCartCopies()||current!==epoch||activeTab!=='cart'||!cartReady||cartDraft.size||!cart.length)return;
             if(snapshot!==cartBatchSnapshot()){msg('cartMsg',t('cartChanged'),true);return;}
@@ -2088,6 +2200,7 @@
 
         // Sólo en el escáner en reposo o en la cuenta. La sesión se conserva en la misma pestaña.
         window.hgConsultaPuedeActualizar = () => {
+            if(!namePanel.hidden)return false;
             if (!user || $('app').classList.contains('hide') || !['scan','me'].includes(activeTab)) return false;
             if (window.hgEgress?.ocupado() || scanning || openingCamera || stream || busy || cartBusy || taskBusy || ackInFlight ||
                 cartConfirmResolve || taskConfirmResolve || hasUnseenTaskNotices() || ackPending.size) return false;
