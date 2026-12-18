@@ -491,8 +491,8 @@
         .feature-timer.soon { color:var(--warn); } .feature-timer.late { color:var(--bad); }
         .feature-badge { font-size:11px; font-weight:700; color:var(--ac); }
         .cart-icon-wrap { position:relative; display:inline-flex; width:24px; height:24px; align-items:center; justify-content:center; }
-        .cart-icon-wrap .icon { width:24px; height:24px; }
-        #cartBadge { position:absolute; left:calc(100% - 7px); top:-6px; min-width:20px; height:20px; padding:0 4px; border-radius:999px; display:flex; justify-content:center; align-items:center; font:700 12px/1 var(--sans); background:#248a3d; color:#fff; box-shadow:0 0 0 2px #fff; white-space:nowrap; }
+        .cart-icon-wrap .icon { width:24px; height:24px; stroke-width:2; }
+        #cartBadge { position:absolute; left:calc(100% + 2px); top:-6px; min-width:20px; height:20px; padding:0 4px; border-radius:999px; display:flex; justify-content:center; align-items:center; font:700 12px/1 var(--sans); background:#248a3d; color:#fff; box-shadow:0 0 0 2px #fff; white-space:nowrap; }
         #cartBadge:empty { display:none; }
         .icon-btn-remove { width:34px; height:34px; min-height:34px; border:0; border-radius:999px; display:grid; place-items:center; padding:0; background:#fff0ef; color:var(--bad); font:700 18px/1 var(--sans); }
         .icon-btn-remove:active { background:#ffd8d5; }
@@ -1038,7 +1038,19 @@
         </main>
         <nav aria-label="Navegación / 导航">
             <button data-tab="scan" class="on" aria-pressed="true" aria-controls="tab-scan"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4M8 20H4v-4M4 12h16"/></svg><span data-i18n="tScan"></span></button>
-            <button data-tab="cart" aria-pressed="false" aria-controls="tab-cart" class="hide"><span class="cart-icon-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l3 12h12l2-9H6M9 20h.01M19 20h.01"/></svg><span id="cartBadge" aria-hidden="true"></span></span><span data-i18n="tCart"></span></button>
+            <button data-tab="cart" aria-pressed="false" aria-controls="tab-cart" class="hide">
+                <span class="cart-icon-wrap">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M16 5h6"/><path d="M19 2v6"/>
+                        <path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18"/>
+                        <path d="M4.564 5H12"/>
+                        <path d="M6.25 14h12.712a2 2 0 0 0 1.991-1.57l.172-1.041"/>
+                        <circle cx="18" cy="20" r="2"/><circle cx="8" cy="20" r="2"/>
+                    </svg>
+                    <span id="cartBadge" aria-hidden="true"></span>
+                </span>
+                <span data-i18n="tCart"></span>
+            </button>
             <button data-tab="tasks" aria-pressed="false" aria-controls="tab-tasks" class="hide"><span class="task-icon-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 11l2 2 4-4M9 17h6"/></svg><span id="taskBadge" aria-hidden="true"></span></span><span data-i18n="tTasks"></span></button>
             <button data-tab="me" aria-pressed="false" aria-controls="tab-me"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-9 16-9 16 0"/></svg><span data-i18n="tMe"></span></button>
         </nav>
