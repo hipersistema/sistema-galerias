@@ -84,7 +84,7 @@ test('Push: aviso sonoro en segundo plano, silencioso en Consulta visible y aper
     const self={registration:{scope,showNotification(titulo,opciones){avisos.push(opciones);}},
         addEventListener(tipo,fn){eventos[tipo]=fn;},
         clients:{matchAll:async()=>ventanas,openWindow:url=>abiertas.push(url)}};
-    vm.runInNewContext(await readFile('sw.js','utf8'),{self,URL});
+    vm.runInNewContext(await readFile('sw.js','utf8'),{self,URL,MessageChannel,setTimeout,clearTimeout});
     const push=async tipo=>{
         eventos.push({data:{json:()=>({tipo,evento:'23'})},waitUntil(p){fin=p;}});
         await fin;
@@ -97,7 +97,13 @@ test('Push: aviso sonoro en segundo plano, silencioso en Consulta visible y aper
     assert.equal(avisos[0].silent,false);
     await click();
     assert.deepEqual(abiertas,[scope+'consulta.html?aviso=impresion']);
-    ventanas=[{url:scope+'consulta.html?hg_build=1',visibilityState:'visible',focus(){},postMessage:m=>mensajes.push(m.avisoHG)}];
+    ventanas=[{url:scope+'consulta.html?hg_build=1',visibilityState:'visible',focused:false,focus(){},postMessage(m,ports){
+        if(m.avisoHG)mensajes.push(m.avisoHG);
+        if(m.comprobarAlarma)ports[0].postMessage(true);
+    }}];
+    await push('tareas');
+    assert.equal(avisos.at(-1).silent,false);
+    ventanas[0].focused=true;
     await push('tareas');
     assert.equal(avisos.at(-1).silent,true);
     await click();
@@ -125,6 +131,37 @@ test('PWA: avisa al desconectar, retira el aviso al volver y usa una sola invita
     assert(!boton.hidden);
     eventos.appinstalled();
     assert(boton.hidden);
+});
+
+test('Push: recupera sólo las preferencias de la misma cuenta y respeta el opt-out',async()=>{
+    const datos=new Map(), guardados=[];
+    let auth,sub=null;
+    const localStorage={getItem:k=>datos.get(k),setItem:(k,v)=>datos.set(k,v),removeItem:k=>datos.delete(k)};
+    const registro={pushManager:{getSubscription:async()=>sub,subscribe:async()=>{
+        sub={toJSON:()=>({endpoint:'local'}),unsubscribe:async()=>{sub=null;}};return sub;
+    }}};
+    const sb={auth:{onAuthStateChange(fn){auth=fn;}},from(){return {select(){return this;},eq(){return this;},maybeSingle:async()=>({data:{rol:'admin'}})};},
+        async rpc(_,args){if(args.accion==='guardar')guardados.push(args);return {data:{...args,activo:args.accion==='guardar',clave:'YQ'}};}};
+    const navigator={onLine:true,serviceWorker:{register:async()=>registro,getRegistration:async()=>registro}};
+    const window={isSecureContext:true,Notification:{permission:'granted'},addEventListener(){}};
+    const document={getElementById:()=>null,createElement:()=>({style:{},remove(){},setAttribute(){}})};
+    vm.runInNewContext(await readFile('pwa.js','utf8'),{sb,localStorage,navigator,window,document,URL,atob,location:{href:'https://test.local/'}});
+    const dispositivo=window.hgPushDispositivo;
+    const entrar=async id=>{auth('SIGNED_IN',{user:{id}});await dispositivo.listo();};
+    dispositivo.guardar('uno',{impresion:true,tareas:false});
+    await entrar('dos');
+    assert.equal(guardados.length,0);
+    await entrar('uno');
+    assert.equal(guardados.length,1);
+    assert.equal(guardados[0].impresion,true);
+    assert.equal(guardados[0].tareas,false);
+    auth('SIGNED_OUT',null);await dispositivo.listo();
+    assert.equal(sub,null);
+    await entrar('uno');
+    assert.equal(guardados.length,2);
+    await dispositivo.olvidar('uno');
+    auth('SIGNED_OUT',null);await entrar('uno');
+    assert.equal(guardados.length,2);
 });
 
 test('Instalador: ofrece ayuda sin invitación y consume cada invitación una sola vez',async()=>{

@@ -11,20 +11,40 @@ const mensajes = {
     prueba: ['Galerías', 'Las notificaciones funcionan en este dispositivo.']
 };
 
+async function yaSuena(ventanas, datos) {
+    if (datos.tipo === 'prueba') return false;
+    const activa = ventanas.find(v => v.focused && v.visibilityState === 'visible');
+    if (!activa) return false;
+    return new Promise(resolve => {
+        const canal = new MessageChannel();
+        const fin = suena => { clearTimeout(timer); canal.port1.close(); resolve(suena); };
+        const timer = setTimeout(() => fin(false), 150);
+        canal.port1.onmessage = e => fin(e.data === true);
+        try { activa.postMessage({ comprobarAlarma: datos.tipo, id: datos.evento }, [canal.port2]); }
+        catch { fin(false); }
+    });
+}
+
 self.addEventListener('push', evento => {
     const datos = evento.data?.json();
     if (!datos || !Object.hasOwn(mensajes, datos.tipo)) return;
     const { tipo } = datos;
     evento.waitUntil((async () => {
+        const recibido = Date.now();
         const ventanas = await self.clients.matchAll({ type: 'window' });
-        const visible = ventanas.some(v => v.visibilityState === 'visible' &&
-            (new URL(v.url).pathname === consulta.pathname || (tipo === 'impresion' &&
-                [base, new URL('index.html',base).href].includes(v.url))));
+        const silent = await yaSuena(ventanas, datos);
         const [titulo, body] = mensajes[tipo];
         await self.registration.showNotification(titulo, {
             body, icon: logo, tag: `hg-${tipo}-${datos.evento}`, data: { tipo },
-            silent: tipo !== 'prueba' && visible
+            silent
         });
+        const demora = recibido - datos.enviado;
+        const medida = { recibido, demora: Number.isFinite(demora) && demora >= 0 ? demora : null };
+        try {
+            const cache = await caches.open('hg-entrega:' + base);
+            await cache.put(base, Response.json(medida));
+        } catch { /* El aviso ya se entregó aunque no haya almacenamiento. */ }
+        for (const v of ventanas) v.postMessage({ entregaHG: medida });
     })());
 });
 

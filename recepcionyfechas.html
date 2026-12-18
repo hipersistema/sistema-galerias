@@ -4231,7 +4231,7 @@
             cerrarUserMenu();
             try { localStorage.removeItem('recepcion_cache_v1'); } catch (e) { }
             if (typeof supabaseClient !== 'undefined') {
-                await supabaseClient.auth.signOut();
+                await supabaseClient.auth.signOut({ scope: 'local' });
                 navegarSuave('index.html');
             }
         }

@@ -1767,7 +1767,7 @@
     };
 
     async function salir() {
-      await supabaseClient.auth.signOut();
+      await supabaseClient.auth.signOut({ scope: 'local' });
       location.href = 'index.html';
     }
 

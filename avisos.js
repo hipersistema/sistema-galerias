@@ -18,6 +18,7 @@
         if (tipo === 'prueba') selectTab('me');
     }
     navigator.serviceWorker?.addEventListener('message', e => {
+        if (e.data?.entregaHG && user) mostrarEntrega(e.data.entregaHG);
         if (!e.data?.avisoHG) return;
         pendiente = e.data.avisoHG;
         abrirPendiente();
@@ -27,7 +28,29 @@
         elemento.dataset.i18n = clave;
         elemento.textContent = t(clave);
     }
+    function mostrarEntrega(medida) {
+        $('pushUltimo').textContent = medida ? new Date(medida.recibido).toLocaleString() : '—';
+        $('pushDemora').textContent = medida?.demora != null ? (medida.demora / 1000).toFixed(1) + ' s' : '—';
+    }
+    async function diagnostico() {
+        const inicio = epoch;
+        const permiso = window.Notification?.permission;
+        if (permiso) texto($('pushPermiso'), { granted:'pushGranted', denied:'pushBlocked', default:'pushDefault' }[permiso]);
+        else $('pushPermiso').textContent = '—';
+        texto($('pushLocal'), suscripcion ? 'pushYes' : 'pushNo');
+        if (estado) texto($('pushRemoto'), estado.activo ? 'pushYes' : 'pushNo');
+        else { delete $('pushRemoto').dataset.i18n; $('pushRemoto').textContent = '—'; }
+        mostrarEntrega(null);
+        if (!registro || !window.caches) return;
+        try {
+            const r = await caches.match(registro.scope, { cacheName:'hg-entrega:' + registro.scope });
+            const datos = await r?.json();
+            if (inicio === epoch) mostrarEntrega(datos);
+        } catch {}
+    }
+    $('pushDiagnostico').ontoggle = diagnostico;
     function mostrar(mensaje) {
+        if ($('pushDiagnostico').open) diagnostico();
         const activo = !!estado?.activo;
         const denegado = window.Notification?.permission === 'denied';
         opciones.hidden = !activo || denegado;
@@ -67,8 +90,7 @@
                 if (!registro?.pushManager) throw Error('Registro no disponible');
                 suscripcion = await registro.pushManager.getSubscription();
             } else if (activar) {
-                const clave = Uint8Array.from(atob(estado.clave.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
-                suscripcion = await registro.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:clave });
+                suscripcion = await dispositivo.suscribir(registro, estado.clave);
             }
             if (inicio !== epoch) return;
             const { data, error } = await sb.rpc('hg_push_dispositivo', {
@@ -82,10 +104,10 @@
             if (accion === 'borrar') {
                 estado = { activo:false, clave:estado.clave };
                 suscripcion = null;
-                await dispositivo.borrar();
+                await dispositivo.olvidar(user.id);
             } else {
                 estado = data;
-                if (estado.activo) dispositivo.guardar(user.id);
+                if (estado.activo) dispositivo.guardar(user.id, estado);
                 if (!estado.clave) mensaje = 'pushUnavailable';
                 else if (accion === 'prueba') mensaje = 'pushSent';
             }
@@ -106,6 +128,7 @@
         limpiar() {
             estado = registro = suscripcion = pendiente = null;
             ocupado = false;
+            $('pushDiagnostico').open = false;
             panel.hidden = opciones.hidden = cambiar.hidden = true;
         }
     };

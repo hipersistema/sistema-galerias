@@ -442,6 +442,13 @@
         #pushPanel input { width:22px; height:22px; min-height:0; flex:none; padding:0; margin:0; accent-color:var(--ac); }
         #pushPanel .btn, #instalarApp { width:100%; margin-top:8px; white-space:normal; }
         #pushEstado { font-size:14px; line-height:1.45; color:var(--mut); margin:8px 0; }
+        #pushPanel #volumenAlarma { width:100%; min-height:44px; background:transparent; cursor:pointer; }
+        #pushPanel label[for=volumenAlarma] { justify-content:space-between; font-weight:600; }
+        #valorVolumen { white-space:nowrap; font-variant-numeric:tabular-nums; }
+        #pushPanel details { margin-top:12px; font-size:14px; line-height:1.5; }
+        #pushPanel summary { cursor:pointer; padding:12px 0; font-weight:600; }
+        #pushPanel dl { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0; }
+        #pushPanel dd { margin:0; text-align:right; overflow-wrap:anywhere; }
         #instalarApp:not([hidden]) { display:flex; align-items:center; justify-content:center; text-decoration:none; }
         #outBtn { background: #fff0ef; color: var(--bad); }
         #hgDiagnostico[hidden] { display:none; }
@@ -978,6 +985,19 @@
                         <button class="btn ghost" id="pushPrueba" type="button" data-i18n="pushTest"></button>
                     </div>
                     <button class="btn" id="pushCambiar" type="button" hidden></button>
+                    <label for="volumenAlarma"><span data-i18n="alarmVolume"></span><output id="valorVolumen" for="volumenAlarma"></output></label>
+                    <input type="range" id="volumenAlarma" min="0" max="100" value="85" step="5">
+                    <button class="btn ghost" id="probarAlarma" type="button" data-i18n="alarmTest"></button>
+                    <details id="pushDiagnostico">
+                        <summary data-i18n="pushInfo"></summary>
+                        <dl>
+                            <dt data-i18n="pushPermission"></dt><dd id="pushPermiso"></dd>
+                            <dt data-i18n="pushBrowser"></dt><dd id="pushLocal"></dd>
+                            <dt data-i18n="pushServer"></dt><dd id="pushRemoto"></dd>
+                            <dt data-i18n="pushLast"></dt><dd id="pushUltimo"></dd>
+                            <dt data-i18n="pushDelay"></dt><dd id="pushDemora"></dd>
+                        </dl>
+                    </details>
                 </div>
                 <details id="hgDiagnostico" class="card" hidden>
                     <summary>Diagnóstico local</summary>
@@ -1052,6 +1072,7 @@
         const T = {
             es: {
                 installApp:'Instalar aplicación',
+                alarmVolume:'Volumen de alarmas en la app', alarmTest:'Probar sonido', pushInfo:'Diagnóstico de notificaciones', pushPermission:'Permiso', pushBrowser:'Suscripción local', pushServer:'Registro en servidor', pushLast:'Último aviso', pushDelay:'Entrega estimada', pushGranted:'Concedido', pushBlocked:'Bloqueado', pushDefault:'Sin solicitar', pushYes:'Sí', pushNo:'No',
                 pushTitle:'Notificaciones', pushPrint:'Solicitudes de habladores', pushTasks:'Tareas', pushTest:'Enviar notificación de prueba',
                 pushOn:'Activar en este dispositivo', pushOff:'Desactivar en este dispositivo', pushActive:'Activadas en este dispositivo.', pushInactive:'Desactivadas en este dispositivo.',
                 pushDenied:'Permiso bloqueado. Habilita las notificaciones en los ajustes del dispositivo o del navegador.', pushUnsupported:'Instala Galerías y ábrela desde la pantalla de inicio o usa un navegador compatible.',
@@ -1075,6 +1096,7 @@
             },
             zh: {
                 installApp:'安装应用',
+                alarmVolume:'应用内提醒音量', alarmTest:'测试声音', pushInfo:'通知诊断', pushPermission:'权限', pushBrowser:'本地订阅', pushServer:'服务器注册', pushLast:'最近通知', pushDelay:'预计送达时间', pushGranted:'已允许', pushBlocked:'已阻止', pushDefault:'尚未请求', pushYes:'是', pushNo:'否',
                 pushTitle:'通知', pushPrint:'价签打印申请', pushTasks:'任务', pushTest:'发送测试通知',
                 pushOn:'在此设备上启用', pushOff:'在此设备上停用', pushActive:'已在此设备上启用。', pushInactive:'已在此设备上停用。',
                 pushDenied:'通知权限已被阻止。请在设备或浏览器设置中允许通知。', pushUnsupported:'请安装应用并从主屏幕打开，或使用支持通知的浏览器。',
@@ -1149,7 +1171,7 @@
             if (current !== epoch) return;
             const rol = perfil?.rol || 'empleado';
             if (!['admin','recepcion','supervisor','empleado','compras'].includes(rol)) {
-                await sb.auth.signOut(); $('lErr').textContent=t('denied'); $('login').classList.remove('hide'); return;
+                await sb.auth.signOut({ scope:'local' }); $('lErr').textContent=t('denied'); $('login').classList.remove('hide'); return;
             }
             user=u; role=rol; hasProfile=!!perfil; isAdmin=rol==='admin' && hasProfile;
             window.hgEgress?.iniciar(isAdmin);
@@ -1212,7 +1234,7 @@
             $('app').classList.add('hide'); window.hgSyncImpresionConsulta?.(null, null); stopFeatures(); setScanPanel(null); await stopCam(); $('ficha').innerHTML=''; $('histBox').innerHTML='';
             $('app').classList.add('hide'); $('login').classList.remove('hide'); selectTab('scan'); setStatus('');
         }
-        $('outBtn').onclick=async()=>{ await resetSession(); await sb.auth.signOut(); };
+        $('outBtn').onclick=async()=>{ await resetSession(); await sb.auth.signOut({ scope:'local' }); };
         function selectTab(n) {
             if (['cart','tasks'].includes(n) && !canFeatures()) return;
             document.querySelectorAll('nav button').forEach(b=>{ const on=b.dataset.tab===n; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); });
@@ -1944,21 +1966,14 @@
         };
         const TASK_ALERT_MS=3500;
         function hasUnseenTaskNotices(){return notices.some(n=>!n.leida&&!seenNoticeIds.has(n.id));}
+        window.hgSuenaTarea=id=>actx?.state==='running' && taskAlertVoices.size>0 && notices.some(n=>n.id===id&&!n.leida&&!seenNoticeIds.has(id));
         // La alarma de tareas es solo para supervisores y empleados; los administradores conservan el contador.
         function shouldTaskAlert(){return canFeatures()&&['supervisor','empleado'].includes(role)&&activeTab!=='tasks'&&!document.hidden&&hasUnseenTaskNotices();}
         function flushTaskSound(){
             if(!shouldTaskAlert()||actx?.state!=='running'||performance.now()-lastTaskPulse< TASK_ALERT_MS-150)return;
             lastTaskPulse=performance.now();
             try{
-                const now=actx.currentTime;
-                [880,1175,880].forEach((frequency,i)=>{
-                    const o=actx.createOscillator(),g=actx.createGain(),at=now+i*.25;
-                    o.type='triangle';o.frequency.value=frequency;
-                    g.gain.setValueAtTime(.001,at);g.gain.linearRampToValueAtTime(.24,at+.025);g.gain.exponentialRampToValueAtTime(.001,at+.20);
-                    o.connect(g);g.connect(actx.destination);taskAlertVoices.add(o);
-                    o.onended=()=>{taskAlertVoices.delete(o);try{o.disconnect();g.disconnect();}catch(e){}};
-                    o.start(at);o.stop(at+.20);
-                });
+                window.hgAlarmas.tocar(actx,'tareas',taskAlertVoices);
             }catch(e){}
         }
         function taskAlertPulse(){
@@ -2095,6 +2110,7 @@
         })();
     </script>
     <script src="habladores.js?v=etiqueta80x40-1"></script>
+    <script src="alarmas.js"></script>
     <script src="impresion-admin.js?v=limpia24"></script>
     <script defer src="avisos.js"></script>
     <script src="version-manager.js"></script>

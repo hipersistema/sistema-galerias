@@ -1,6 +1,6 @@
 (() => {
     if (!window.isSecureContext || !('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+    const registro = navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
         .catch(error => console.warn('No se pudo registrar Galerías', error));
 
     // Mantener el formulario abierto cuando se interrumpe la red.
@@ -12,7 +12,7 @@
         if (navigator.onLine) aviso.remove();
         else document.body.append(aviso);
     }
-    window.addEventListener('online', revisarRed);
+    window.addEventListener('online', () => { revisarRed(); revisarSuscripcion(); });
     window.addEventListener('offline', revisarRed);
     window.addEventListener('pageshow', revisarRed);
     revisarRed();
@@ -20,14 +20,34 @@
     const cliente = typeof sb !== 'undefined' ? sb :
         typeof supabaseClient !== 'undefined' ? supabaseClient : null;
     const propietario = 'hg:push:' + new URL('./', location.href).pathname;
+    navigator.serviceWorker.addEventListener?.('message', e => {
+        const tipo = e.data?.comprobarAlarma;
+        if (!tipo) return;
+        const suena = tipo === 'impresion' ? window.hgSuenaImpresion : window.hgSuenaTarea;
+        e.ports[0]?.postMessage(!!suena?.(e.data.id));
+    });
+    const preferencias = uid => propietario + ':' + uid;
+    let actual = null, revision = 0;
     let limpieza = Promise.resolve();
     window.hgPushDispositivo = {
         listo: () => limpieza,
-        guardar: uid => localStorage.setItem(propietario, uid),
+        guardar(uid, datos) {
+            localStorage.setItem(propietario, uid);
+            localStorage.setItem(preferencias(uid), JSON.stringify({ tareas: !!datos.tareas, impresion: !!datos.impresion }));
+        },
+        olvidar(uid) {
+            localStorage.removeItem(preferencias(uid));
+            return this.borrar();
+        },
+        async suscribir(reg, clave) {
+            const applicationServerKey = Uint8Array.from(atob(clave.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
+            return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
+        },
         borrar() {
             localStorage.removeItem(propietario);
             limpieza = limpieza.then(async () => {
                 const reg = await navigator.serviceWorker.getRegistration('./');
+                if (reg && window.caches) await caches.delete('hg-entrega:' + reg.scope);
                 const sub = await reg?.pushManager?.getSubscription();
                 await sub?.unsubscribe();
                 for (const aviso of await reg?.getNotifications?.() || []) {
@@ -37,11 +57,46 @@
             return limpieza;
         }
     };
+    async function recuperar(uid, inicio) {
+        const reg = await registro;
+        if (!reg?.pushManager || inicio !== revision || window.Notification?.permission !== 'granted') return;
+        const guardadas = JSON.parse(localStorage.getItem(preferencias(uid)) || 'null');
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub && !guardadas) return;
+        const vigente = () => inicio === revision && actual === uid;
+        if (!vigente()) return;
+        const { data, error } = await cliente.rpc('hg_push_dispositivo', { accion:'estado', suscripcion:sub?.toJSON() || {} });
+        if (error || !vigente()) return;
+        if (data.activo) return window.hgPushDispositivo.guardar(uid, data);
+        // El permiso del navegador por sí solo no autoriza a otra cuenta.
+        if (!guardadas || !data.clave) return;
+        const perfil = await cliente.from('perfiles').select('rol').eq('id', uid).maybeSingle();
+        if (!vigente() || perfil.error || !perfil.data) return;
+        const rol = perfil.data.rol;
+        sub ??= await window.hgPushDispositivo.suscribir(reg, data.clave);
+        if (!vigente() || !localStorage.getItem(preferencias(uid))) return;
+        const respuesta = await cliente.rpc('hg_push_dispositivo', {
+            accion:'guardar', suscripcion:sub.toJSON(),
+            tareas:guardadas.tareas && ['admin','empleado','supervisor'].includes(rol),
+            impresion:guardadas.impresion && rol === 'admin'
+        });
+        if (vigente() && respuesta.data?.activo) window.hgPushDispositivo.guardar(uid, respuesta.data);
+    }
+    function revisarSuscripcion() {
+        if (!actual || !navigator.onLine) return;
+        const uid = actual, inicio = revision;
+        limpieza = limpieza.then(() => recuperar(uid, inicio)).catch(() => console.warn('No se pudo restaurar Push'));
+    }
     cliente?.auth?.onAuthStateChange((evento, sesion) => {
+        const uid = sesion?.user?.id || null;
+        if (uid === actual && evento !== 'SIGNED_OUT') return;
+        actual = uid;
+        revision++;
         const anterior = localStorage.getItem(propietario);
-        if (anterior && (evento === 'SIGNED_OUT' || (sesion && anterior !== sesion.user.id))) {
+        if (anterior && (evento === 'SIGNED_OUT' || (uid && anterior !== uid))) {
             window.hgPushDispositivo.borrar();
         }
+        if (uid) revisarSuscripcion();
     });
 
     const enlace = document.getElementById('instalarApp');

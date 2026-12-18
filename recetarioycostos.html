@@ -2904,7 +2904,7 @@
 
     async function ejecutarLogout() {
       if (typeof supabaseClient !== 'undefined') {
-        await supabaseClient.auth.signOut();
+        await supabaseClient.auth.signOut({ scope: 'local' });
         window.location.href = 'index.html';
       }
     }

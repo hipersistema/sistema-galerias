@@ -34,12 +34,29 @@ async function enviar({ id, suscripcion }: Destino, payload: string) {
     throw new Error('Proveedor no admitido');
   }
   const req = webpush.generateRequestDetails(suscripcion, payload, { vapidDetails, TTL: 300, urgency: 'high' });
-  const r = await fetch(url, {
-    method: 'POST', headers: req.headers, body: req.body, redirect: 'error', signal: AbortSignal.timeout(7000),
-  });
-  await r.body?.cancel();
-  if (r.status === 404 || r.status === 410) await rpc('hg_push_caducado', { dispositivo: id });
-  else if (!r.ok) throw new Error(`Push: ${r.status}`);
+  for (let intento = 0; intento < 2; intento++) {
+    let r: Response;
+    try {
+      r = await fetch(url, {
+        method: 'POST', headers: req.headers, body: req.body, redirect: 'error', signal: AbortSignal.timeout(4000),
+      });
+    } catch (error) {
+      if (intento) throw error;
+      await new Promise(resolve => setTimeout(resolve, 500));
+      continue;
+    }
+    await r.body?.cancel();
+    if (r.ok) return;
+    if (r.status === 404 || r.status === 410) {
+      await rpc('hg_push_caducado', { dispositivo: id });
+      return;
+    }
+    const espera = Number(r.headers.get('Retry-After') ?? '0.5');
+    if (intento || ![408,429,500,502,503,504].includes(r.status) || !(espera >= 0 && espera <= 1)) {
+      throw new Error(`Push: ${r.status}`);
+    }
+    await new Promise(resolve => setTimeout(resolve, espera * 1000));
+  }
 }
 
 Deno.serve(async request => {
@@ -53,7 +70,7 @@ Deno.serve(async request => {
       return new Response(null, { status: 400 });
     }
     const destinos: Destino[] = await (await rpc('hg_push_destinos', { tipo, evento })).json();
-    const payload = JSON.stringify({ tipo, evento });
+    const payload = JSON.stringify({ tipo, evento, enviado: Date.now() });
     const resultados = await Promise.allSettled(destinos.map(d => enviar(d, payload)));
     const fallos = resultados.filter(r => r.status === 'rejected').length;
     if (fallos) console.error('Envíos Push fallidos', tipo, fallos);

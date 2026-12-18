@@ -5098,7 +5098,7 @@
 
         async function ejecutarLogout() {
             claveRecordada = false;
-            if (hayDB()) await supabaseClient.auth.signOut();
+            if (hayDB()) await supabaseClient.auth.signOut({ scope: 'local' });
             window.location.href = 'index.html';
         }
 

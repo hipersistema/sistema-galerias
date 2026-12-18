@@ -2582,7 +2582,7 @@
         async function ejecutarLogout() {
             cerrarUserMenu();
             if (typeof supabaseClient !== 'undefined') {
-                await supabaseClient.auth.signOut();
+                await supabaseClient.auth.signOut({ scope: 'local' });
             }
         }
 
@@ -3457,6 +3457,7 @@
         })();
     </script>
     <!-- /HG-REUBICAR -->
+    <script src="alarmas.js"></script>
     <script src="impresion-admin.js?v=limpia24"></script>
 </body>
 

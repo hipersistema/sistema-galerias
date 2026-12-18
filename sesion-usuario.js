@@ -154,7 +154,7 @@
         const c = window.supabase.createClient(sb().supabaseUrl, sb().supabaseKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
         const v = await c.auth.signInWithPassword({ email: yo.email, password: a });
         if (v.error) { err('La contraseña actual es incorrecta.'); return; }
-        await c.auth.signOut().catch(() => { });
+        await c.auth.signOut({ scope: 'local' }).catch(() => { });
         const { error } = await sb().auth.updateUser({ password: n });
         if (error) { err('No se pudo cambiar: ' + error.message); return; }
         cerrar(); alert('✅ Contraseña actualizada.');
