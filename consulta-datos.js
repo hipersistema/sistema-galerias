@@ -1,11 +1,21 @@
 // Sin almacenamiento persistente: la sesión es la dueña de listas y esperas.
 window.hgConsultaDatos = (() => {
     const pagina = 20;
-    const campos = 'id,titulo,descripcion,tipo,prioridad,estado,creado_por,asignado_a,codigo_producto,nombre_producto,observaciones,creado_en,actualizado_en,fecha_limite,reportado_en,completado_en';
+    const campos = 'id,numero_tarea,titulo,descripcion,tipo,prioridad,estado,creado_por,asignado_a,codigo_producto,nombre_producto,observaciones,creado_en,actualizado_en,fecha_limite,reportado_en,completado_en';
     async function resultado(q) {
         const r = await q;
         if (r.error) throw r.error;
         return r;
+    }
+
+    // Durante el despliegue puede seguir activa la versión anterior del esquema.
+    async function leerTareas(consulta) {
+        try {
+            return await resultado(consulta(campos));
+        } catch (error) {
+            if (error.code !== '42703' || !error.message?.includes('numero_tarea')) throw error;
+            return resultado(consulta(campos.replace('numero_tarea,', '')));
+        }
     }
 
     function pendientes(q, uid) {
@@ -27,8 +37,8 @@ window.hgConsultaDatos = (() => {
             const indice = new Map();
             const completas = !anteriores.length;
             for (let i = 0; ; i += 500) {
-                const q = db.from('tareas').select(completas ? campos : 'id,actualizado_en,estado');
-                const {data} = await resultado(pendientes(q, uid).order('id').range(i, i + 499));
+                const pagina = columnas => pendientes(db.from('tareas').select(columnas), uid).order('id').range(i, i + 499);
+                const {data} = completas ? await leerTareas(pagina) : await resultado(pagina('id,actualizado_en,estado'));
                 for (const x of data) indice.set(x.id, x);
                 if (data.length < 500) break;
             }
@@ -39,15 +49,14 @@ window.hgConsultaDatos = (() => {
         }
         for (let i = 0; i < buscar.length; i += 50) {
             const lote = buscar.slice(i, i + 50);
-            const {data} = await resultado(pendientes(db.from('tareas').select(campos), uid).in('id', lote));
+            const {data} = await leerTareas(columnas => pendientes(db.from('tareas').select(columnas), uid).in('id', lote));
             for (const id of lote) mapa.delete(id);
             for (const x of data) mapa.set(x.id, x);
         }
         return [...mapa.values()].sort((a,b) => a.id.localeCompare(b.id));
     }
     async function historial(db, uid, todas, numero) {
-        const q = db.from('tareas').select(campos, {count:'exact'});
-        return resultado(terminadas(q, uid, todas).order('actualizado_en',{ascending:false})
+        return leerTareas(columnas => terminadas(db.from('tareas').select(columnas, {count:'exact'}), uid, todas).order('actualizado_en',{ascending:false})
             .order('id').range(numero * pagina, (numero+1) * pagina - 1));
     }
     async function contarRecientes(db, uid) {

@@ -611,18 +611,19 @@
         .task-tab .count { font-size:12px; margin-inline-start:5px; }
         #taskAllCompleted { width:100%; margin:0 0 12px; }
         .history-pages:not([hidden]) {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;}
-        #taskList .task-card {--task-tint:#e5f5e9;--task-ink:#17652d;--task-line:#c3e5cb;background:var(--card);border-inline-start:4px solid var(--task-ink);padding:12px;}
+        #taskList .task-card {--task-tint:#e5f5e9;--task-ink:#17652d;--task-line:#c3e5cb;--state:#855400;background:var(--card);padding:clamp(12px,3vw,18px);}
         #taskList .task-card.priority-normal { --task-tint:#fff5d7; --task-ink:#895700; --task-line:#f0db9e; }
         #taskList .task-card.priority-alta,#taskList .task-card.priority-urgente,#taskList .task-card.is-overdue { --task-tint:#ffe8e7; --task-ink:#b42318; --task-line:#f5c8c6; }
-        #taskList .task-card.is-terminal { --task-tint:#fff; --task-ink:#63636b; --task-line:#e5e5ea; }
-        .task-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex-wrap:wrap; }
-        .task-heading .feature-title { flex:1 1 180px; font-size:18px; font-weight:700; margin:0; }
+        .task-heading { display:flex; align-items:flex-start; gap:10px; }
+        .task-heading .feature-title { flex:1; min-width:0; overflow-wrap:anywhere; font-size:18px; line-height:1.35; font-weight:700; margin:0; }
+        .task-number { color:var(--ac); font-size:15px; font-variant-numeric:tabular-nums; margin-right:8px; }
         .task-priority {color:var(--task-ink);background:var(--task-tint);padding:3px 7px;border-radius:5px;font-size:13px;font-weight:700;white-space:nowrap;}
         #taskList .task-meta { font-size:14px; line-height:1.6; color:#46464d; margin:10px 0; overflow-wrap:anywhere; }
         .task-meta b { color:var(--tx); font-weight:700; }
         #taskList article > p.task-description { font-size:16px; font-weight:700; line-height:1.55; margin:12px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
-        #taskList .task-state { color:var(--task-ink); font-size:14px; font-weight:700; margin:8px 0; }
-        #taskList .feature-timer { display:inline-flex; width:fit-content; background:#ffffffb8; color:var(--task-ink); padding:7px 12px; border-radius:999px; font:800 19px/1.3 var(--mono); letter-spacing:0; }
+        #taskList .task-state { color:var(--mut); font-size:14px; line-height:1.45; overflow-wrap:anywhere; }
+        #taskList .task-state strong { color:var(--state); }
+        #taskList .feature-timer { font:700 14px/1.4 var(--mono); color:var(--state); }
         #taskList .feature-timer.soon { background:#ffe4a6; color:#794a00; }
         #taskList .feature-timer.late { background:#d70015; color:white; }
         #taskList .task-main-action { background:var(--ac); color:white; font-size:16px; font-weight:700; min-height:48px; }
@@ -665,7 +666,10 @@
         #cartConfirmYes { background:var(--ac); color:white; }
         #cartConfirmNo:active { background:var(--line); }
         #cartConfirmYes:active { background:#195e29; }
-        #taskList .task-card.is-reported { --task-tint:var(--ac2); --task-ink:var(--ac); --task-line:var(--line); }
+        #taskList [data-state="en_proceso"] { --state:#15578b; }
+        #taskList [data-state="completada"] { --state:var(--ac); }
+        #taskList [data-state="cancelada"] { --state:var(--mut); }
+        #taskList .task-card.is-overdue { --state:#ab251d; }
         #taskList[aria-busy="true"] button { opacity:.55; cursor:wait; }
         .stock-section { padding-block:14px; }
         .stock-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
@@ -733,23 +737,60 @@
         #taskNew .icon { width:21px; height:21px; }
         #taskToolbar #taskNew:active { background:#cee8d5; }
         #taskList .task-meta-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 18px; margin:10px 0; }
-        .task-meta-cell { min-width:0; border-radius:10px; padding:8px 10px; background:rgba(255,255,255,.62); overflow-wrap:anywhere; }
-        .task-card:not(.is-terminal) .task-meta-cell { padding:0; border-radius:0; background:transparent; }
-        .task-meta-cell.wide { grid-column:1/-1; }
+        .task-meta-cell { min-width:0; overflow-wrap:anywhere; }
         .task-meta-cell span { display:block; font-size:12px; color:var(--mut); line-height:1.35; }
         .task-meta-cell strong { display:block; font-size:14px; color:var(--tx); line-height:1.4; margin-top:3px; }
-        .task-card .task-summary-row { display:flex; align-items:center; gap:10px; }
-        #taskList .task-summary-grid { flex:1; min-width:0; margin-bottom:0; }
-        .task-card .task-summary-grid .task-meta-cell { padding:0; border-radius:0; background:transparent; }
-        .task-card .task-detail-grid { margin-top:10px; }
+        .task-summary-row { display:flex; gap:12px; align-items:flex-start; }
+        .task-intro { min-width:0; flex:1; }
+        .task-when { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; border-top:1px solid var(--line); padding-top:10px; color:var(--mut); font-size:14px; }
+        .task-when time { font-weight:700; color:var(--state); font-variant-numeric:tabular-nums; }
+        .task-extra { margin-top:12px; border-top:1px solid var(--line); }
+        #taskList .task-detail-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr)); }
+        .task-collapse-toggle { cursor:pointer; }
+        .task-collapse-toggle:hover { outline:1px solid var(--ac); }
+        .task-collapse-toggle:active { background:var(--ac2); }
+        .task-collapse-toggle:focus-visible { outline:3px solid var(--ac); outline-offset:2px; }
         .task-card .task-collapse-toggle {flex:0 0 44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:8px;background:var(--fill);color:var(--tx);padding:0;}
         .task-card .task-collapse-toggle .icon { width:18px; height:18px; stroke-width:2.2; transition:transform .2s ease; }
         .task-card[data-expanded="true"] .task-collapse-toggle .icon { transform:rotate(180deg); }
         .task-card .task-extra[hidden] { display:none !important; }
-        #taskList .task-extra > p.task-description { font-size:16px; font-weight:700; line-height:1.55; margin:12px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+        #taskList .task-extra .task-meta { white-space:pre-wrap; }
+        @media(max-width:480px) { .task-heading { flex-direction:column; gap:4px } .task-heading .feature-title { flex:auto } }
+        @media(prefers-reduced-motion:reduce) { .task-card .task-collapse-toggle .icon { transition:none } }
         #taskList .task-extra > p:not(.feature-text):not(.task-description) { font-size:14px; line-height:1.6; }
-        #taskRecipients { border:1px solid var(--line); background:var(--fill); border-radius:12px; overflow:hidden; }
-        #taskRecipients summary { display:flex; justify-content:space-between; align-items:center; min-height:48px; padding:10px 12px; cursor:pointer; font-size:15px; list-style:none; gap:8px; }
+        body:has(#taskDialog[open]) { overflow:hidden; }
+        #taskDialog { width:min(520px,calc(100% - 24px)); max-width:none; max-height:calc(100dvh - 32px); overflow:auto; padding:0; margin:auto; border:0; border-radius:16px; background:var(--card); color:var(--tx); overscroll-behavior:contain; scroll-padding-top:68px; }
+        #taskDialog::backdrop { background:rgb(12 32 22 / 45%); }
+        .task-dialog-head { position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between; padding:8px 10px 8px 20px; background:var(--card); border-bottom:1px solid var(--line); }
+        .task-dialog-head h2 { margin:0; font-size:20px; }
+        #taskDismiss { width:44px; height:44px; background:transparent; color:var(--tx); font-size:24px; border:0; border-radius:8px; }
+        #taskForm { padding:4px 20px 18px; }
+        .task-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+        .task-pair > div { min-width:0; }
+        #taskForm :is(input:not([type=checkbox]),select,textarea) { display:block; width:100%; min-width:0; min-height:44px; height:44px; margin:0; border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:16px; }
+        #taskForm textarea { height:76px; }
+        #taskForm ::placeholder, #taskForm select:invalid { color:var(--mut); opacity:1; }
+        #taskForm option { color:var(--tx); }
+        #taskDialog :is(button,select,summary,input[type=checkbox]) { cursor:pointer; }
+        #taskDialog :disabled { cursor:not-allowed; }
+        #taskDialog :focus-visible, #taskNew:focus-visible { outline:2px solid var(--ac); outline-offset:2px; }
+        #taskDialog summary:focus-visible { outline-offset:-3px; }
+        #taskDialog :is(button,summary):hover, #taskNew:hover { text-decoration:underline; }
+        #taskDialog button:active { box-shadow:inset 0 0 0 2px currentColor; }
+        #taskDismiss:hover, #taskPeopleList label:hover { background:var(--fill); }
+        #taskForm .feature-actions { margin-top:16px; justify-content:flex-end; }
+        #taskForm .btn { flex:0 1 auto; min-height:44px; padding:8px 14px; }
+        #taskRecipients { border:1px solid var(--line); background:var(--fill); border-radius:8px; overflow:hidden; }
+        #taskRecipients summary { display:flex; justify-content:space-between; align-items:center; min-height:44px; padding:8px 10px; cursor:pointer; font-size:15px; list-style:none; gap:8px; }
+        #taskSelected { display:flex; flex-wrap:wrap; gap:0 6px; }
+        #taskSelected button { display:flex; align-items:center; background:transparent; border:0; padding:0; min-height:44px; min-width:44px; max-width:100%; color:var(--ac); font:inherit; font-size:13px; font-weight:600; border-radius:8px; }
+        #taskSelected .person { display:flex; align-items:center; gap:6px; padding:4px 10px; min-height:28px; background:var(--ac2); border-radius:14px; overflow-wrap:anywhere; text-align:left; }
+        #taskSelected .person span { font-size:17px; line-height:1; }
+        @media(max-width:480px) {
+            #taskForm { padding-inline:14px; }
+            .task-pair { grid-template-columns:minmax(0,1fr); gap:0; }
+            #taskForm .btn { padding-inline:10px; font-size:15px; }
+        }
         #taskRecipients summary::-webkit-details-marker { display:none; }
         #taskRecipients summary .icon { width:17px; height:17px; }
         #taskRecipients[open] summary .icon { transform:rotate(180deg); }
@@ -813,7 +854,6 @@
         #nameResults svg {flex:none;color:var(--ac);}
         #taskPending,#taskCompleted {white-space:normal;overflow-wrap:anywhere;}
         #taskList .task-state {margin:4px 0;}
-        #taskList .task-summary-grid {margin:0;}
         #taskList .feature-timer {border-radius:6px;padding:5px 8px;background:var(--fill);}
         .stock-section .stock-grid {margin-bottom:0;border-radius:7px;background:var(--fill);}
         .stock-section .stock-cell + .stock-cell {border-inline-start:1px solid #c7d5cb;}
@@ -971,21 +1011,37 @@
             </div>
             <div id="tab-tasks" class="hide">
                 <div id="taskMsg" class="feature-msg" role="status"></div>
-                <div class="task-toolbar hide" id="taskToolbar"><button id="taskNew" class="btn hide" type="button" aria-expanded="false" aria-controls="taskForm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1L20 8a2.1 2.1 0 0 0-3-3L6 16l-2 4Z"/></svg><span data-i18n="newShort"></span></button></div>
-                <form id="taskForm" class="card feature-form hide">
+                <div class="task-toolbar hide" id="taskToolbar">
+                    <button id="taskNew" class="btn hide" type="button" aria-haspopup="dialog" aria-controls="taskDialog">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon lucide lucide-file-pen" aria-hidden="true"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
+                        <span data-i18n="newTask"></span>
+                    </button>
+                </div>
+                <dialog id="taskDialog" aria-labelledby="taskDialogTitle">
+                <div class="task-dialog-head">
+                    <h2 id="taskDialogTitle" data-i18n="newTask"></h2>
+                    <button type="button" id="taskDismiss" aria-label="Cerrar">×</button>
+                </div>
+                <form id="taskForm" class="feature-form">
                     <fieldset id="taskFields">
                         <label id="taskRecipientsLabel" data-i18n="assigned"></label>
+                        <div id="taskSelected" aria-live="polite"></div>
                         <details id="taskRecipients"><summary aria-labelledby="taskRecipientsLabel taskPeopleSummary"><span id="taskPeopleSummary"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div id="taskPeopleList" role="group" aria-labelledby="taskRecipientsLabel"></div></details>
-                        <label for="taskTitle" data-i18n="taskTitle"></label><input id="taskTitle" required>
-                        <label for="taskDescription" data-i18n="description"></label><textarea id="taskDescription" rows="3"></textarea>
-                        <label for="taskType" data-i18n="type"></label><select id="taskType"></select>
-                        <label for="taskPriority" data-i18n="priority"></label><select id="taskPriority"></select>
-                        <label for="taskCode" data-i18n="optionalCode"></label><input id="taskCode">
-                        <label for="taskProduct" data-i18n="optionalProduct"></label><input id="taskProduct">
+                        <label for="taskTitle" data-i18n="taskTitle"></label><input id="taskTitle" data-i18n-ph="taskTitleHint" required>
+                        <label for="taskDescription" data-i18n="description"></label><textarea id="taskDescription" data-i18n-ph="taskDescriptionHint" rows="3"></textarea>
+                        <div class="task-pair">
+                            <div><label for="taskType" data-i18n="activityType"></label><select id="taskType" required></select></div>
+                            <div><label for="taskPriority" data-i18n="priority"></label><select id="taskPriority"></select></div>
+                        </div>
+                        <div class="task-pair">
+                            <div><label for="taskCode" data-i18n="optionalCode"></label><input id="taskCode" data-i18n-ph="taskCodeHint"></div>
+                            <div><label for="taskProduct" data-i18n="optionalProduct"></label><input id="taskProduct" data-i18n-ph="taskProductHint"></div>
+                        </div>
                         <p id="taskFormError" role="alert"></p>
-                        <div class="feature-actions" style="margin-top:12px"><button class="btn" type="submit" data-i18n="assignTask"></button><button class="btn ghost" type="button" id="taskFormClose" data-i18n="cancel"></button></div>
+                        <div class="feature-actions"><button class="btn ghost" type="button" id="taskFormClose" data-i18n="cancel"></button><button class="btn" type="submit" data-i18n="assignTask"></button></div>
                     </fieldset>
                 </form>
+                </dialog>
                 <div class="task-tabs" role="group" aria-label="Tareas / 任务"><button type="button" id="taskPending" class="task-tab" aria-pressed="true"><svg class="icon task-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-i18n="pendingTasks"></span><span class="count" id="pendingCount">0</span></button><button type="button" id="taskCompleted" class="task-tab" aria-pressed="false"><svg class="icon task-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 4 18 8-18 8 3-8-3-8Zm3 8h15"/></svg><span data-i18n="finishedTasks"></span><span class="count" id="completedCount">0</span></button></div>
                 <button type="button" id="taskAllCompleted" class="btn ghost sm hide" data-i18n="allCompleted"></button>
                 <div id="taskNamesMsg" class="feature-msg bad" role="status"></div><div id="taskList"></div>
@@ -1157,6 +1213,8 @@
         Object.assign(T.zh, {"rSup": "主管", "rRec": "收货", "personName": "姓名", "roleError": "无法验证用户资料，请重试。", "denied": "您的角色无权查询。", "tCart": "购物车", "tTasks": "任务", "printTitle": "价格不一致？保存商品以便重新打印", "printDesc": "将此商品加入购物车，然后申请打印价签。", "printAdd": "+ 购物车", "searchName": "按名称搜索", "backTop": "返回顶部", "products": "商品", "copies": "份数", "refresh": "刷新", "emptyCart": "清空购物车", "notes": "备注", "sendCart": "申请打印", "sent": "已发送申请", "recentLookups": "最近查询", "recentRequests": "最近申请", "recentRequestsHint": "这里显示你最近提交的打印申请。", "addCart": "加入购物车", "added": "商品已加入购物车。", "remove": "删除", "save": "保存", "cancel": "取消", "confirmEmpty": "清空个人购物车？", "confirmSend": "将本批次发送给系统管理员？", "sendOk": "申请已发送。", "sendUnknown": "无法确认发送结果，请先查看申请记录。", "emptyList": "暂无记录。", "newTask": "新任务", "archive": "历史", "recent": "近期", "assigned": "指派给", "taskTitle": "标题", "description": "说明", "type": "类型", "priority": "优先级", "product": "商品", "parent": "主任务（可选）", "none": "无", "notifications": "通知", "markRead": "标为已读", "start": "开始", "report": "提交报告", "verify": "验收", "correct": "退回", "cancelTask": "取消任务", "comment": "评论或原因", "history": "查看历史", "noRecipients": "暂无可指派人员", "saved": "已保存。", "pendiente": "待处理", "recibida": "已接收", "en_impresion": "打印中", "impresa": "已打印", "cancelada": "已取消", "en_proceso": "进行中", "por_verificar": "待验收", "completada": "已完成", "reposicion": "补货", "verificacion_precio": "核价", "conteo_fisico": "实物盘点", "vencimiento": "保质期", "ubicacion": "位置", "etiquetado": "标签", "general": "一般", "baja": "低", "normal": "普通", "alta": "高", "urgente": "紧急", "mine": "指派给我", "createdMine": "我创建的", "overdue": "超时", "deadline": "期限", "commentRequired": "请输入评论或原因。", "confirmAction": "确认此操作？", "profileMissing": "账号无资料：仅可查询。", "searchMin": "请输入至少两个字符。", "unread": "未读", "stockOut": "缺货", "stockNoSales": "无销量", "stockEnough": "充足", "stockLow": "偏低", "stockCritical": "严重不足"});
         T.es.saveCopiesHint='Guarda las cantidades modificadas antes de enviar.'; T.zh.saveCopiesHint='发送前请保存修改后的份数。';
         let lang = ['es', 'zh'].includes(store.get('lang')) ? store.get('lang') : ((navigator.language || '').startsWith('zh') ? 'zh' : 'es');
+        Object.assign(T.es,{taskFinished:'Finalizada el',taskCancelled:'Cancelada el',taskUpdated:'Última actualización',taskNoDate:'Sin fecha registrada'});
+        Object.assign(T.zh,{taskFinished:'完成时间',taskCancelled:'取消时间',taskUpdated:'最后更新',taskNoDate:'未记录时间'});
         const t = k => (T[lang] && T[lang][k]) || T.es[k] || k;
         Object.assign(T.es,{cartScanTitle:'Agregar productos',cartScanHint:'Escanea los productos que necesitan habladores. Se guardarán automáticamente, sin duplicados.',cartScanButton:'Escanear Productos'});
         Object.assign(T.zh,{cartScanTitle:'打印列表',cartScanHint:'输入商品编码后可直接加入购物车。',cartScanButton:'扫描商品'});
@@ -1858,6 +1916,8 @@
         Object.assign(T.es,{newShort:'Nueva',assignTask:'Asignar',choosePeople:'Seleccionar personas',selectedPeople:'seleccionados',optionalCode:'Código (opcional)',optionalProduct:'Producto (opcional)',general:'Otro',chooseAtLeastOne:'Selecciona al menos una persona.',taskAssigned:'Tarea asignada.',tasksAssigned:'Tareas asignadas.',taskAssignPartial:'Asignaciones confirmadas:',taskAssignUnknown:'No se pudo confirmar la asignación a',taskAssignReview:'Revisa las tareas antes de volver a seleccionar a esta persona.'});
         Object.assign(T.zh,{newShort:'新建',assignTask:'指派',choosePeople:'选择人员',selectedPeople:'人已选择',optionalCode:'编码（可选）',optionalProduct:'商品（可选）',general:'其他',chooseAtLeastOne:'请至少选择一人。',taskAssigned:'任务已指派。',tasksAssigned:'任务已指派。',taskAssignPartial:'已确认指派：',taskAssignUnknown:'无法确认是否已指派给',taskAssignReview:'请查看任务记录后再选择此人。'});
         const taskTypes=['reposicion','verificacion_precio','conteo_fisico','vencimiento','ubicacion','etiquetado','general'], priorities=['baja','normal','alta','urgente'];
+        Object.assign(T.es,{taskTitleHint:'Ej. Reponer mercancía del pasillo 3',taskDescriptionHint:'Describe la actividad que se debe realizar',taskCodeHint:'Código de barras',taskProductHint:'Nombre del producto',activityType:'Tipo de actividad',chooseType:'Selecciona un tipo',closeTaskDialog:'Cerrar nueva tarea',assignTask:'Asignar tarea'});
+        Object.assign(T.zh,{taskTitleHint:'例如：补充第 3 通道的商品',taskDescriptionHint:'说明需要完成的工作',taskCodeHint:'商品条码',taskProductHint:'商品名称',activityType:'任务类型',chooseType:'请选择类型',closeTaskDialog:'关闭新建任务',assignTask:'指派任务'});
         const taskPeople=new Set();
         function renderTaskPeople(){
             const valid=new Set(recipients.map(x=>String(x.id)));
@@ -1866,21 +1926,43 @@
             if(list.dataset.rendered!==markup){list.innerHTML=markup;list.dataset.rendered=markup;}
             list.querySelectorAll('input').forEach(e=>e.checked=taskPeople.has(e.value));
             $('taskPeopleSummary').textContent=taskPeople.size?`${taskPeople.size} ${t('selectedPeople')}`:t('choosePeople');
+            const selected=$('taskSelected');
+            const chips=[...taskPeople].map(id=>{
+                const name=recipients.find(x=>String(x.id)===id)?.nombre_visible||t('unknownName');
+                return `<button type="button" data-remove-person="${esc(id)}" aria-label="${esc(t('remove')+' '+name)}"><span class="person">${esc(name)}<span aria-hidden="true">×</span></span></button>`;
+            }).join('');
+            if(selected.dataset.rendered!==chips){selected.innerHTML=chips;selected.dataset.rendered=chips;}
+            if(taskPeople.size&&$('taskFormError').textContent===t('chooseAtLeastOne'))$('taskFormError').textContent='';
         }
+        $('taskSelected').onclick=e=>{
+            const chip=e.target.closest('[data-remove-person]');
+            if(!chip||taskBusy)return;
+            const index=[...taskPeople].indexOf(chip.dataset.removePerson);
+            taskPeople.delete(chip.dataset.removePerson);
+            renderTaskPeople();
+            const chips=$('taskSelected').children;
+            (chips[index]||chips[index-1]||$('taskRecipients').querySelector('summary')).focus({preventScroll:true});
+        };
         $('taskPeopleList').onchange=e=>{if(e.target.type!=='checkbox'||taskBusy)return;const id=e.target.value;if(e.target.checked)taskPeople.add(id);else taskPeople.delete(id);renderTaskPeople();};
         function syncTaskNew(){
-            const open=!$('taskForm').classList.contains('hide');
-            const show=canAssign()&&!open;
+            const show=canAssign();
             $('taskToolbar').classList.toggle('hide',!show);
             $('taskNew').classList.toggle('hide',!show);
-            $('taskNew').setAttribute('aria-expanded',String(open));
         }
         function closeTaskForm(reset=false){
-            $('taskForm').classList.add('hide');$('taskRecipients').open=false;syncTaskNew();
-            if(reset){$('taskForm').reset();taskPeople.clear();$('taskPriority').value='normal';$('taskType').value='general';$('taskFormError').textContent='';renderTaskPeople();}
+            $('taskDialog').close();$('taskRecipients').open=false;syncTaskNew();
+            if(reset){$('taskForm').reset();taskPeople.clear();$('taskPriority').value='normal';$('taskType').value='';$('taskFormError').textContent='';renderTaskPeople();}
         }
         function options(id,items){const el=$(id),old=el.value,markup=items.map(x=>`<option value="${esc(x.v)}">${esc(x.n)}</option>`).join('');if(el.dataset.rendered!==markup){el.innerHTML=markup;el.dataset.rendered=markup;if(items.some(x=>x.v===old))el.value=old;}}
-        function renderTaskForm(){const firstType=!$('taskType').options.length;options('taskType',taskTypes.map(x=>({v:x,n:t(x)})));if(firstType)$('taskType').value='general';const first=!$('taskPriority').options.length;options('taskPriority',priorities.map(x=>({v:x,n:t(x)})));if(first)$('taskPriority').value='normal';renderTaskPeople();}
+        function renderTaskForm(){
+            $('taskDismiss').setAttribute('aria-label',t('closeTaskDialog'));
+            options('taskType',[{v:'',n:t('chooseType')},...taskTypes.map(x=>({v:x,n:t(x)}))]);
+            $('taskType').options[0].disabled=true;
+            const first=!$('taskPriority').options.length;
+            options('taskPriority',priorities.map(x=>({v:x,n:t(x)})));
+            if(first)$('taskPriority').value='normal';
+            renderTaskPeople();
+        }
         function taskActions(x){const own=x.asignado_a===user.id, manage=isAdmin||(role==='supervisor'&&x.creado_por===user.id);let a=[];if(own&&['supervisor','empleado'].includes(role)&&x.estado==='pendiente')a.push(['start','en_proceso']);if(own&&['supervisor','empleado'].includes(role)&&x.estado==='en_proceso')a.push(['report','por_verificar']);if(manage&&x.estado==='por_verificar')a.push(['verify','completada'],['correct','en_proceso']);if(manage&&!terminal(x))a.push(['cancelTask','cancelada']);return a;}
         function taskName(x, side) {
             const id=side==='to'?x.asignado_a:x.creado_por, n=taskNames.get(x.id);
@@ -1889,6 +1971,16 @@
         function taskRank(a,b,now=Date.now()) {
             const weight={urgente:0,alta:1,normal:2,baja:3};
             return Number(clockOverdue(b,now))-Number(clockOverdue(a,now))||(weight[a.prioridad]??4)-(weight[b.prioridad]??4)||Date.parse(a.fecha_limite)-Date.parse(b.fecha_limite);
+        }
+        function taskTiming(x){
+            if(clockActive(x))return `<div class="feature-timer" data-deadline="${esc(x.fecha_limite)}"></div>`;
+            const review=x.estado==='por_verificar';
+            const stamp=review?x.reportado_en:x.completado_en;
+            const exact=Number.isFinite(Date.parse(stamp));
+            const value=exact?stamp:x.actualizado_en;
+            if(!Number.isFinite(Date.parse(value)))return t('taskNoDate');
+            const label=!exact?'taskUpdated':review?'reportedDate':x.estado==='cancelada'?'taskCancelled':'taskFinished';
+            return `<span>${t(label)}</span><time datetime="${esc(value)}">${esc(dateTime(value))}</time>`;
         }
         function renderTasks(){
             if(!canFeatures())return;
@@ -1911,11 +2003,36 @@
                 const reviewing=x.estado==='por_verificar';
                 const expansionKey=(done?'finished:':'pending:')+x.id;
                 const expanded=taskExpanded.has(expansionKey);
-                const statusLine=`${x.estado==='pendiente'?'':esc(t(reported?'reportedWaiting':x.estado))+' · '}${esc(t(x.tipo))}`;
+                const number=x.numero_tarea?`#${String(x.numero_tarea).padStart(4,'0')}`:'';
+                const statusLine=`<strong>${esc(t(reported?'reportedWaiting':x.estado))}</strong> · ${esc(t(x.tipo))}`;
                 const summaryMeta=`<div class="task-meta-grid task-summary-grid"><div class="task-meta-cell"><span>${t('assignedBy')}</span><strong>${esc(taskName(x,'by'))}</strong></div><div class="task-meta-cell"><span>${t('assignedTo')}</span><strong>${esc(taskName(x,'to'))}</strong></div></div>`;
-                const detailMeta=`<div class="task-meta-grid task-detail-grid"><div class="task-meta-cell wide"><span>${t('createdDate')}</span><strong>${esc(dateTime(x.creado_en))}</strong></div><div class="task-meta-cell wide">${reviewing?`<strong>${t('pausedDeadline')}</strong>`:`<span>${t('deadline')}</span><strong>${esc(dateTime(x.fecha_limite))}</strong>`}</div></div>`;
-                const detailBody=`${reviewing&&x.reportado_en?`<div class="task-meta">${t('reportedDate')}: <b>${esc(dateTime(x.reportado_en))}</b></div>`:''}${clockActive(x)?`<div class="feature-timer" data-deadline="${esc(x.fecha_limite)}"></div>`:''}${x.descripcion?`<p class="task-description">${esc(x.descripcion)}</p>`:''}${x.codigo_producto||x.nombre_producto?`<p class="feature-text">${esc(x.codigo_producto||'')} ${esc(x.nombre_producto||'')}</p>`:''}${x.observaciones?`<div class="task-meta"><b>${t('reportLabel')}:</b> ${esc(x.observaciones)}</div>`:''}${needsComment?`<label for="comment-${esc(x.id)}">${t('reportResult')}</label><textarea id="comment-${esc(x.id)}" rows="3">${esc(taskDraft.get(x.id)||'')}</textarea>`:''}${a.length?`<div class="feature-actions" style="margin-top:12px">${a.map(([k,v])=>button(k,k+'|'+v,x.id,k==='cancelTask'?'danger':['start','report','verify'].includes(k)?'task-main-action':'')).join('')}</div>`:''}`;
-                return `<article class="card feature-form task-card priority-${priority}${reported?' is-reported':done?' is-terminal':''}" data-task="${esc(x.id)}" data-expanded="${expanded?'true':'false'}"><div class="task-summary"><div class="task-heading"><h3 class="feature-title">${esc(x.titulo)}</h3><span class="task-priority">${esc(t(priority))}</span></div><div class="task-state">${statusLine}</div><div class="task-summary-row">${summaryMeta}<button type="button" class="task-collapse-toggle" data-task-toggle="${esc(expansionKey)}" aria-controls="task-extra-${esc(x.id)}" aria-expanded="${expanded?'true':'false'}" aria-label="${esc(t(expanded?'collapseTask':'expandTask'))}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div></div><div id="task-extra-${esc(x.id)}" class="task-extra"${expanded?'':' hidden'}>${detailMeta}${detailBody}</div></article>`;
+                return `<article class="card feature-form task-card priority-${priority}" data-task="${esc(x.id)}" data-state="${esc(x.estado)}" data-expanded="${expanded}">
+                    <div class="task-summary-row">
+                        <div class="task-intro">
+                            <div class="task-heading">
+                                <h3 class="feature-title">${number?`<span class="task-number">${esc(number)}</span>`:''}${esc(x.titulo)}</h3>
+                                <span class="task-priority">${t('priority')}: ${esc(t(priority))}</span>
+                            </div>
+                            <div class="task-state">${statusLine}</div>
+                        </div>
+                        <button type="button" class="task-collapse-toggle" data-task-toggle="${esc(expansionKey)}" aria-controls="task-extra-${esc(x.id)}" aria-expanded="${expanded}" aria-label="${esc(t(expanded?'collapseTask':'expandTask')+' '+number)}">
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+                    </div>
+                    ${summaryMeta}
+                    <div class="task-when">${taskTiming(x)}</div>
+                    <div id="task-extra-${esc(x.id)}" class="task-extra"${expanded?'':' hidden'}>
+                        <div class="task-meta-grid task-detail-grid">
+                            <div class="task-meta-cell"><span>${t('createdDate')}</span><strong>${esc(dateTime(x.creado_en))}</strong></div>
+                            <div class="task-meta-cell">${reviewing?`<strong>${t('pausedDeadline')}</strong>`:`<span>${t('deadline')}</span><strong>${esc(dateTime(x.fecha_limite))}</strong>`}</div>
+                        </div>
+                        ${x.descripcion?`<div class="task-meta"><b>${t('description')}:</b> ${esc(x.descripcion)}</div>`:''}
+                        ${x.codigo_producto||x.nombre_producto?`<p class="feature-text">${esc(x.codigo_producto||'')} ${esc(x.nombre_producto||'')}</p>`:''}
+                        ${x.observaciones?`<div class="task-meta"><b>${t('reportLabel')}:</b> ${esc(x.observaciones)}</div>`:''}
+                        ${needsComment?`<label for="comment-${esc(x.id)}">${t('reportResult')}</label><textarea id="comment-${esc(x.id)}" rows="3">${esc(taskDraft.get(x.id)||'')}</textarea>`:''}
+                        ${a.length?`<div class="feature-actions" style="margin-top:12px">${a.map(([k,v])=>button(k,k+'|'+v,x.id,k==='cancelTask'?'danger':['start','report','verify'].includes(k)?'task-main-action':'')).join('')}</div>`:''}
+                    </div>
+                </article>`;
             }).join(''):`<div class="card feature-text">${t(archive?'finishedEmpty':'pendingEmpty')}</div>`;
             const badge=$('taskBadge'), count=pending.length;
             badge.textContent=count?String(count):'';badge.classList.toggle('amber',count>=3&&count<=5);badge.classList.toggle('red',count>=6);
@@ -1929,7 +2046,7 @@
             document.querySelectorAll('[data-deadline]').forEach(e=>{
                 const delta=Date.parse(e.dataset.deadline)-Date.now();if(!Number.isFinite(delta)){e.textContent=t('missing');return;}
                 const n=Math.floor(Math.abs(delta)/1000), late=delta<0;
-                e.textContent=(late?t('overdue')+' +':'')+[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(v=>String(v).padStart(2,'0')).join(':');
+                e.textContent=(late?t('overdue')+' +':t('remaining')+' ')+[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(v=>String(v).padStart(2,'0')).join(':');
                 e.setAttribute('aria-label',late?t('overdue'):t('remaining'));
                 e.classList.toggle('late',late);e.classList.toggle('soon',delta>=0&&delta<=3600000);
                 const card=e.closest('.task-card');if(card){if(card.classList.contains('is-overdue')!==late)crossed=true;card.classList.toggle('is-overdue',late);}
@@ -2012,7 +2129,7 @@
         $('taskAllCompleted').onclick=()=>{showAllCompleted=!showAllCompleted;historyPage=0;renderTasks();loadTasks();};
         $('taskNew').onclick=async()=>{
             if(!canAssign()||taskBusy)return;
-            if(!$('taskForm').classList.contains('hide')){closeTaskForm();return;}
+            if($('taskDialog').open)return;
             if(Date.now()>=peopleUntil){
                 const current=epoch;
                 $('taskNew').disabled=true;
@@ -2025,15 +2142,20 @@
                 if(activeTab!=='tasks')return;
             }
             if(!recipients.length){msg('taskMsg',t('noRecipients'),true);return;}
-            $('taskForm').classList.remove('hide');syncTaskNew();
+            renderTaskForm();
             if(lastView&&!$('taskCode').value&&!$('taskProduct').value){$('taskCode').value=lastView.d.codigo||'';$('taskProduct').value=lastView.d.nombre||'';}
-            // No autofocus: primero se seleccionan destinatarios, sin teclado automático.
+            $('taskDialog').showModal();
+            $('taskDialog').scrollTop=0;
+            $('taskRecipients').querySelector('summary').focus({preventScroll:true});
         };
-        $('taskFormClose').onclick=()=>{if(!taskBusy){closeTaskForm(true);$('taskNew').focus({preventScroll:true});}};
+        $('taskDismiss').onclick=$('taskFormClose').onclick=()=>{if(!taskBusy)closeTaskForm(true);};
+        $('taskDialog').oncancel=e=>{e.preventDefault();if(!taskBusy)closeTaskForm(true);};
+        $('taskDialog').onclose=()=>{if(canAssign()&&activeTab==='tasks')$('taskNew').focus({preventScroll:true});};
+        $('taskForm').onfocusin=e=>{if(!e.target.closest('#taskRecipients,#taskSelected'))$('taskRecipients').open=false;};
         $('taskForm').onsubmit=async e=>{
             e.preventDefault();if(!canAssign()||taskBusy)return;
             const ids=[...taskPeople], err=$('taskFormError'), fields=$('taskFields');
-            if(!ids.length){err.textContent=t('chooseAtLeastOne');$('taskRecipients').open=true;return;}
+            if(!ids.length){err.textContent=t('chooseAtLeastOne');$('taskRecipients').open=true;$('taskRecipients').querySelector('summary').focus();return;}
             const title=$('taskTitle').value.trim();if(!title){$('taskTitle').focus();return;}
             const params={p_titulo:title,p_descripcion:$('taskDescription').value.trim()||null,p_tipo:$('taskType').value,p_prioridad:$('taskPriority').value,p_codigo_producto:$('taskCode').value.trim()||null,p_nombre_producto:$('taskProduct').value.trim()||null,p_tarea_padre_id:null};
             const current=epoch;let completed=0, failed=null;
@@ -2066,7 +2188,7 @@
                 card.dataset.expanded=String(expanded);
                 extra.hidden=!expanded;
                 toggle.setAttribute('aria-expanded',String(expanded));
-                toggle.setAttribute('aria-label',t(expanded?'collapseTask':'expandTask'));
+                toggle.setAttribute('aria-label',t(expanded?'collapseTask':'expandTask')+' '+(card.querySelector('.task-number')?.textContent||''));
                 return;
             }
             const b=e.target.closest('[data-action]');if(!b||!canFeatures()||taskBusy)return;const id=b.dataset.id,current=epoch,[action,state]=b.dataset.action.split('|');
@@ -2217,7 +2339,7 @@
             if (window.hgEgress?.ocupado() || scanning || openingCamera || stream || busy || cartBusy || taskBusy || ackInFlight ||
                 cartConfirmResolve || taskConfirmResolve || hasUnseenTaskNotices() || ackPending.size) return false;
             if (cartDraft.size || taskDraft.size || taskReasonDraft.size || taskPeople.size ||
-                !$('taskForm').classList.contains('hide') || $('cartCode').value.trim()) return false;
+                $('taskDialog').open || $('cartCode').value.trim()) return false;
             if ($('manual').value.trim() && $('manual').value.trim() !== lastCode) return false;
             if (['taskTitle','taskDescription','taskCode','taskProduct'].some(id => $(id).value.trim())) return false;
             if ($('hgDiagnostico').open || $('cartMsg').classList.contains('bad') && $('cartMsg').textContent) return false;

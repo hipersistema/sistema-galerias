@@ -4,7 +4,9 @@ import { pathToFileURL } from 'node:url';
 
 // Lista explícita: nunca publicar los servicios Node, sus credenciales o sus registros.
 const archivos = [
+  'icons/Excel 50.png', 'icons/Excel 100.png',
   'alarmas.js',
+  'pedidos.html', 'pedidos.css', 'pedidos.js', 'pedidos-export.js',
   'manifest.webmanifest', 'sw.js', 'pwa.js', 'avisos.js', 'offline.html', 'instalar.html', 'instalar.js',
   'galerias-180.png', 'galerias-192.png', 'galerias-512.png',
   'index.html', 'consulta.html', 'auditoria.html', 'descuentos.html', 'proveedores.html',
@@ -19,6 +21,7 @@ export async function publicar(destino, sha, numero) {
   if (!/^[a-f0-9]{40}$/.test(sha) || !Number.isSafeInteger(numero) || numero < 1) throw Error('Versión inválida');
   // Directorio nuevo para evitar arrastrar archivos de otra publicación.
   await mkdir(destino);
+  await mkdir(join(destino, 'icons'));
   for (const archivo of archivos) {
     const salida = join(destino, archivo);
     if (archivo === 'sw.js') {
@@ -31,6 +34,7 @@ export async function publicar(destino, sha, numero) {
       continue;
     }
     let html = await readFile(archivo, 'utf8');
+    if (archivo === 'pedidos.html') html = html.replace('href="pedidos.css"', `href="pedidos.css?v=${sha}"`);
     if (archivo === 'consulta.html') {
       if (!html.includes('content="local" data-build="0"')) throw Error('Falta marcador de Consulta');
       html = html.replace('content="local" data-build="0"', `content="${sha}" data-build="${numero}"`);

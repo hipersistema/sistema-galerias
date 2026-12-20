@@ -2383,6 +2383,29 @@
             box-shadow: 0 6px 14px rgba(22, 128, 60, .28)
         }
 
+        #tab-empleados .ph-asig { flex-wrap: wrap }
+        #tab-empleados .ph-txt { flex-basis: 190px }
+        .emp-actions { display: flex; flex-wrap: wrap; gap: 12px; max-width: 100% }
+        .emp-actions .btn { min-height: 50px; justify-content: center; white-space: normal }
+        .btn.btn-excel {
+            background: white;
+            color: #105c38;
+            border: 1px solid #197045;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: none;
+        }
+        .emp-actions .btn-excel { padding: 12px 18px; font-size: 1rem }
+        .btn-excel:hover:enabled { background: #f0faf4; text-decoration: underline }
+        .btn-excel:active:enabled { box-shadow: inset 0 0 0 2px currentColor }
+        .btn-excel:focus-visible { outline: 3px solid #105c38; outline-offset: 3px }
+        [data-theme=dark] .btn-excel:focus-visible { outline-color: white }
+        .btn-excel:disabled { cursor: not-allowed; border-style: dashed }
+        @media (max-width: 980px) {
+            .emp-actions { width: 100% }
+            .emp-actions .btn { flex: 1 1 210px }
+        }
+
         .btn-new:hover {
             background: #0f6a31
         }
@@ -3355,7 +3378,7 @@
         #tab-rrhh .rh-hhead p { margin: 0; color: var(--muted); font-size: .95rem }
         #tab-rrhh .rh-htools { margin-bottom: 14px }
         #tab-rrhh .rh-htools .dr select { width: auto; height: auto; padding: 0 4px; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--text); font-weight: 600; cursor: pointer }
-        #tab-rrhh .rh-exp { gap: 8px }
+        #tab-rrhh .rh-exp { gap: 8px; font-size: 1rem }
 
         #tab-rrhh .rh-card { padding: 0; margin-bottom: 0; overflow: hidden }
         #tab-rrhh .rh-card .tw { border: 0; border-radius: 0; overflow-x: auto; overflow-y: hidden }
@@ -3633,17 +3656,10 @@
                                     <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" />
                                     <rect x="6" y="14" width="12" height="8" rx="1" />
                                 </svg>Imprimir Pase de Salida</button>
-                            <button type="button" class="btn btn-outg" onclick="exportarExcelAbonados()"><svg
-                                    class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none"
-                                    stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
-                                    <path d="M14 2v4a2 2 0 0 0 2 2h4" />
-                                    <path d="M8 13h2" />
-                                    <path d="M14 13h2" />
-                                    <path d="M8 17h2" />
-                                    <path d="M14 17h2" />
-                                </svg>Exportar a Excel</button>
+                            <button type="button" class="btn btn-excel" id="btnExcelAbonados">
+                                <img src="icons/Excel%2050.png" srcset="icons/Excel%20100.png 2x" width="20" height="20" alt="">
+                                <span aria-live="polite">Exportar a Excel</span>
+                            </button>
                         </div>
                     </div>
 
@@ -3683,6 +3699,11 @@
                             <h2>Empleados</h2>
                             <p>Gestiona el personal de la tienda.</p>
                         </div>
+                        <div class="emp-actions">
+                        <button type="button" class="btn btn-excel" id="btnExcelEmp">
+                            <img src="icons/Excel%2050.png" srcset="icons/Excel%20100.png 2x" width="24" height="24" alt="">
+                            <span aria-live="polite">Exportar a Excel</span>
+                        </button>
                         <button type="button" class="btn btn-new" id="btnAddEmpleado" onclick="abrirAddEmpleado()"><svg
                                 class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -3691,6 +3712,7 @@
                                 <line x1="19" x2="19" y1="8" y2="14" />
                                 <line x1="22" x2="16" y1="11" y2="11" />
                             </svg>Agregar empleado</button>
+                        </div>
                     </section>
 
                     <div class="card filt">
@@ -3916,7 +3938,10 @@
                                     <option value="">Todas</option>
                                 </select>
                             </div>
-                            <button type="button" class="btn btn-new rh-exp" onclick="exportarHistorialExcel()"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg>Exportar a Excel</button>
+                            <button type="button" class="btn btn-excel rh-exp" id="btnExcelHistorial">
+                                <img src="icons/Excel%2050.png" srcset="icons/Excel%20100.png 2x" width="20" height="20" alt="">
+                                <span aria-live="polite">Exportar a Excel</span>
+                            </button>
                         </div>
                         <div class="card tcard rh-card">
                             <div class="tw">
@@ -5049,32 +5074,6 @@
         }
 
         // ===== EXPORTAR A EXCEL: cédula, nombre y abonado =====
-        function exportarExcelAbonados() {
-            if (typeof XLSX === 'undefined') return toast('No se cargó la librería de Excel. Revisa tu conexión.', true);
-            const cuentas = obtenerCuentasConsolidadas(listaEstadoCuentas());
-            if (!cuentas.length) return toast('No hay cuentas para exportar en el rango de fechas seleccionado', true);
-
-            const filas = [...cuentas]
-                .sort((a, b) => String(a.nombreEmpleado).localeCompare(String(b.nombreEmpleado), 'es'))
-                .map(c => ({
-                    'Cédula': String(c.cedula),
-                    'Nombre del trabajador': c.nombreEmpleado,
-                    'Abonado': Number(c.totalAbonado.toFixed(2))
-                }));
-
-            const ws = XLSX.utils.json_to_sheet(filas);
-            ws['!cols'] = [{ wch: 14 }, { wch: 44 }, { wch: 14 }];
-            for (let r = 2; r <= filas.length + 1; r++) {
-                const celda = ws['C' + r];
-                if (celda) celda.z = '0.00';
-            }
-
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Abonados');
-            XLSX.writeFile(wb, 'abonados_' + today() + '.xlsx');
-            toast('Excel exportado: ' + filas.length + ' trabajador(es)');
-        }
-
         function cerrarModalLogin() { closeM('loginModal'); document.body.style.overflow = ''; }
 
         function toggleUserMenu() {
@@ -5282,6 +5281,7 @@
                 return { tope: TOPE_GENERAL, nuevo: false };
             }
 
+            window.topeEmpleado = topeEmpleado;
             window.topeTexto = function (emp) {
                 const t = topeEmpleado(emp);
                 if (t.tope === Infinity) return '<span class="badge b-ok">Ilimitado</span>';
@@ -5722,96 +5722,21 @@
                 }).join('') : '<tr><td colspan="7" class="empty">Aún no hay descuentos registrados en el historial.</td></tr>';
             };
 
-            // ===== EXPORTAR HISTORIAL A EXCEL (estilo pase de salida) =====
-            window.exportarHistorialExcel = async function () {
-                if (typeof ExcelJS === 'undefined') return toast('No cargó ExcelJS. Revisa la conexión.', true);
-                const nom = $('selHistNomina').value;
+            window.filasHistorialExcel = async function (nom) {
                 let filas = [];
                 if (hayDB()) {
                     for (let from = 0; ; from += 1000) {
-                        let q = supabaseClient.from('historial_descuentos').select('*').eq('anulado', false);
+                        let q = supabaseClient.from('historial_descuentos')
+                            .select('cedula,nombre_empleado,creado_en,monto_total,nomina_pago').eq('anulado', false);
                         if (nom) q = q.eq('nomina_pago', nom);
                         const { data, error } = await q.order('creado_en', { ascending: true }).range(from, from + 999);
-                        if (error) { console.error(error); return toast('No se pudo leer el historial: ' + error.message, true); }
+                        if (error) throw error;
                         filas.push(...data);
                         if (data.length < 1000) break;
                     }
                 } else filas = lista.filter(h => !h.anulado && (!nom || h.nomina_pago === nom)).reverse();
-                if (!filas.length) return toast('No hay descuentos para exportar', true);
-
-                const L = { style: 'thin', color: { argb: 'FF777777' } }, bd = { top: L, left: L, bottom: L, right: L };
-                const F = (sz, bold) => ({ name: 'Arial', size: sz, bold: !!bold });
-                const wb = new ExcelJS.Workbook();
-                const ws = wb.addWorksheet('Historial', {
-                    views: [{ showGridLines: false }],
-                    pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
-                });
-                ws.columns = [{ width: 6 }, { width: 14 }, { width: 42 }, { width: 20 }, { width: 13 }, { width: 14 }, { width: 22 }];
-                ws.getRow(1).height = 28; ws.getRow(2).height = 22;
-
-                // Logo
-                try {
-                    const buf = await (await fetch('logo.png')).arrayBuffer();
-                    ws.addImage(wb.addImage({ buffer: buf, extension: 'png' }), { tl: { col: 0.1, row: 0.1 }, ext: { width: 110, height: 52 } });
-                } catch (e) { }
-
-                // Título
-                const total = filas.reduce((a, h) => a + num(h.monto_total), 0);
-                ws.mergeCells('C1:F1'); ws.mergeCells('C2:F2');
-                Object.assign(ws.getCell('C1'), { value: 'HISTORIAL DE DESCUENTOS DE EMPLEADOS', font: F(14, true), alignment: { horizontal: 'center', vertical: 'middle' } });
-                Object.assign(ws.getCell('C2'), {
-                    value: (nom ? 'Nómina del ' + fmtFecha(nom) : 'Todas las nóminas') + '  ·  Descuentos: ' + filas.length + '  ·  Total: $' + total.toFixed(2),
-                    font: F(9), alignment: { horizontal: 'center', vertical: 'top' }
-                });
-
-                // Caja de fecha
-                Object.assign(ws.getCell('G1'), { value: 'FECHA', font: F(7, true), alignment: { horizontal: 'center', vertical: 'bottom' } });
-                Object.assign(ws.getCell('G2'), { value: fmtFecha(today()), font: F(11, true), alignment: { horizontal: 'center', vertical: 'top' } });
-                const M = { style: 'medium', color: { argb: 'FF000000' } };
-                ws.getCell('G1').border = { top: M, left: M, right: M };
-                ws.getCell('G2').border = { bottom: M, left: M, right: M };
-                for (let c = 1; c <= 6; c++) ws.getRow(2).getCell(c).border = { bottom: { style: 'medium', color: { argb: 'FF123E1B' } } };
-
-                // Encabezado de la tabla
-                const hr = ws.getRow(4); hr.height = 20;
-                ['NRO', 'CÉDULA', 'EMPLEADO', 'FECHA Y HORA', 'MONTO', 'NÓMINA', 'REGISTRADO POR'].forEach((t, i) => {
-                    const c = hr.getCell(i + 1);
-                    c.value = t; c.font = F(9, true); c.border = bd;
-                    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE5E7EB' } };
-                    c.alignment = { horizontal: i === 2 ? 'left' : 'center', vertical: 'middle' };
-                });
-
-                // Filas
-                filas.forEach((h, i) => {
-                    const r = ws.getRow(5 + i); r.height = 18;
-                    const vals = [i + 1, String(h.cedula), h.nombre_empleado || '', fh(h.creado_en), num(h.monto_total), h.nomina_pago ? fmtFecha(h.nomina_pago) : '—', h.usuario_nombre || h.usuario_email || '—'];
-                    vals.forEach((val, j) => {
-                        const c = r.getCell(j + 1);
-                        c.value = val; c.border = bd; c.font = F(9, j === 1);
-                        c.alignment = { horizontal: j === 2 ? 'left' : 'center', vertical: 'middle' };
-                        if (j === 4) c.numFmt = '"$"#,##0.00';
-                        if (i % 2 === 0) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF3EF' } };
-                    });
-                });
-
-                // Total
-                const tr = 5 + filas.length;
-                ws.mergeCells('A' + tr + ':D' + tr);
-                for (let j = 1; j <= 7; j++) {
-                    const c = ws.getRow(tr).getCell(j);
-                    c.border = bd; c.font = F(10, true);
-                    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE5E7EB' } };
-                    c.alignment = { horizontal: 'center', vertical: 'middle' };
-                }
-                ws.getCell('A' + tr).value = 'TOTAL';
-                Object.assign(ws.getCell('E' + tr), { value: { formula: 'SUM(E5:E' + (tr - 1) + ')', result: total }, numFmt: '"$"#,##0.00' });
-
-                const out = await wb.xlsx.writeBuffer();
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-                a.download = 'historial_descuentos_' + (nom || 'todas') + '_' + today() + '.xlsx';
-                a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-                toast('Excel exportado: ' + filas.length + ' descuento(s)');
+                return filas.map((h, i) => [i + 1, String(h.cedula ?? ''), h.nombre_empleado || '',
+                    fh(h.creado_en), num(h.monto_total), h.nomina_pago ? fmtFecha(h.nomina_pago) : '']);
             };
 
             $('tablaHistorial').addEventListener('click', e => {
@@ -8124,9 +8049,157 @@
             const g = id => document.getElementById(id);
             const usd = n => '$' + Number(n).toFixed(2);
 
-            // --- Listado: misma lógica de búsqueda (cédula/nombre) y paginación de siempre + filtro por cargo real ---
-            window.renderBases = function () {
+            function empleadosFiltrados() {
                 const fe = (g('filtroEmp').value || '').toLowerCase();
+                const cargo = g('filtroCargoEmp').value;
+                return window.empleados.filter(e => (e.cedula + ' ' + e.nombre).toLowerCase().includes(fe) && (!cargo || normCargo(e.cargo) === cargo));
+            }
+
+            async function prepararListado(id) {
+                if (id === 'btnExcelHistorial') {
+                    const nom = g('selHistNomina').value;
+                    const filas = await window.filasHistorialExcel(nom);
+                    return {
+                        filas, hoja: 'Historial', titulo: 'Historial de descuentos', archivo: `historial_descuentos_${nom || 'todas'}`,
+                        resumen: `${nom ? 'Nómina del ' + fmtFecha(nom) : 'Todas las nóminas'}     Descuentos: ${filas.length}`,
+                        columnas: ['N.º', 'Cédula', 'Empleado', 'Fecha y hora', 'Monto', 'Nómina'],
+                        anchos: [9, 18, 46, 30, 20, 20], izquierda: [3], importe: 5, total: 'Total descontado',
+                        vacio: 'No hay descuentos para exportar.', exito: 'Descuentos exportados'
+                    };
+                }
+                if (id === 'btnExcelAbonados') {
+                    const filas = obtenerCuentasConsolidadas(listaEstadoCuentas())
+                        .sort((a, b) => String(a.nombreEmpleado).localeCompare(String(b.nombreEmpleado), 'es'))
+                        .map(c => [String(c.cedula), String(c.nombreEmpleado), Number(c.totalAbonado.toFixed(2))]);
+                    return {
+                        filas, hoja: 'Abonados', titulo: 'Abonos por trabajador', archivo: 'abonados',
+                        columnas: ['Cédula', 'Nombre del trabajador', 'Abonado'],
+                        anchos: [25, 44, 21], izquierda: [2], importe: 3, total: 'Total abonado',
+                        vacio: 'No hay cuentas para exportar en el período seleccionado.', exito: 'Cuentas exportadas'
+                    };
+                }
+                const filas = empleadosFiltrados().map((emp, i) => {
+                    const ingreso = fechaISO(emp.fechaIngreso);
+                    const { tope } = topeEmpleado(emp);
+                    return [i + 1, String(emp.cedula ?? ''), String(emp.nombre ?? ''), normCargo(emp.cargo),
+                        ingreso ? new Date(ingreso + 'T00:00:00Z') : null, Number.isFinite(tope) ? tope : 'Ilimitado'];
+                });
+                return {
+                    filas, hoja: 'Empleados', titulo: 'Listado de empleados', archivo: 'Listado_Empleados',
+                    columnas: ['N.º', 'Cédula', 'Nombre completo', 'Cargo', 'Fecha de ingreso', 'Tope de descuento'],
+                    anchos: [9, 18, 38, 22, 23, 25], izquierda: [3, 4], importe: 6,
+                    vacio: 'No hay empleados para exportar.', exito: 'Empleados exportados'
+                };
+            }
+
+            async function crearExcelListado(reporte, fecha) {
+                const { filas, anchos, izquierda, importe } = reporte;
+                const abonados = reporte.hoja === 'Abonados';
+                const libro = new ExcelJS.Workbook();
+                const hoja = libro.addWorksheet(reporte.hoja, {
+                    views: [{ state: 'frozen', ySplit: 4, showGridLines: false }],
+                    pageSetup: { orientation: abonados ? 'portrait' : 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '4:4', horizontalCentered: true }
+                });
+                for (const col of izquierda) {
+                    const max = col === 4 ? 35 : 58;
+                    anchos[col - 1] = filas.reduce((w, fila) => Math.min(max, Math.max(w, fila[col - 1].length + 5)), anchos[col - 1]);
+                }
+                hoja.columns = anchos.map(width => ({ width }));
+                const verde = 'FF105C38';
+                const inicio = abonados ? 'B' : 'C';
+                const fin = abonados ? 'C' : 'F';
+                hoja.mergeCells(`${inicio}1:${fin}1`);
+                hoja.mergeCells(`${inicio}2:${fin}2`);
+                hoja.getRow(1).height = 32;
+                hoja.getRow(2).height = 21;
+                hoja.getRow(3).height = 9;
+                const titulo = hoja.getCell(inicio + '1');
+                titulo.value = reporte.titulo;
+                titulo.font = { name: 'Calibri', size: 20, bold: true, color: { argb: verde } };
+                const resumen = hoja.getCell(inicio + '2');
+                resumen.value = `Fecha: ${fecha.split('-').reverse().join('/')}     ` + (reporte.resumen || `Total de empleados: ${filas.length}`);
+                resumen.font = { name: 'Calibri', size: 11, color: { argb: 'FF374743' } };
+
+                const respuesta = await fetch('logo-habladores.png');
+                if (!respuesta.ok) throw new Error('Logo no disponible');
+                const png = await respuesta.blob();
+                const imagen = await createImageBitmap(png);
+                const escala = Math.min(158 / imagen.width, 62 / imagen.height);
+                const logo = libro.addImage({ buffer: await png.arrayBuffer(), extension: 'png' });
+                hoja.addImage(logo, { tl: { col: 0.15, row: 0.15 }, ext: { width: imagen.width * escala, height: imagen.height * escala } });
+                imagen.close();
+
+                const linea = { style: 'thin', color: { argb: 'FFB6C9C0' } };
+                const encabezado = hoja.getRow(4);
+                encabezado.values = reporte.columnas;
+                encabezado.height = 26;
+                const moneda = '"$"#,##0.00';
+                let centavos = 0;
+                filas.forEach(valores => {
+                    const fila = hoja.addRow(valores);
+                    fila.height = 22;
+                    fila.getCell(abonados ? 1 : 2).numFmt = '@';
+                    if (reporte.hoja === 'Empleados') fila.getCell(5).numFmt = 'dd/mm/yyyy';
+                    fila.getCell(importe).numFmt = moneda;
+                    if (reporte.total) centavos += Math.round(valores[importe - 1] * 100);
+                });
+                const ultima = hoja.rowCount;
+                hoja.autoFilter = `A4:${fin}${ultima}`;
+                if (reporte.total) {
+                    const letra = hoja.getColumn(importe).letter;
+                    const total = hoja.addRow(anchos.map(() => ''));
+                    total.height = 26;
+                    total.getCell(izquierda[0]).value = reporte.total;
+                    total.getCell(importe).value = { formula: `SUBTOTAL(109,${letra}5:${letra}${ultima})`, result: centavos / 100 };
+                    total.getCell(importe).numFmt = moneda;
+                }
+                hoja.eachRow(fila => {
+                    if (fila.number < 4) return;
+                    const cabecera = fila.number === 4;
+                    const total = fila.number > ultima;
+                    fila.eachCell({ includeEmpty: true }, (celda, col) => {
+                        celda.font = { name: 'Calibri', size: 11, bold: cabecera || total, color: { argb: cabecera ? 'FFFFFFFF' : total ? verde : 'FF20332B' } };
+                        celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: cabecera ? verde : 'FFFFFFFF' } };
+                        celda.border = { top: linea, bottom: linea, left: linea, right: linea };
+                        const horizontal = izquierda.includes(col) ? 'left' : col === importe && !cabecera ? 'right' : 'center';
+                        celda.alignment = { vertical: 'middle', horizontal, indent: horizontal === 'center' ? 0 : 1, shrinkToFit: true };
+                    });
+                });
+                return libro.xlsx.writeBuffer();
+            }
+
+            async function exportarListado() {
+                if (!window.ExcelJS) return toast('No se cargó Excel. Revisa tu conexión y recarga la página.', true);
+                const etiqueta = this.querySelector('span');
+                const texto = etiqueta.textContent;
+                this.disabled = true;
+                this.setAttribute('aria-busy', 'true');
+                etiqueta.textContent = 'Preparando…';
+                try {
+                    const fecha = today();
+                    const reporte = await prepararListado(this.id);
+                    if (!reporte.filas.length) return toast(reporte.vacio, true);
+                    const datos = await crearExcelListado(reporte, fecha);
+                    const enlace = document.createElement('a');
+                    enlace.href = URL.createObjectURL(new Blob([datos], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+                    enlace.download = `${reporte.archivo}_${fecha}.xlsx`;
+                    enlace.click();
+                    setTimeout(() => URL.revokeObjectURL(enlace.href), 30000);
+                    toast(`${reporte.exito}: ${reporte.filas.length}`);
+                } catch (error) {
+                    console.error('Exportación a Excel:', error);
+                    toast('No se pudo generar el Excel. Revisa tu conexión e inténtalo de nuevo.', true);
+                } finally {
+                    etiqueta.textContent = texto;
+                    this.removeAttribute('aria-busy');
+                    this.disabled = false;
+                }
+            }
+            g('btnExcelEmp').addEventListener('click', exportarListado);
+            g('btnExcelAbonados').addEventListener('click', exportarListado);
+            g('btnExcelHistorial').addEventListener('click', exportarListado);
+
+            window.renderBases = function () {
                 const sel = g('filtroCargoEmp');
                 const cargos = [...new Set(window.empleados.map(e => normCargo(e.cargo)))].sort((a, b) => a.localeCompare(b, 'es'));
                 const firma = cargos.join('|');
@@ -8143,7 +8216,7 @@
                 g('empCount').textContent = fmtN(n) + (n === 1 ? ' trabajador' : ' trabajadores');
                 g('btnLimpiarEmp').hidden = !(g('filtroEmp').value || cargo);
 
-                const le = window.empleados.filter(e => (e.cedula + ' ' + e.nombre).toLowerCase().includes(fe) && (!cargo || normCargo(e.cargo) === cargo));
+                const le = empleadosFiltrados();
                 pagEmp = Math.min(Math.max(pagEmp, 1), Math.ceil(le.length / POR_PAG) || 1);
                 const ve = le.slice((pagEmp - 1) * POR_PAG, pagEmp * POR_PAG);
 

@@ -16,7 +16,8 @@ test('Pages genera versión coherente y publica sólo recursos de la web',async 
     const destino=join(dir,'web');
     await publicar(destino,nueva,42);
     const archivos=await readdir(destino);
-    assert(archivos.every(a=>/^[^./][^/]*\.(js|html|png)$/.test(a)||['version.json','manifest.webmanifest'].includes(a)));
+    assert(archivos.every(a=>/^[^./][^/]*\.(js|html|png)$/.test(a)||['version.json','manifest.webmanifest','pedidos.css','icons'].includes(a)));
+    assert.deepEqual((await readdir(join(destino,'icons'))).sort(),['Excel 100.png','Excel 50.png']);
     const manifest=JSON.parse(await readFile(join(destino,'manifest.webmanifest')));
     assert.equal(manifest.start_url,'./index.html');
     assert.equal(manifest.scope,'./');
@@ -26,7 +27,8 @@ test('Pages genera versión coherente y publica sólo recursos de la web',async 
         assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`,icono.sizes);
     }
     const paginas=archivos.filter(a=>a.endsWith('.html') && a!=='offline.html');
-    assert.equal(paginas.length,9);
+    assert.equal(paginas.length,10);
+    assert(paginas.includes('pedidos.html'));
     const instalador=await readFile(join(destino,'instalar.html'),'utf8');
     assert(instalador.includes(`src="instalar.js?v=${nueva}"`));
     assert.doesNotMatch(instalador,/supabase|conexion\.js/i);
@@ -214,6 +216,19 @@ test('Escáner: recuperar un aviso perdido y cancelar al salir sin repetir INSER
     const pendiente=servicio.pedir('B',()=>true);
     await new Promise(r=>setImmediate(r));servicio.cerrar();
     await assert.rejects(pendiente,/Sesión finalizada/);assert.equal(registro.fichas,1);assert(registro.cerrado);
+});
+
+test('Tareas: la referencia se conserva al pasar al historial y no se inventa antes de migrar',async()=>{
+    let migrado=false;
+    const db={from:()=>({select(columnas){this.columnas=columnas.split(',');return this},or(){return this},order(){return this},range(){
+        const numero=this.columnas.includes('numero_tarea');
+        if(numero&&!migrado)return {error:{code:'42703',message:'column tareas.numero_tarea does not exist'}};
+        return {data:[{id:'abc',...(numero?{numero_tarea:42}:{})}]};
+    }})};
+    assert.equal((await datos.activas(db,'uno',[],null))[0].numero_tarea,undefined);
+    migrado=true;
+    assert.equal((await datos.activas(db,'uno',[],null))[0].numero_tarea,42);
+    assert.equal((await datos.historial(db,'uno',true,1)).data[0].numero_tarea,42);
 });
 
 test('Tareas: reconciliar altas, bajas y modificaciones sin volver a descargar las que no cambiaron',async()=>{

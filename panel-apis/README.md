@@ -1,0 +1,11 @@
+# Panel de APIs 2.0 · Windows x64
+
+1. Sal del panel antiguo desde la bandeja del sistema. Verifica que terminó y que no quedan instancias de sus scripts. No ejecutes ambos paneles juntos.
+2. En `C:\entrega_api_supermercado` respalda `panel_config.json` y renombra la carpeta `PanelAPIs` a `PanelAPIs_respaldo`. Extrae el ZIP en una carpeta temporal y copia solo la carpeta nueva `PanelAPIs` completa (incluye `_internal`) al directorio de las APIs.
+3. Ejecuta `C:\entrega_api_supermercado\PanelAPIs\PanelAPIs.exe`. El panel lee `panel_config.json` un nivel arriba del ejecutable. Inicia los servicios con `encendido: true`. Usa `node` del JSON si está configurado o busca `node\node.exe`, `node.exe` y el PATH. Las rutas `archivo` y `cwd` son relativas a la carpeta del JSON. Conserva los scripts, `.env` y dependencias existentes allí.
+4. Verifica el contador, desplázate hasta **Pedidos de Compras** y activa su interruptor cuando esté lista la base de datos. **Registro** muestra el final de `logs\pedidos.log`. El indicador verde significa proceso en ejecución; comprueba las publicaciones en el registro. **Actualizar lista** (F5) relee el JSON, conserva los procesos sin cambios y detiene los eliminados. Usa un `id` único de letras, números, guion o guion bajo por servicio.
+5. Minimizar o cerrar con X envía el panel a la bandeja. Para terminar los procesos administrados usa **Salir**. Los interruptores se recuerdan. El acceso de inicio anterior sirve si conserva la ruta. Para crearlo o quitarlo copia el BAT correspondiente junto al JSON y ejecútalo. Inicia al abrir sesión de Windows.
+
+La RAM corresponde a los procesos Node principales. Los registros rotan cada 2 MiB con tres copias. El panel reintenta un fallo a los 10 segundos y duplica la espera hasta cinco minutos. Reiniciar y apagar terminan el árbol de procesos; evita hacerlo durante una publicación. Para volver al original usa **Salir**, restaura la carpeta anterior y la copia del JSON.
+
+Fuentes en `panel-apis/` del repositorio. Para recompilar usa `compilar_exe.bat` desde el repositorio con Python x64, Tk y el lanzador `py`. Genera `dist\PanelAPIs` y `PanelAPIs-2.0.zip`. La PC de destino solo necesita el entorno Node existente.
