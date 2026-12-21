@@ -93,8 +93,8 @@
   Object.assign(es, { create: '+ Habladores', prepare: 'Preparar', own: 'Por ahora solo puedes ver tus solicitudes. La recepción general y la impresión se habilitarán en la siguiente etapa.' }); Object.assign(zh, { create: '+ 价签', prepare: '准备', own: '目前仅可查看自己的申请。下一阶段开放通用接收和打印。' });
   Object.assign(es, { title: 'Centro de impresión', intro: 'Revisa las solicitudes y envíalas a la cola de impresión POS-80.', create: 'Nueva preparación', ack: 'Marcar todas recibidas', prepare: 'Revisar', own: 'Revisa los productos y decide si autorizas la impresión o rechazas la solicitud.', requested: 'Cantidad', article: 'Artículo', price: 'Precio Ref.', total: 'Total', mix: 'Intercalar habladores', print: 'Autorizar y enviar a POS-80', reject: 'Rechazar', reason: 'Motivo del rechazo', rejectYes: 'Confirmar rechazo', back: 'Volver', backList: 'Volver a solicitudes', authorized: 'Impresión autorizada. Enviada a la cola de la POS-80.', rejected: 'Solicitud rechazada. No se enviará a imprimir.', actionError: 'No se pudo completar la operación. Cierra y vuelve a abrir el centro y comprueba el estado antes de repetir.', invalid: 'Cantidad inválida (1–999).', needReason: 'Indica un motivo de rechazo.', waitPrint: 'Orden autorizada. Esperando resultado del servicio.', completed: 'Impresa', cancelled: 'Rechazada', recent: 'Historial', retrySame: 'Si la respuesta se perdió, vuelve a intentar con las mismas cantidades.', printHint: 'Esta acción envía la orden a la POS-80; no abre una impresión local.', attention: 'Por atender', printing: 'En impresión', history: 'Historial', selectRequest: 'Selecciona una solicitud para revisar sus productos.', noAttention: 'No hay solicitudes por atender.', noPrinting: 'No hay solicitudes en impresión.', noHistory: 'No hay resultados recientes.', request: 'Solicitud', productSummary: '{products} producto(s) · {copies} hablador(es)', new: 'Nueva', recibida: 'Recibida' });
   Object.assign(zh, { title: '打印中心', intro: '审核申请并发送到 POS-80 打印队列。', create: '新建准备', ack: '全部标记为已接收', prepare: '审核', own: '查看商品，授权打印或拒绝申请。', requested: '数量', article: '商品', price: '参考售价', total: '总计', mix: '交错打印价签', print: '授权并发送至 POS-80', reject: '拒绝', reason: '拒绝原因', rejectYes: '确认拒绝', back: '返回', backList: '返回申请列表', authorized: '已授权打印，已加入 POS-80 队列。', rejected: '申请已拒绝，不会打印。', actionError: '操作未完成，请重新打开打印中心并核对状态后再试。', invalid: '份数必须为 1–999 的整数。', needReason: '请输入拒绝原因。', waitPrint: '已授权，等待打印服务处理。', completed: '已打印', cancelled: '已拒绝', recent: '历史记录', retrySame: '若响应丢失，请使用相同份数重试。', printHint: '此操作将订单发送至 POS-80，不会打开本地打印窗口。', attention: '待处理', printing: '打印中', history: '历史记录', selectRequest: '请选择一项申请查看商品。', noAttention: '没有待处理的申请。', noPrinting: '没有正在打印的申请。', noHistory: '没有最近结果。', request: '申请', productSummary: '{products} 个商品 · {copies} 张价签', new: '新申请', recibida: '已接收' });
-  Object.assign(es, { transferTitle: 'Transferencias', transferInfo: 'El módulo de solicitudes de transferencia aún no está conectado.', changes: 'Cambios pendientes de sincronizar…' });
-  Object.assign(zh, { transferTitle: '调拨申请', transferInfo: '调拨申请模块尚未连接。', changes: '有更新，等待同步…' });
+  Object.assign(es, { transferTitle: 'Transferencias', changes: 'Cambios pendientes de sincronizar…' });
+  Object.assign(zh, { transferTitle: '调拨申请', changes: '有更新，等待同步…' });
   const tr = k => (document.documentElement.lang.startsWith('zh') ? zh : es)[k] || k;
   Object.assign(es,{printAll:'Imprimir todas',reprint:'Reimprimir',batchConfirm:'Enviar a la POS-80',copyConfirm:'Reimprimir con los precios y copias originales de la solicitud',queuedOk:'Enviado a la cola',batchFail:'Envíos confirmados antes de detener el lote',resolveDraft:'Termina o cancela el rechazo antes de imprimir todas.'});
   Object.assign(zh,{printAll:'全部打印',reprint:'重新打印',batchConfirm:'发送到 POS-80',copyConfirm:'按原价格与份数重新打印申请',queuedOk:'已加入打印队列',batchFail:'批量停止前已确认的申请数量',resolveDraft:'请先完成或取消拒绝操作。'});
@@ -131,7 +131,10 @@
   }
   let alertRows = [], alertKnown = false, alertError = false, alertLoading = false, renderDeferred = false, revision = 0, listChanged = false, lastAlertAt = 0;
   const awaiting = () => alertRows.filter(r => ['pendiente', 'recibida'].includes(r.estado));
-  function renderTransfer() { if (!transferDlg.open) return; $('hgTransferTitle').textContent = tr('transferTitle'); $('hgTransferInfo').textContent = tr('transferInfo'); $('hgTransferClose').setAttribute('aria-label', tr('close')); }
+  function renderTransfer() {
+    transfers.hidden = !hostVisible() || !(consultaApp ? window.hgTransfer?.visible : printRole === 'admin');
+    $('hgTransferClose').setAttribute('aria-label', tr('close'));
+  }
   // Una sola lectura de sincronización a la vez; no hay sondeo periódico.
   const syncBusy = () => loading || alertLoading || acknowledging || deciding;
   const editing = () => dlg.open && $('hpList').contains(document.activeElement) && !!document.activeElement?.matches('[data-qty],[data-reason]');
@@ -353,7 +356,7 @@
     try {
       const { data, error } = verifiedProfile !== undefined ? { data: verifiedProfile, error: null } : await db.from('perfiles').select('rol,nombre_visible').eq('id', next).maybeSingle();
       if (g !== generation) return; if (error) throw error;
-      if (!['admin', 'supervisor'].includes(data?.rol)) return;
+      if (!['admin', 'supervisor'].includes(data?.rol) || (consultaApp && typeof esAlmacen==='function' && esAlmacen())) return;
       printRole = data.rol; admin = true; render();
       channel = db.channel('hg-impresion-admin-' + next + '-' + g)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'impresion_solicitudes' }, evento => {
@@ -364,7 +367,7 @@
   }
   function openCenter(d) { if (!admin || !hostVisible()) return false; if (consultaApp && typeof stopCam === 'function') stopCam(); if (!d.open) d.showModal(); render(); unlock(); return true; }
   tickets.onclick = () => { cargaCompleta = true; activeView = 'attention'; selectedId = null; if (openCenter(dlg)) refresh(); };
-  transfers.onclick = () => openCenter(transferDlg);
+  transfers.onclick = () => { if (consultaApp) window.hgTransfer?.abrir(); else location.href='consulta.html?aviso=transferencia'; };
   $('hgTransferClose').onclick = () => transferDlg.close();
   $('hpClose').onclick = () => dlg.close();
   dlg.addEventListener('close', () => { render(); if (admin && queued) schedule(); });

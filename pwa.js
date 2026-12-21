@@ -33,7 +33,7 @@
         listo: () => limpieza,
         guardar(uid, datos) {
             localStorage.setItem(propietario, uid);
-            localStorage.setItem(preferencias(uid), JSON.stringify({ tareas: !!datos.tareas, impresion: !!datos.impresion }));
+            localStorage.setItem(preferencias(uid), JSON.stringify({ tareas: !!datos.tareas, impresion: !!datos.impresion, transferencias: !!datos.transferencias }));
         },
         olvidar(uid) {
             localStorage.removeItem(preferencias(uid));
@@ -78,7 +78,8 @@
         const respuesta = await cliente.rpc('hg_push_dispositivo', {
             accion:'guardar', suscripcion:sub.toJSON(),
             tareas:guardadas.tareas && ['admin','empleado','supervisor'].includes(rol),
-            impresion:guardadas.impresion && rol === 'admin'
+            impresion:guardadas.impresion && rol === 'admin',
+            ...(guardadas.transferencias ? {transferencias:true} : {})
         });
         if (vigente() && respuesta.data?.activo) window.hgPushDispositivo.guardar(uid, respuesta.data);
     }

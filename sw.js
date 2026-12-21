@@ -8,11 +8,13 @@ const consulta = new URL('consulta.html', base);
 const mensajes = {
     impresion: ['Nueva solicitud de habladores', 'Toca para revisar las solicitudes de impresión.'],
     tareas: ['Novedades en tus tareas', 'Toca para revisar tus tareas.'],
+    transferencia: ['Nueva solicitud de mercancía', 'Toca para ver los pedidos de almacén.'],
+    asignacion: ['Te asignaron un pedido', 'Toca para abrir Transferencias.'],
     prueba: ['Galerías', 'Las notificaciones funcionan en este dispositivo.']
 };
 
 async function yaSuena(ventanas, datos) {
-    if (datos.tipo === 'prueba') return false;
+    if (!['tareas','impresion'].includes(datos.tipo)) return false;
     const activa = ventanas.find(v => v.focused && v.visibilityState === 'visible');
     if (!activa) return false;
     return new Promise(resolve => {

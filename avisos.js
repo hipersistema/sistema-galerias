@@ -3,6 +3,7 @@
     const panel = $('pushPanel'), opciones = $('pushOpciones'), cambiar = $('pushCambiar');
     const tareas = $('pushTareas'), impresion = $('pushImpresion'), prueba = $('pushPrueba');
     const dispositivo = window.hgPushDispositivo;
+    const transferencias = $('pushTransferencias');
     let estado, registro, suscripcion, ocupado = false;
     let pendiente = new URL(location.href).searchParams.get('aviso');
 
@@ -15,6 +16,7 @@
         history.replaceState(history.state, '', url);
         if (tipo === 'tareas' && canFeatures()) selectTab('tasks');
         if (tipo === 'impresion' && isAdmin) $('hgTickets')?.click();
+        if (tipo === 'transferencia' || tipo === 'asignacion') window.hgTransfer?.abrir();
         if (tipo === 'prueba') selectTab('me');
     }
     navigator.serviceWorker?.addEventListener('message', e => {
@@ -56,6 +58,8 @@
         opciones.hidden = !activo || denegado;
         tareas.checked = activo && canFeatures() && estado.tareas;
         impresion.checked = activo && isAdmin && estado.impresion;
+        transferencias.checked = activo && estado.transferencias;
+        transferencias.disabled = ocupado;
         $('pushFilaImpresion').hidden = !isAdmin;
         $('pushFilaTareas').hidden = !canFeatures();
         cambiar.hidden = denegado || mensaje === 'pushUnsupported' || mensaje === 'pushUnavailable';
@@ -73,12 +77,13 @@
         const activar = accion === 'guardar' && !estado?.activo;
         const preferencias = {
             tareas: canFeatures() && (activar || tareas.checked),
-            impresion: isAdmin && (activar || impresion.checked)
+            impresion: isAdmin && (activar || impresion.checked),
+            ...(window.hgTransfer?.preparar ? {transferencias: activar || transferencias.checked} : {})
         };
         ocupado = true;
         let mensaje;
         try {
-            for (const el of [cambiar, tareas, impresion, prueba]) el.disabled = true;
+            for (const el of [cambiar, tareas, impresion, transferencias, prueba]) el.disabled = true;
             if (activar && await Notification.requestPermission() !== 'granted') return;
             await dispositivo.listo();
             if (inicio !== epoch) return;
@@ -121,7 +126,7 @@
         }
     }
     cambiar.onclick = () => ejecutar(!estado ? 'estado' : estado.activo ? 'borrar' : 'guardar');
-    tareas.onchange = impresion.onchange = () => ejecutar('guardar');
+    tareas.onchange = impresion.onchange = transferencias.onchange = () => ejecutar('guardar');
     prueba.onclick = () => ejecutar('prueba');
     window.hgAvisos = {
         abrirPendiente, cargar: () => ejecutar('estado'),

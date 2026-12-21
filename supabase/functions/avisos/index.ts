@@ -66,10 +66,11 @@ Deno.serve(async request => {
   }
   try {
     const { tipo, evento } = await request.json();
-    if (!['impresion','tareas','prueba'].includes(tipo) || typeof evento !== 'string' || !evento) {
+    const transferencia = tipo === 'transferencia' || tipo === 'asignacion';
+    if ((!transferencia && !['impresion','tareas','prueba'].includes(tipo)) || typeof evento !== 'string' || !evento) {
       return new Response(null, { status: 400 });
     }
-    const destinos: Destino[] = await (await rpc('hg_push_destinos', { tipo, evento })).json();
+    const destinos: Destino[] = await (await rpc(transferencia ? 'hg_transfer_destinos' : 'hg_push_destinos', { tipo, evento })).json();
     const payload = JSON.stringify({ tipo, evento, enviado: Date.now() });
     const resultados = await Promise.allSettled(destinos.map(d => enviar(d, payload)));
     const fallos = resultados.filter(r => r.status === 'rejected').length;

@@ -36,3 +36,8 @@ abonados_*.xlsx
 historial_descuentos_*.xlsx
 ~$*.xlsx
 /cloudflared.exe
+.sql
+notificaciones_push.sql
+imagenes referencia
+tests
+tools

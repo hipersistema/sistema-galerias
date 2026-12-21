@@ -82,6 +82,7 @@
 .hu-field input,.hu-field select{width:100%;padding:12px 14px;font:inherit;font-size:.92rem;color:inherit;background:#f4f6f8;border:1px solid #e2e8f0;border-radius:11px}
 .hu-field input:focus,.hu-field select:focus{outline:none;border-color:#22a24f;box-shadow:0 0 0 4px rgba(34,162,79,.18)}
 .hu-field select:disabled{opacity:.65;cursor:not-allowed}
+#huTransfer {border:0;margin:0;padding:0;grid-column:1/-1}
 .hu-pw{position:relative}
 .hu-pw input{padding-right:46px}
 .hu-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border:0;background:transparent;border-radius:8px;cursor:pointer;font-size:1rem;color:#64748b}
@@ -171,6 +172,10 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
               <label for="huRol">Rol</label>
               <select id="huRol"></select>
             </div>
+            <div class="hu-field" id="huTransfer" hidden>
+              <label for="huPerfil">Perfil operativo</label>
+              <select id="huPerfil"></select>
+            </div>
             <div class="hu-field">
               <label for="huPass" id="huPassLabel">Contraseña</label>
               <div class="hu-pw">
@@ -242,6 +247,33 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
     $('#huSub').textContent = 'Administra cuentas, roles y accesos.';
   }
 
+  let cargaPermisos = 0;
+  async function permisosTransferencia(id) {
+    const version = ++cargaPermisos;
+    const campo = $('#huTransfer');
+    campo.hidden = true;
+    if (!id || !['empleado','supervisor','admin'].includes($('#huRol').value)) return;
+    try {
+      const {data,error} = await supabaseClient.rpc('hg_transferencias',{accion:'permisos',datos:{usuario:id}});
+      if (version !== cargaPermisos || id !== editId) return;
+      if (error || !data) throw error;
+      const opciones=data.administrador?{admin:'Administrador',sistemas:'Sistemas'}:{empleado:'Empleado',pasillero:'Pasillero',almacen:'Almacenista',jefe_almacen:'Supervisor de almacén',supervisor:'Supervisor de piso',cajera:'Cajera',promotora:'Promotora',vendedora:'Vendedora'};
+      const select=$('#huPerfil');
+      select.replaceChildren(...Object.entries(opciones).map(([v,t])=>new Option(t,v)));
+      select.value=data.perfil;
+      select.dataset.original=data.perfil;
+      select.disabled=data.administrador;
+      if(data.administrador && id!==miId){
+        const propio=await supabaseClient.rpc('hg_transferencias',{accion:'permisos'});
+        if(version!==cargaPermisos)return;
+        select.disabled=!propio.data?.sistemas;
+      }
+      campo.hidden = false;
+    } catch {
+      if (version === cargaPermisos) msgForm('No se pudieron consultar los permisos de Transferencias.', 'err');
+    }
+  }
+
   function abrirForm(id) {
     editId = id || null;
     const u = editId ? usuarios.find((x) => x.id === editId) : null;
@@ -258,6 +290,8 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
     const esYo = !!u && u.id === miId;
     $('#huRol').disabled = esYo;
     if (esYo) $('#huRol').value = 'admin';
+    permisosTransferencia(editId);
+    $('#huRol').onchange = () => { $('#huTransfer').hidden = true; ++cargaPermisos; };
 
     $('#huTitulo').textContent = u ? 'Editar usuario' : 'Nuevo usuario';
     $('#huSub').textContent = u ? u.email : 'Crea una cuenta corporativa.';
@@ -360,6 +394,9 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
       ? { action: 'update', id: editId, nombre, email, rol }
       : { action: 'create', nombre, email, rol, password: pass };
     if (editId && pass) body.password = pass;
+    const permisos = editId && !$('#huTransfer').hidden && $('#huPerfil').value!==$('#huPerfil').dataset.original ? {
+      usuario:editId, perfil:$('#huPerfil').value
+    } : null;
 
     try {
       const { data, error } = await supabaseClient.functions.invoke(FN, { body });
@@ -367,6 +404,10 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
       if (data && data.error) return msgForm(data.error, 'err');
 
       const u = data && data.user;
+      if (permisos) {
+        const guardado = await supabaseClient.rpc('hg_transferencias',{accion:'permisos',datos:permisos});
+        if (guardado.error) return msgForm('La cuenta se actualizó, pero no se guardaron los permisos de Transferencias.', 'err');
+      }
       const fueEdicion = !!editId;
       if (u) {
         const i = usuarios.findIndex((x) => x.id === u.id);

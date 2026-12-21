@@ -1006,6 +1006,7 @@
                 <div class="cart-actions"><button type="button" class="btn outline-danger" id="cartEmpty" data-i18n="emptyCart"></button><button type="button" class="btn" id="cartSend" data-i18n="sendCart"></button></div></div>
                 <button class="btn" type="button" id="cartTopBtn" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg><span class="scan-sr" data-i18n="backTop"></span></button>
             </div>
+            <div id="tab-transfer" class="hide"></div>
             <div id="tab-tasks" class="hide">
                 <div id="taskMsg" class="feature-msg" role="status"></div>
                 <div class="task-toolbar hide" id="taskToolbar">
@@ -1059,6 +1060,7 @@
                     <div id="pushOpciones" hidden>
                         <label id="pushFilaImpresion" hidden><input type="checkbox" id="pushImpresion"><span data-i18n="pushPrint"></span></label>
                         <label id="pushFilaTareas" hidden><input type="checkbox" id="pushTareas"><span data-i18n="pushTasks"></span></label>
+                        <label id="pushFilaTransferencias" hidden><input type="checkbox" id="pushTransferencias"><span data-i18n="pushTransferencias"></span></label>
                         <button class="btn ghost" id="pushPrueba" type="button" data-i18n="pushTest"></button>
                     </div>
                     <button class="btn" id="pushCambiar" type="button" hidden></button>
@@ -1105,6 +1107,7 @@
                 <span data-i18n="tCart"></span>
             </button>
             <button data-tab="tasks" aria-pressed="false" aria-controls="tab-tasks" class="hide"><span class="task-icon-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 11l2 2 4-4M9 17h6"/></svg><span id="taskBadge" aria-hidden="true"></span></span><span data-i18n="tTasks"></span></button>
+            <button data-tab="transfer" aria-pressed="false" aria-controls="tab-transfer" class="hide"><span class="task-icon-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18m-5-5 5 5-5 5M21 16H3m5-5-5 5 5 5"/></svg><span id="trBadge"></span></span><span data-i18n="tTransfer"></span></button>
             <button data-tab="me" aria-pressed="false" aria-controls="tab-me"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-9 16-9 16 0"/></svg><span data-i18n="tMe"></span></button>
         </nav>
     </section>
@@ -1169,7 +1172,7 @@
             es: {
                 installApp:'Instalar aplicación',
                 alarmVolume:'Volumen de alarmas en la app', alarmTest:'Probar sonido', pushInfo:'Diagnóstico de notificaciones', pushPermission:'Permiso', pushBrowser:'Suscripción local', pushServer:'Registro en servidor', pushLast:'Último aviso', pushDelay:'Entrega estimada', pushGranted:'Concedido', pushBlocked:'Bloqueado', pushDefault:'Sin solicitar', pushYes:'Sí', pushNo:'No',
-                pushTitle:'Notificaciones', pushPrint:'Solicitudes de habladores', pushTasks:'Tareas', pushTest:'Enviar notificación de prueba',
+                pushTitle:'Notificaciones', pushPrint:'Solicitudes de habladores', pushTasks:'Tareas', pushTransferencias:'Pedidos de almacén', pushTest:'Enviar notificación de prueba',
                 pushOn:'Activar en este dispositivo', pushOff:'Desactivar en este dispositivo', pushActive:'Activadas en este dispositivo.', pushInactive:'Desactivadas en este dispositivo.',
                 pushDenied:'Permiso bloqueado. Habilita las notificaciones en los ajustes del dispositivo o del navegador.', pushUnsupported:'Instala Galerías y ábrela desde la pantalla de inicio o usa un navegador compatible.',
                 pushError:'No se pudo actualizar la configuración. Comprueba la conexión e inténtalo de nuevo.', pushUnavailable:'El servicio de notificaciones aún no está configurado.', pushRetry:'Reintentar', pushSent:'Prueba solicitada. Revisa tus notificaciones.', pushFail:'No se pudo solicitar la prueba. Espera 15 segundos y vuelve a intentarlo.',
@@ -1193,7 +1196,7 @@
             zh: {
                 installApp:'安装应用',
                 alarmVolume:'应用内提醒音量', alarmTest:'测试声音', pushInfo:'通知诊断', pushPermission:'权限', pushBrowser:'本地订阅', pushServer:'服务器注册', pushLast:'最近通知', pushDelay:'预计送达时间', pushGranted:'已允许', pushBlocked:'已阻止', pushDefault:'尚未请求', pushYes:'是', pushNo:'否',
-                pushTitle:'通知', pushPrint:'价签打印申请', pushTasks:'任务', pushTest:'发送测试通知',
+                pushTitle:'通知', pushPrint:'价签打印申请', pushTasks:'任务', pushTransferencias:'仓库订单', pushTest:'发送测试通知',
                 pushOn:'在此设备上启用', pushOff:'在此设备上停用', pushActive:'已在此设备上启用。', pushInactive:'已在此设备上停用。',
                 pushDenied:'通知权限已被阻止。请在设备或浏览器设置中允许通知。', pushUnsupported:'请安装应用并从主屏幕打开，或使用支持通知的浏览器。',
                 pushError:'无法更新设置。请检查网络并重试。', pushUnavailable:'通知服务尚未配置。', pushRetry:'重试', pushSent:'已请求测试，请查看通知。', pushFail:'测试失败，请等待15秒后重试。',
@@ -1233,7 +1236,11 @@
         Object.assign(T.zh,{printAdd:'加入购物车',cartScanButton:'扫码加入购物车'});
         Object.assign(T.es,{byName:'Por nombre',searchName:'Buscar producto por nombre',nameMin:'Escribe al menos dos caracteres.',nameEmpty:'No encontramos productos con ese nombre.',nameError:'No se pudo buscar. Pulsa Enter para reintentar.',nameLimit:'Se muestran hasta 30 productos. Escribe más para filtrar.',nameCount:'Resultados: '});
         Object.assign(T.zh,{byName:'按名称',searchName:'按名称搜索商品',nameMin:'请至少输入两个字符。',nameEmpty:'未找到匹配的商品。',nameError:'搜索失败，请按回车重试。',nameLimit:'最多显示30个商品，请输入更多字符。',nameCount:'结果：'});
-        function currentTitleKey(){ return activeTab==='me'?'tMe':activeTab==='tasks'?'tTasks':activeTab==='cart'?'tCart':activeTab==='scan'&&user?'scanTitle':'title'; }
+        T.es.tTransfer='Solicitudes';T.zh.tTransfer='调拨申请';
+        let perfilTransfer=null;
+        const esAlmacen=()=>!!perfilTransfer?.preparar;
+        const perfilesOperativos={sistemas:['Sistemas','系统管理'],almacen:['Almacén','仓库'],jefe_almacen:['Sup. Almacén','仓库主管'],pasillero:['Pasillero','过道管理员'],supervisor:['Supervisor','主管'],cajera:['Cajera','收银员'],promotora:['Promotora','促销员'],vendedora:['Vendedora','销售员']};
+        function currentTitleKey(){ return activeTab==='transfer'?'tTransfer':activeTab==='me'?'tMe':activeTab==='tasks'?'tTasks':activeTab==='cart'?'tCart':activeTab==='scan'&&user?'scanTitle':'title'; }
         function applyLang() {
             window.hgEgress?.traducir(lang);
             document.documentElement.lang = lang;
@@ -1247,13 +1254,13 @@
             $('camBtnText').textContent = scanning ? t('stopCam') : t(activeTab==='cart'?'cartScanButton':'startCam');
             $('camBtn').setAttribute('aria-pressed', String(scanning));
             $('cameraFrame').classList.toggle('is-scanning', scanning);
-            if (user) { $('roleTag').textContent = t(({admin:'rAdmin',supervisor:'rSup',recepcion:'rRec',compras:'rCompras',empleado:'rEmp'})[role]); $('meRole').textContent = $('roleTag').textContent; renderHist(); if (lastView) renderFicha(lastView.d, lastView.a); renderFeatures(); }
+            if (user) { $('roleTag').textContent = perfilesOperativos[perfilTransfer?.perfil]?.[lang==='zh'?1:0] || t(({admin:'rAdmin',supervisor:'rSup',recepcion:'rRec',compras:'rCompras',empleado:'rEmp'})[role]); $('meRole').textContent = $('roleTag').textContent; renderHist(); if (lastView) renderFicha(lastView.d, lastView.a); renderFeatures(); }
         }
         function toggleLang() { lang = lang === 'es' ? 'zh' : 'es'; store.set('lang', lang); applyLang(); }
 
         /* ---------- Sesión ---------- */
         let user = null, isAdmin = false, role = null, hasProfile = false, epoch = 0;
-        const canFeatures = () => !!user && hasProfile && ['admin','supervisor','empleado'].includes(role);
+        const canFeatures = () => !!user && hasProfile && !esAlmacen() && ['admin','supervisor','empleado'].includes(role);
         const canAssign = () => canFeatures() && ['admin','supervisor'].includes(role);
         const canViewCommercial = () => !!user && hasProfile && ['admin','supervisor','compras'].includes(role);
         async function leerRol(u) {
@@ -1273,16 +1280,22 @@
             if (!['admin','recepcion','supervisor','empleado','compras'].includes(rol)) {
                 await sb.auth.signOut({ scope:'local' }); $('lErr').textContent=t('denied'); $('login').classList.remove('hide'); return;
             }
+            const permisos=await rpc('hg_transferencias',{accion:'permisos'}).catch(()=>null);
+            if(current!==epoch)return;
+            perfilTransfer=permisos?.id===u.id?permisos:null;
             user=u; role=rol; hasProfile=!!perfil; isAdmin=rol==='admin' && hasProfile;
             window.hgEgress?.iniciar(isAdmin);
             $('meName').textContent=perfil?.nombre_visible || u.user_metadata?.display_name || u.email || '';
             $('meEmail').textContent=u.email || '';
             hist=[]; try { const h=JSON.parse(store.get('hist:'+u.id)||'[]'); if(Array.isArray(h)) hist=h.slice(0,10); } catch(e){}
             $('login').classList.add('hide'); $('app').classList.remove('hide');
-            window.hgSyncImpresionConsulta?.(u, perfil);
+            window.hgSyncImpresionConsulta?.(u, esAlmacen()?null:perfil);
+            document.querySelector('[data-tab="transfer"]').classList.toggle('hide',!esAlmacen());
             document.querySelectorAll('nav button[data-tab="cart"],nav button[data-tab="tasks"]').forEach(b=>b.classList.toggle('hide',!canFeatures()));
             syncTaskNew();
             $('lErr').textContent=''; applyLang(); startFeatures();
+            window.hgTransfer?.sesion(u);
+            if(esAlmacen())selectTab('transfer');
             window.hgAvisos?.abrirPendiente();
         }
         const loginDomain='@hipermarket.com';
@@ -1328,6 +1341,8 @@
             nameCache.clear();
             closeNameSearch();
             window.hgAvisos?.limpiar();
+            window.hgTransfer?.sesion(null);
+            perfilTransfer=null;
             escanerSesion?.cerrar();escanerSesion=null;
             pendingLoads.clear();changedTasks.clear();
             window.hgEgress?.iniciar(false);
@@ -1338,10 +1353,11 @@
         }
         $('outBtn').onclick=async()=>{ await resetSession(); await sb.auth.signOut({ scope:'local' }); };
         function selectTab(n) {
+            if(n==='transfer'&&!esAlmacen())return;
             if (['cart','tasks'].includes(n) && !canFeatures()) return;
             if(n!==activeTab) closeNameSearch();
             document.querySelectorAll('nav button').forEach(b=>{ const on=b.dataset.tab===n; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); });
-            ['scan','cart','tasks','me'].forEach(k=>$('tab-'+k).classList.toggle('hide',k!==n));
+            ['scan','cart','tasks','transfer','me'].forEach(k=>$('tab-'+k).classList.toggle('hide',k!==n));
             if(n!==activeTab){finishCartConfirm(false);stopCam(); ++tabVersion; activeTab=n; lastCode=''; lastAt=0; $('cartScanStatus').textContent='';}
             if(n==='scan'||n==='cart') $(n==='cart'?'cartCameraHome':'scanCameraHome').appendChild($('sharedScanner'));
             updateTopButton();
@@ -1412,12 +1428,15 @@
                 } finally {decoder.reset();}
             };
         }
-        async function startCam() {
-            if(openingCamera||scanning||!user||!['scan','cart'].includes(activeTab)||(activeTab==='cart'&&!canFeatures()))return;
+        let lectorExterno=null;
+        async function startCam(lector=null) {
+            if(openingCamera||scanning||!user||(!lector&&(!['scan','cart'].includes(activeTab)||(activeTab==='cart'&&!canFeatures()))))return;
+            lectorExterno=lector;
+            const fallo=async key=>{await stopCam();if(lector)lector.error(t(key));else setStatus(t(key),true);};
             closeNameSearch();
             const version=++cameraVersion; openingCamera=true; $('camBtn').disabled=true; if(canFeatures())renderCart();
             initAudio();
-            const v=$('video'), current=()=>version===cameraVersion&&!!user;
+            const v=lector?.video||$('video'), current=()=>version===cameraVersion&&!!user;
             try {
                 const localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}},audio:false});
                 if(!current()){localStream.getTracks().forEach(x=>x.stop());return;}
@@ -1442,7 +1461,7 @@
                 } catch(e){console.warn('[Consulta] Detector nativo no disponible',e);}
                 if(!current())return;
                 try {localDecode=makeLocalDecoder();} catch(e){console.warn('[Consulta] ZXing no disponible',e);}
-                if(!det&&!localDecode){await stopCam();setStatus(t('scanDecoderErr'),true);return;}
+                if(!det&&!localDecode){await fallo('scanDecoderErr');return;}
                 scanning=true; $('camLine').classList.remove('hide');
                 syncCameraLoading(); armCameraIdle();
                 // Un flujo de vídeo, una sola lectura por ciclo. El lector local auxilia al nativo si no reconoce códigos.
@@ -1483,12 +1502,13 @@
                             catch(e){console.warn('[Consulta] Error de ZXing',e);localDecode=null;}
                         }
                         if(!current()||!scanning)return;
-                        if(!det&&!localDecode){await stopCam();setStatus(t('scanDecoderErr'),true);return;}
+                        if(!det&&!localDecode){await fallo('scanDecoderErr');return;}
+                        if(code&&lector){beep();await stopCam();lector.codigo(String(code).trim());return;}
                         if(code)onCode(code);else if(Date.now()-lastSeenAt>750)lastCode='';
                         await sleep(det?150:250);
                     }
                 })();
-            } catch(e){if(current()){console.warn('[Consulta] Error de cámara',e);await stopCam();setStatus(t('camErr'),true);}}
+            } catch(e){if(current()){console.warn('[Consulta] Error de cámara',e);await fallo('camErr');}}
             finally {if(current()){openingCamera=false;$('camBtn').disabled=false;}}
             applyLang();
         }
@@ -1497,6 +1517,7 @@
             clearCameraIdle(); syncCameraLoading();
             if(stream){stream.getTracks().forEach(x=>x.stop());stream=null;}
             const v=$('video'); v.srcObject=null;
+            if(lectorExterno){lectorExterno.video.srcObject=null;lectorExterno.video.hidden=true;lectorExterno=null;}
             $('camLine').classList.add('hide');
             applyLang();
         }
@@ -2379,7 +2400,7 @@
         window.hgConsultaPuedeActualizar = () => {
             if(!namePanel.hidden)return false;
             if (!user || $('app').classList.contains('hide') || !['scan','me'].includes(activeTab)) return false;
-            if (window.hgEgress?.ocupado() || scanning || openingCamera || stream || busy || cartBusy || taskBusy || ackInFlight ||
+            if ($('hgTransferDialog')?.open || window.hgEgress?.ocupado() || scanning || openingCamera || stream || busy || cartBusy || taskBusy || ackInFlight ||
                 cartConfirmResolve || taskConfirmResolve || hasUnseenTaskNotices() || ackPending.size) return false;
             if (cartDraft.size || taskDraft.size || taskReasonDraft.size || taskPeople.size ||
                 $('taskDialog').open || $('cartCode').value.trim()) return false;
@@ -2402,6 +2423,8 @@
     <script src="habladores.js?v=etiqueta80x40-1"></script>
     <script src="alarmas.js"></script>
     <script src="impresion-admin.js?v=limpia24"></script>
+    <script src="transferencias-panel.js"></script>
+    <script src="transferencias.js"></script>
     <script defer src="avisos.js"></script>
     <script src="version-manager.js"></script>
 </body>

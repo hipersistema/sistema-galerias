@@ -16,6 +16,7 @@ create table if not exists hg_push.dispositivos (
 );
 create index if not exists dispositivos_sesion on hg_push.dispositivos(sesion);
 alter table hg_push.dispositivos enable row level security;
+alter table hg_push.dispositivos add column if not exists transferencias boolean not null default false;
 
 create or replace function hg_push.enviar(tipo text, evento text) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -47,8 +48,9 @@ drop trigger if exists hg_push_tareas on public.tareas_notificaciones;
 create trigger hg_push_tareas after insert on public.tareas_notificaciones
   for each row when (new.leida is not true) execute function hg_push.alta('tareas');
 
+drop function if exists public.hg_push_dispositivo(text,jsonb,boolean,boolean);
 create or replace function public.hg_push_dispositivo(accion text, suscripcion jsonb,
-  tareas boolean default false, impresion boolean default false) returns jsonb
+  tareas boolean default false, impresion boolean default false, transferencias boolean default false) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   uid uuid := auth.uid(); sid uuid := (auth.jwt()->>'session_id')::uuid;
@@ -68,10 +70,10 @@ begin
         or (tareas and rol_actual not in ('empleado','supervisor','admin')) then
       raise exception 'Suscripción no permitida';
     end if;
-    insert into hg_push.dispositivos(usuario,sesion,endpoint,p256dh,auth_key,tareas,impresion)
-      values(uid,sid,url,suscripcion#>>'{keys,p256dh}',suscripcion#>>'{keys,auth}',tareas,impresion)
+    insert into hg_push.dispositivos(usuario,sesion,endpoint,p256dh,auth_key,tareas,impresion,transferencias)
+      values(uid,sid,url,suscripcion#>>'{keys,p256dh}',suscripcion#>>'{keys,auth}',tareas,impresion,transferencias)
     on conflict(endpoint) do update set usuario=excluded.usuario,sesion=excluded.sesion,
-      tareas=excluded.tareas,impresion=excluded.impresion
+      tareas=excluded.tareas,impresion=excluded.impresion,transferencias=excluded.transferencias
       where dispositivos.auth_key=excluded.auth_key and dispositivos.p256dh=excluded.p256dh;
     if not found then raise exception 'Claves inválidas'; end if;
   elsif accion='prueba' then
@@ -83,7 +85,7 @@ begin
   select * into registro from hg_push.dispositivos d where d.endpoint=url and d.usuario=uid and d.sesion=sid;
   select decrypted_secret into clave from vault.decrypted_secrets where name='hg_push_public';
   return jsonb_build_object('clave',clave,'activo',registro.id is not null,
-    'tareas',registro.tareas,'impresion',registro.impresion);
+    'tareas',registro.tareas,'impresion',registro.impresion,'transferencias',registro.transferencias);
 end $$;
 
 -- La función de envío vuelve a validar la sesión, el evento y el perfil actual.
@@ -98,7 +100,8 @@ language sql security definer set search_path = '' as $$
     (tipo='prueba' and d.id::text=evento) or
     (tipo='impresion' and d.impresion and p.rol='admin' and exists(
       select from public.impresion_solicitudes i where i.id::text=evento and i.estado='pendiente')) or
-    (tipo='tareas' and d.tareas and p.rol in ('empleado','supervisor','admin') and exists(
+    (tipo='tareas' and d.tareas and p.rol in ('empleado','supervisor','admin') and not exists(
+      select from hg_transfer.accesos a where a.id=d.usuario and a.preparar) and exists(
       select from public.tareas_notificaciones n where n.id::text=evento and n.usuario_id=d.usuario and n.leida is not true))
   );
 $$;
@@ -106,8 +109,8 @@ create or replace function public.hg_push_caducado(dispositivo uuid) returns voi
 language sql security definer set search_path = '' as $$
   delete from hg_push.dispositivos where id=dispositivo;
 $$;
-revoke all on function public.hg_push_dispositivo(text,jsonb,boolean,boolean),
+revoke all on function public.hg_push_dispositivo(text,jsonb,boolean,boolean,boolean),
   public.hg_push_destinos(text,text), public.hg_push_caducado(uuid) from public,anon,authenticated;
-grant execute on function public.hg_push_dispositivo(text,jsonb,boolean,boolean) to authenticated;
+grant execute on function public.hg_push_dispositivo(text,jsonb,boolean,boolean,boolean) to authenticated;
 grant execute on function public.hg_push_destinos(text,text),public.hg_push_caducado(uuid) to service_role;
 commit;

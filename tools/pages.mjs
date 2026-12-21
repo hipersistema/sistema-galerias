@@ -12,7 +12,7 @@ const archivos = [
   'index.html', 'consulta.html', 'auditoria.html', 'descuentos.html', 'proveedores.html',
   'recepcionyfechas.html', 'recetarioycostos.html', 'ultimoproveedor.html',
   'analisis.js', 'conexion.js', 'editar-productos-cuenta.js', 'habladores.js', 'i18n.js',
-  'impresion-admin.js', 'inactividad.js', 'recepcion-cache.js', 'rol-cache.js',
+  'impresion-admin.js', 'transferencias-panel.js', 'transferencias.js', 'inactividad.js', 'recepcion-cache.js', 'rol-cache.js',
   'sesion-usuario.js', 'stock-cache.js', 'usuarios-admin.js', 'version-manager.js',
   'egress-monitor.js', 'consulta-datos.js', 'logo solo g.png', 'logo-habladores.png', 'logo.png'
 ];
