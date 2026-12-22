@@ -218,6 +218,29 @@ try{
   }
   const click=(page,action)=>page.click(`[data-tr="${action}"]`);
   const ancho=async page=>assert(await page.locator('#hgTransferDialog').evaluate(d=>d.scrollWidth<=d.clientWidth));
+  const telefonos=[[320,640],[360,740],[375,812],[390,844],[430,932],[667,375]];
+  async function comprobarMovil(page,id){
+    for(const [width,height] of telefonos){
+      await page.setViewportSize({width,height});
+      const problemas=await page.locator(id).evaluate(d=>{
+        const errores=[];
+        if(d.offsetWidth!==innerWidth||d.offsetHeight!==innerHeight)errores.push('tamaño del modal');
+        for(const el of [d,...d.querySelectorAll('.trSheet,.posline,.trSubmit,.hp-tabs,.hp-queue,.hp-head,.hp-detail-pane,.hp-review-table')]){
+          if(el.scrollWidth>el.clientWidth+1)errores.push([el.className,el.scrollWidth,el.clientWidth]);
+        }
+        if(innerHeight>=560&&d.querySelector('.trSubmit')?.getBoundingClientRect().bottom>innerHeight)errores.push('acciones fuera de pantalla');
+        return errores;
+      });
+      assert.deepEqual(problemas,[],`${id} a ${width} px: ${JSON.stringify(problemas)}`);
+      if(width===375&&process.env.TR_CAPTURAS){
+        const nombre=id==='#hgPrintDialog'?(await page.locator('.hp-workspace.has-selection').count()?'revision':'impresion'):await page.locator('.trOrders').count()?'pedidos':'articulos';
+        await page.screenshot({path:`${process.env.TR_CAPTURAS}/${nombre}-movil.png`});
+        await page.evaluate(()=>document.body.classList.add('dark-mode'));
+        await page.screenshot({path:`${process.env.TR_CAPTURAS}/${nombre}-oscuro.png`});
+        await page.evaluate(()=>document.body.classList.remove('dark-mode'));
+      }
+    }
+  }
   const comprobarTotal=async(page,uds,articulos,marca)=>assert.deepEqual(await page.locator('#trTotal span').allTextContents(),
     [`Cantidad de unidades: ${uds}`,`Total artículos: ${articulos}`,...(marca?[marca]:[])]);
   const almacenista=await cuenta(nuevo,375);
@@ -399,6 +422,8 @@ try{
   await monitor.locator('.trOrders').getByText('Pendiente',{exact:true}).waitFor();
   assert(await monitor.evaluate(({uid,id})=>JSON.parse(localStorage.getItem('hg_transfer_vistas:'+uid)).includes(id),{uid:admin,id:fila.id}));
   await comprobarTotal(monitor,12,1);
+  await comprobarMovil(monitor,'#hgTransferDialog');
+  await monitor.setViewportSize({width:1280,height:720});
   await click(b,'tomar:'+fila.id);await ancho(b);
   assert.equal(await b.locator('[data-tr="editar:0"] span small').first().innerText(),'7591031003250 · × 6');
   assert(await b.locator('.trComprobar').evaluate(el=>el.offsetWidth<el.parentElement.clientWidth/2));
@@ -431,6 +456,35 @@ try{
   await comprobarTotal(monitor,0,0);
   assert.equal(await monitor.textContent('#hgTransferCount'),'');
   assert.equal(await monitor.textContent('#trSolicitudesCount'),'');
+  await monitor.click('#hgTransferClose');
+  await monitor.click('#hgTickets');
+  await monitor.waitForSelector('#hpCreate');
+  await monitor.waitForSelector('#hpList .hp-queue .hp-empty');
+  await comprobarMovil(monitor,'#hgPrintDialog');
+  assert(!await monitor.isVisible('#hpIntro'));
+  assert(!await monitor.isVisible('.hp-queue-head h3'));
+  await monitor.click('#hpTab-printing');
+  await monitor.getByText('No hay solicitudes en impresión.',{exact:true}).waitFor();
+  await monitor.click('#hpClose');
+  await monitor.evaluate(()=>{
+    const original=sb.from;
+    sb.from=tabla=>{
+      if(!tabla.startsWith('impresion_solicitudes'))return original(tabla);
+      const data=tabla==='impresion_solicitudes'
+        ? [{id:'imp1',numero:102,estado:'pendiente',nombre_solicitante:'Pedro González',creado_en:new Date().toISOString(),total_productos:1,total_copias:2}]
+        : [{nombre_producto:'FIDEOS INSTANTÁNEOS SABOR POLLO 115 G',codigo_producto:'033712',precio_usd:1,precio_bs:35,copias:2}];
+      const q=new Proxy({then:f=>f({data})},{get:(obj,k)=>obj[k]||(()=>q)});
+      return q;
+    };
+  });
+  await monitor.setViewportSize({width:375,height:812});
+  await monitor.click('#hgTickets');
+  await monitor.click('[data-detail="imp1"]');
+  await monitor.waitForSelector('[data-qty="0"]');
+  await comprobarMovil(monitor,'#hgPrintDialog');
+  await monitor.click('.hp-mobile-back');
+  await monitor.waitForSelector('[data-detail="imp1"]');
+  await monitor.click('#hpClose');
   await monitor.close();
   await rpc(sistemas,'anular',{...reserva,motivo:'Prueba de tabla vacía'});
   const final=await rpc(piso,'detalle',fila);
@@ -501,6 +555,8 @@ try{
   await c.setViewportSize({width:320,height:700});await ancho(c);
   await click(c,'panel:pendientes');await ancho(c);
   await comprobarTotal(c,4,2);
+  await comprobarMovil(c,'#hgTransferDialog');
+  await c.setViewportSize({width:320,height:700});
   const movimientoNuevo=(await panel('pendientes')).find(m=>m.codigo==='321');
   const nuevoDoc=await rpc(sistemas,'crear_tanda',{...datos,seleccion:{[movimientoNuevo.id]:3}});
   assert.equal(nuevoDoc.detalle[0].total,3);

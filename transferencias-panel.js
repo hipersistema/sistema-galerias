@@ -78,23 +78,25 @@ window.hgPanelTransfer = function({permisos,uid,texto:L,boton,botonIcono,actuali
   function tabla(){
     const pedidos=solicitudes(),seleccion=sistemas&&!lote&&!pedidos, camposTabla=campos();
     if(pedidos)camposTabla.push(L('Estado','状态'));
-    return `<div class="trScroll trSheet ${pedidos?'trOrders':''}" tabindex="0"><div class="posline cab">
+    return `<div class="trScroll trSheet ${pedidos?'trOrders':''}" tabindex="0"><div class="posline cab" data-orden="${L('Ordenar por','排序')}">
       ${['codigo','nombre'].map((k,i)=>b('orden:'+k,camposTabla[i]+(orden===k?(signo===1?' ↑':' ↓'):''),'trLink')).join('')}
       ${pedidos?`<small>${L('Pasillero','理货员')}</small>`:''}
       ${camposTabla.slice(2).map(s=>`<small>${s}</small>`).join('')}</div><div id="trRows">`+grupos.map((g,i)=>{
       const f=pedidos?g.factor:medida(g), marcado=lote?.marcados?.includes(i);
+      const cantidad=pedidos?g.cantidad:g.factor?g.total/f:null;
       const check=seleccion?`data-grupo="${i}" ${g.factor?'checked':'disabled'}`:`data-marca="${i}" ${marcado?'checked':''}`;
       return `<div class="posline ${marcado?'transcrito':''}" data-index="${i}" data-producto="${esc(g.codigo)}">
-        <div class="trCode">${seleccion||editable()?`<input type="checkbox" ${check} aria-label="${seleccion?L('Seleccionar','选择'):L('Transcrito','已录入')} ${esc(g.nombre)}">`:''}
+        <div class="trCode">${seleccion||editable()?`<label><input type="checkbox" ${check} aria-label="${seleccion?L('Seleccionar','选择'):L('Transcrito','已录入')} ${esc(g.nombre)}"></label>`:''}
         ${b('copiar:'+i,esc(g.codigo),'codigo trLink')}</div>
         <details><summary>${esc(g.nombre)}</summary>
         ${pedidos?`<small>${L('Solicitud','申请')} #${g.pedido} · ${fecha(g.creado)}${g.encargado?' · '+L('Almacén','仓库')+': '+esc(g.encargado):''}</small>`:
           g.movimientos.map(m=>`<div class="trSource"><b>${m.neto??m.unidades} ${L('uds.','件')}</b>${detalleMov({...m,...lote?.origenes?.[m.id]})}</div>`).join('')}</details>
-        ${pedidos?`<span>${esc(g.solicitante)}${g.directo?`<small>${L('Despacho directo','直接发货')}</small>`:''}</span>`:''}
+        ${pedidos?`<span class="trSolicitante">${esc(g.solicitante)}${g.directo?`<small>${L('Despacho directo','直接发货')}</small>`:''}</span>`:''}
         ${[f,pedidos?g.cantidad:g.total/f,g.total].map((n,j)=>`<strong><small class="movil">${camposTabla[j+2]}</small>${j===0&&g.factor?`<span>${n} - ${L('Unidad','件')}</span>`:n==null||(!g.factor&&!pedidos&&j<2)?'?':n}</strong>`).join('')}
-        ${pedidos?`<span>${g.estado==='pendiente'?L('Pendiente','待处理'):L('Preparando','备货中')}</span>`:''}
+        ${pedidos?`<span class="trEstadoPedido">${g.estado==='pendiente'?L('Pendiente','待处理'):L('Preparando','备货中')}</span>`:''}
+        <div class="trMedidaMovil">${g.factor&&f>1&&cantidad!=null?`<span>${cantidad} × ${f}</span>`:''}<b>${g.total??'—'} ${L(g.total===1?'ud.':'uds.','件')}</b></div>
         ${!g.factor?`<small class="error">${L('Verificar equivalencia','需核对规格')}</small>`:''}</div>`;
-    }).join('')+`</div></div><div class="row trTotals"><b id="trTotal" aria-live="polite"></b>${lote?botonExcel():''}</div>`;
+    }).join('')+`</div><p class="trSinFilas">${L('No hay artículos para mostrar.','暂无商品。')}</p></div><div class="row trTotals"><b id="trTotal" aria-live="polite"></b>${lote?botonExcel():''}</div>`;
   }
   const visibles=()=>[...vista.querySelectorAll('[data-index]:not([hidden])')];
   const elegidos=()=>visibles().filter(row=>!row.querySelector('[data-grupo]')||row.querySelector('[data-grupo]:checked'));
@@ -122,6 +124,7 @@ window.hgPanelTransfer = function({permisos,uid,texto:L,boton,botonIcono,actuali
     rows.sort((a,b)=>signo*grupos[a.dataset.index][orden].localeCompare(grupos[b.dataset.index][orden]));
     $('trRows').append(...rows);
     vista.querySelectorAll('.cab button').forEach((btn,i)=>{
+      btn.setAttribute('aria-pressed',String(btn.dataset.tr==='op-orden:'+orden));
       btn.textContent=campos()[i]+(btn.dataset.tr==='op-orden:'+orden?(signo===1?' ↑':' ↓'):'');
     });
   }

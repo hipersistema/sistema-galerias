@@ -33,8 +33,7 @@
     #trVista .posline{display:grid;grid-template-columns:minmax(120px,1.45fr) 3.5fr 1fr 1fr 1fr;gap:10px;align-items:center;padding:0 10px;border-bottom:1px solid var(--line);font-size:15px;font-variant-numeric:tabular-nums}
     #trVista .posline>*{min-width:0}
     #trVista .posline>:nth-child(n+3){text-align:right}
-    @media(max-width:680px){#trVista .posline{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px 2px 8px}#trVista .posline>:nth-child(2){grid-column:span 2}#trVista .posline>:nth-child(n+3){text-align:center}#trVista .posline.cab{padding:0 2px}#trVista .posline.cab small{display:none}#trVista .posline details[open]{grid-column:1/-1}}
-    @media(min-width:681px){#trVista .posline .movil{display:none}}
+    #trVista .trMedidaMovil,#trVista .trSinFilas{display:none}
     #hgTransferDialog{width:min(560px,calc(100% - 16px));max-height:92dvh;padding:0 16px 16px;border-radius:var(--r);font-size:16px;line-height:1.45;overflow-wrap:anywhere;overscroll-behavior:contain;scroll-padding:72px 0}
     #hgTransferDialog .hg-center-head{position:sticky;top:0;z-index:2;background:var(--card);padding:10px 0;margin:0}
     #hgTransferTitle{font-size:19px}
@@ -193,10 +192,71 @@
     @media(min-width:681px) and (pointer:fine){
       #trVista .trSheet :is(.trCode,.trLink,summary){min-height:34px;padding-block:6px;font-size:14px}
     }
-    @media(max-width:540px){
-      #trVista .trTabs{grid-template-columns:repeat(2,1fr)}
-      #trVista .trSubmit button{flex:1 1 auto;font-size:14px}
-      #trVista .trSheet{height:36dvh;min-height:190px}
+    @media(max-width:700px){
+      #hgTransferDialog.amplio .hg-center-head{padding-block:8px}
+      #hgTransferDialog.amplio #hgTransferTitle{font-size:20px;line-height:1.25}
+      #hgTransferDialog.amplio #trVista{gap:10px}
+      #trVista .trTabs button:has(svg){font-size:14px;gap:6px;min-height:44px}
+      #trVista .trTabs .activo{background:var(--ac2)}
+      #trVista .trTabs svg{width:18px;height:18px}
+      #trVista #trPanelTabla{gap:8px}
+      #trVista .trSheet,#trVista #trPanelTabla .trSheet{height:auto;min-height:0;max-height:none;overflow:visible;border:0;scrollbar-gutter:auto}
+      #trVista .trSheet .posline,#trVista .trSheet.trOrders .posline,#trVista .trSheet:not(.trOrders) .posline{
+        min-width:0;grid-template-columns:auto minmax(0,1fr) auto;gap:0;padding:4px 0;align-items:center
+      }
+      #trVista .trSheet .posline.cab{display:flex;justify-content:flex-end;gap:12px;padding:0;background:var(--card);border-bottom:1px solid var(--line)}
+      #trVista .trSheet .posline.cab::before{content:attr(data-orden);margin-right:auto;font-size:13px;color:var(--mut)}
+      #trVista .trSheet .posline.cab small,#trVista .trSheet .posline>strong{display:none}
+      #trVista .trSheet .posline.cab button{font-size:13px;min-height:44px;color:var(--mut)}
+      #trVista .trSheet .posline.cab button[aria-pressed=true]{color:var(--ac)}
+      #trVista .trSheet .trCode{display:contents}
+      #trVista .trCode label{grid-area:1/1;align-self:start;display:grid;place-items:center;width:44px;height:44px;margin-left:-8px;cursor:pointer}
+      #trVista .trSheet .trCode .codigo{grid-area:2/2;justify-self:start;max-width:100%;font-size:14px;min-height:44px;overflow-wrap:anywhere}
+      #trVista .trSheet .posline[data-index]{padding-block:2px 4px}
+      #trVista .trSheet .posline details:nth-child(2){grid-area:1/2/2/-1}
+      #trVista .trSheet .posline summary{font-size:15px;line-height:1.4;font-weight:600;min-height:44px;padding:11px 0;overflow-wrap:anywhere}
+      #trVista .trMedidaMovil{display:flex;grid-area:2/3;align-items:center;gap:10px;font-size:14px}
+      #trVista .trMedidaMovil span{color:var(--mut)}
+      #trVista .trMedidaMovil b{font-size:15px}
+      #trVista .trOrders .posline .trSolicitante{grid-area:3/2;text-align:left;color:var(--mut);padding:0 8px 8px 0}
+      #trVista .trOrders .posline .trEstadoPedido{grid-area:3/3;padding:0 0 8px;color:var(--ac);font-weight:600}
+      #trVista #trRows .posline:nth-child(even):not(.transcrito){background:transparent}
+      #trVista #trRows:not(:has([data-index]:not([hidden])))+.trSinFilas{display:block;text-align:center;color:var(--mut);padding:28px 4px;font-size:15px}
+      #trVista .trTotals b{font-size:13px;font-weight:600;gap:4px;padding:10px 0 2px}
+      #trVista .trSubmit{padding-top:8px;gap:8px}
+      #trVista .trSubmit>.primary,#trVista .trSubmit>[data-tr="lista"]{min-height:48px;font-size:15px}
+      #trVista .trSubmit .trSearch.abierto{flex-basis:100%;order:-1}
+      #trVista .trSubmit label{margin-right:auto}
+      #trVista .trTools .trPeople{width:100%}
+      #trVista .trTools .trPeople button{flex:1}
+      #trVista .trPerson{border-width:0 0 1px;border-radius:0;padding:12px 0}
+      #trVista .trCards{grid-template-columns:minmax(0,1fr);gap:0}
+      #trVista .trCards .trPerson small{border:0;margin:0;padding:0}
+      #trVista .line .item>span{min-width:0;overflow-wrap:anywhere}
+      #trVista .line .item .qty{max-width:42%;overflow-wrap:normal}
+      #trVista .line .item .qty:not(:has(small)){font-size:14px}
+      #trVista #trPanelTabla>section{order:-1}
+      #trVista .trScroll:not(.trSheet){max-height:none;overflow:visible}
+      #trDetalleEmpleado{padding:14px;width:calc(100% - 16px);max-height:calc(100dvh - 24px)}
+    }
+    @media(max-width:559px){
+      #trVista .trTabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+      #trVista .trSubmit>.primary,#trVista .trSubmit>[data-tr="lista"]{flex:1 0 100%}
+    }
+    @media(max-width:700px) and (min-height:500px){
+      #hgTransferDialog.amplio[open]:has(#trPanelTabla:not([hidden])){display:flex;flex-direction:column}
+      #hgTransferDialog.amplio .hg-center-head{flex:none}
+      #trVista:has(#trPanelTabla:not([hidden])),#trVista #trPanelTabla:not([hidden]),#trVista #trPanelTabla #trResultados{
+        display:flex;flex-direction:column;min-height:0;flex:1 0 0
+      }
+      #trVista #trPanelTabla #trResultados{min-height:176px}
+      #trVista #trPanelTabla .trSheet{flex:1;overflow:auto;overscroll-behavior:contain}
+      #trVista #trPanelTabla>section{max-height:16dvh;overflow:auto}
+      #trVista .trTabs,#trVista .trSubmit,#trVista .trTotals{flex:none}
+    }
+    @media(max-width:700px) and (max-height:499px){
+      #trVista .trSheet .posline.cab{position:static}
+      #hgTransferDialog.amplio .hg-center-head{position:static}
     }
   `;
   document.head.append(css);

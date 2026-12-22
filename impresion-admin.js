@@ -71,14 +71,57 @@
     #hgPrintDialog .hp-head{flex-wrap:nowrap;align-items:center}
     #hgPrintDialog .hp-head h2{min-width:0;font-size:clamp(16px,4.7vw,21px)}
     #hgPrintDialog .hp-head .hp-actions{flex-wrap:nowrap;gap:5px;flex:none}
-    @media(max-width:480px){#app .hg-center-icons{gap:0}#app .hg-center-icons .hg-center-button{width:32px;height:44px}#app .hg-center-icons .hg-center-button svg{width:20px;height:20px}#hgPrintDialog .hp-head #hpCreate{padding:7px 8px;font-size:12px}#hgPrintDialog #hpClose{width:34px}}
+    @media(max-width:480px){#app .hg-center-icons{gap:0}#app .hg-center-icons .hg-center-button{width:32px;height:44px}#app .hg-center-icons .hg-center-button svg{width:20px;height:20px}}
     @media(max-width:360px){#app .hg-center-icons .hg-center-button{width:27px}#app .hg-center-icons .hg-center-button svg{width:18px;height:18px}}
+    #hgPrintDialog .hp-queue .hp-empty svg{display:none}
+    @media(max-width:700px){
+      #hgPrintDialog,#hgTransferDialog.amplio[open],#hgTransferDialog.amplio[open]:has(#trPanelTabla){
+        margin:0;inset:0;box-sizing:border-box;width:100%;max-width:100%;height:100dvh;max-height:100dvh;
+        border:0;border-radius:0;scrollbar-gutter:auto;
+        padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom);
+        padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)
+      }
+      body:has(:is(#hgPrintDialog,#hgTransferDialog.amplio):modal){overflow:hidden}
+      #hgTransferDialog.amplio[open],#hgTransferDialog.amplio[open]:has(#trPanelTabla){padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+      #hgPrintDialog .hp-head{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;padding:8px 16px 12px}
+      #hgPrintDialog .hp-head h2{font-size:20px;line-height:1.25}
+      #hgPrintDialog .hp-head .hp-actions{display:contents}
+      #hgPrintDialog #hpClose,#hgTransferDialog #hgTransferClose{width:44px;height:44px;font-size:24px}
+      #hgPrintDialog #hpClose{grid-area:1/2}
+      #hgPrintDialog #hpCreate{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;font-size:15px}
+      #hgPrintDialog #hpCreate::before{content:"";width:16px;height:16px;background:linear-gradient(currentColor 0 0) center/100% 2px no-repeat,linear-gradient(currentColor 0 0) center/2px 100% no-repeat}
+      #hgPrintDialog #hpIntro,#hgPrintDialog .hp-queue-head h3,#hgPrintDialog .hp-queue-head:has([data-ack][hidden]){display:none}
+      #hgPrintDialog #hpTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0 8px;flex-shrink:0}
+      #hgPrintDialog #hpTabs .hp-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:6px 2px;font-size:clamp(13px,3.6vw,15px);line-height:1.25;white-space:normal;background:transparent}
+      #hgPrintDialog #hpTabs .hp-tab[aria-selected=true]{color:var(--g5,var(--ac))}
+      #hgPrintDialog #hpTabs .hp-tab-count{margin:0;font-variant-numeric:tabular-nums;background:var(--soft,var(--fill))}
+      #hgPrintDialog #hpTabs [aria-selected=true] .hp-tab-count{color:white;background:#146331}
+      #hgPrintDialog #hpList{overflow:auto}
+      #hgPrintDialog .hp-queue,#hgPrintDialog .hp-detail-pane{box-sizing:border-box;padding:14px 16px;overflow-wrap:anywhere;overscroll-behavior:contain}
+      #hgPrintDialog .hp-queue .hp-empty{min-height:100%;padding:16px 0 10dvh;box-sizing:border-box}
+      #hgPrintDialog .hp-queue .hp-empty svg{display:block;width:36px;height:36px}
+      #hgPrintDialog .hp-empty p{margin:0;line-height:1.5}
+      #hgPrintDialog .hp-request{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px 0;margin:0}
+      #hgPrintDialog .hp-request-meta{font-size:14px}
+      #hgPrintDialog .hp-request-summary{font-size:14px;margin-top:5px}
+      #hgPrintDialog .hp-queue-head button,#hgPrintDialog .hp-mobile-back{min-height:44px;font-size:14px}
+      #hgPrintDialog .hp-review-actions{margin-inline:-16px;padding-inline:16px}
+      #hgPrintDialog .hp-detail-head,#hgPrintDialog .hp-request-top{flex-wrap:wrap}
+      #hgPrintDialog:has(.has-selection) #hpCreate,#hgPrintDialog #hpCreate[hidden]{display:none}
+    }
+    @media(max-width:700px) and (max-height:500px){
+      #hgPrintDialog .hp-head{grid-template-columns:minmax(0,1fr) auto 44px;padding-block:4px}
+      #hgPrintDialog #hpCreate{grid-area:1/2;font-size:14px;min-height:44px}
+      #hgPrintDialog #hpClose{grid-column:3}
+      #hgPrintDialog #hpTabs .hp-tab{flex-direction:row}
+    }
   `;
   document.head.append(css);
   const anchor = panelBar ? document.getElementById('btnTheme') : document.getElementById('roleTag');
   const svg = (body) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
   const ticketIcon = svg('<path d="M4 8h16a2 2 0 0 1 2 2v1a2 2 0 0 0 0 4v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1a2 2 0 0 0 0-4v-1a2 2 0 0 1 2-2Z"/><path d="m4 8 3-5 12 4M15 8v2m0 2v2m0 2v2"/>');
   const transferIcon = svg('<path d="M3 8h18m-5-5 5 5-5 5M21 16H3m5-5-5 5 5 5"/>');
+  const printerIcon = svg('<path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1"/>');
   const iconGroup = document.createElement('div'); iconGroup.className = 'hg-center-icons'; iconGroup.setAttribute('data-no-i18n', '');
   function centerButton(id, markup) { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'hg-center-button'; b.hidden = true; b.setAttribute('aria-haspopup', 'dialog'); b.innerHTML = markup; return b; }
   const tickets = centerButton('hgTickets', ticketIcon), transfers = centerButton('hgTransfers', transferIcon);
@@ -288,7 +331,7 @@
     const lote = activeView === 'attention' && items.length ? `<button type="button" class="hp-primary" style="width:100%;margin-bottom:10px" data-all ${disabled}>${esc(tr('printAll'))} (${items.length})</button>` : '';
     const copia = activeView === 'history' && selected?.estado === 'impresa' ? `<button type="button" class="hp-primary" data-reprint ${disabled}>${esc(tr('reprint'))} #${esc(selected.numero)}</button>` : '';
     const detail = selected ? requestDetail(selected) + copia : `<div class="hp-empty">${ticketIcon}<p>${esc(tr('selectRequest'))}</p></div>`;
-    const html = `<div class="hp-workspace ${selected ? 'has-selection' : ''}"><section class="hp-queue"><div class="hp-queue-head"><h3>${esc(tr(activeView))} (${items.length})</h3>${ack}</div>${lote}${queue || `<div class="hp-empty"><p>${esc(tr(emptyKey))}</p></div>`}</section><section class="hp-detail-pane">${detail}</section></div>`;
+    const html = `<div class="hp-workspace ${selected ? 'has-selection' : ''}"><section class="hp-queue"><div class="hp-queue-head"><h3>${esc(tr(activeView))} (${items.length})</h3>${ack}</div>${lote}${queue || `<div class="hp-empty">${printerIcon}<p>${esc(tr(emptyKey))}</p></div>`}</section><section class="hp-detail-pane">${detail}</section></div>`;
     if ($('hpList').innerHTML !== html) {
       const queueScroll = $('hpList').querySelector('.hp-queue')?.scrollTop || 0;
       const detailScroll = $('hpList').querySelector('.hp-detail-pane')?.scrollTop || 0;
