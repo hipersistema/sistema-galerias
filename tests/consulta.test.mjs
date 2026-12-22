@@ -82,7 +82,7 @@ test('PWA: sólo dos recursos en caché y recuperación en la misma ruta',async 
 test('Push: aviso sonoro en segundo plano, silencioso en Consulta visible y apertura sin recargar',async ()=>{
     const scope='https://ejemplo.test/galerias/';
     const eventos={}, avisos=[], abiertas=[], mensajes=[];
-    let ventanas=[], fin;
+    let ventanas=[], fin, entrega;
     const self={registration:{scope,showNotification(titulo,opciones){avisos.push(opciones);}},
         addEventListener(tipo,fn){eventos[tipo]=fn;},
         clients:{matchAll:async()=>ventanas,openWindow:url=>abiertas.push(url)}};
@@ -101,6 +101,7 @@ test('Push: aviso sonoro en segundo plano, silencioso en Consulta visible y aper
     assert.deepEqual(abiertas,[scope+'consulta.html?aviso=impresion']);
     ventanas=[{url:scope+'consulta.html?hg_build=1',visibilityState:'visible',focused:false,focus(){},postMessage(m,ports){
         if(m.avisoHG)mensajes.push(m.avisoHG);
+        if(m.entregaHG)entrega=m.entregaHG;
         if(m.comprobarAlarma)ports[0].postMessage(true);
     }}];
     await push('tareas');
@@ -115,6 +116,11 @@ test('Push: aviso sonoro en segundo plano, silencioso en Consulta visible y aper
     await push('tareas');
     assert.equal(avisos.at(-1).silent,false);
     assert.equal(avisos[1].tag,avisos[2].tag);
+    await push('prueba');
+    assert.equal(entrega.prueba,'23');
+    await push('transferencia');
+    assert.equal(entrega.prueba,null);
+    assert.equal(avisos.at(-1).silent,false);
 });
 
 test('PWA: avisa al desconectar, retira el aviso al volver y usa una sola invitación de instalación',async ()=>{
@@ -164,6 +170,66 @@ test('Push: recupera sólo las preferencias de la misma cuenta y respeta el opt-
     await dispositivo.olvidar('uno');
     auth('SIGNED_OUT',null);await entrar('uno');
     assert.equal(guardados.length,2);
+    dispositivo.guardar('uno',{tareas:true,transferencias:true});
+    let caducada=false;
+    sub={toJSON:()=>({endpoint:'anterior'}),unsubscribe:async()=>{caducada=true;sub=null;}};
+    auth('SIGNED_IN',{user:{id:'otro'}});
+    await dispositivo.listo();
+    assert(caducada);
+    assert.equal(guardados.length,2);
+    await entrar('uno');
+    assert(guardados.at(-1).transferencias && guardados.at(-1).tareas);
+    const vieja=sub;
+    vieja.expirationTime=Date.now()-1000;
+    assert.notEqual(await dispositivo.suscribir(registro,'YQ'),vieja);
+});
+
+test('Push: almacén distingue la aceptación del proveedor de la entrega de su prueba',async()=>{
+    const elementos={}, timers=[];
+    const $=id=>elementos[id]??={dataset:{},classList:{toggle(){}}};
+    let mensaje,registro,renovada=false,resultado='aceptado';
+    const sub={endpoint:'local',toJSON:()=>({endpoint:'local'})};
+    const navigator={serviceWorker:{
+        addEventListener(_,fn){mensaje=fn;},
+        getRegistration:async()=>({pushManager:{getSubscription:async()=>sub}})
+    }};
+    const window={Notification:{permission:'granted'},PushManager:{},hgPushDispositivo:{
+        listo:async()=>{},guardar(){},suscribir:async(_reg,_clave,renovar)=>{renovada=renovar;return sub;}
+    }};
+    let numero=0;
+    const sb={rpc:async(_,args)=>{
+        if(args.accion==='resultado')return {data:{resultado}};
+        registro=args;
+        return {data:{clave:'YQ',activo:true,tareas:true,transferencias:true,
+            prueba:args.accion==='prueba'?String(++numero):null}};
+    }};
+    vm.runInNewContext(await readFile('avisos.js','utf8'),{window,navigator,sb,URL,$,t:x=>x,
+        location:{href:'https://test.local/'},user:{id:'uno'},epoch:1,isAdmin:false,
+        esAlmacen:()=>true,canTasks:()=>true,setTimeout:fn=>timers.push(fn)});
+    const avanzar=async()=>{timers.shift()();await new Promise(resolve=>setImmediate(resolve));};
+    await window.hgAvisos.cargar();
+    assert($('pushTareas').checked && $('pushTransferencias').checked);
+    $('pushTareas').checked=false;
+    await $('pushTareas').onchange();
+    assert(!registro.tareas && registro.transferencias);
+    await $('pushPrueba').onclick();
+    await avanzar();
+    assert.equal($('pushEstado').textContent,'pushAccepted');
+    const entrega=prueba=>mensaje({data:{entregaHG:{prueba,recibido:Date.now()}}});
+    entrega('anterior');
+    assert.equal($('pushEstado').textContent,'pushAccepted');
+    entrega('1');
+    await avanzar();
+    assert.equal($('pushEstado').textContent,'pushReceived');
+    resultado='inactivo';
+    await $('pushPrueba').onclick();
+    await avanzar();
+    assert(renovada);
+    assert.equal($('pushEstado').textContent,'pushRenewed');
+    await $('pushPrueba').onclick();
+    window.hgAvisos.limpiar();
+    await avanzar();
+    assert.equal(registro.accion,'prueba');
 });
 
 test('Instalador: ofrece ayuda sin invitación y consume cada invitación una sola vez',async()=>{

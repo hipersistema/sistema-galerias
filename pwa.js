@@ -33,14 +33,20 @@
         listo: () => limpieza,
         guardar(uid, datos) {
             localStorage.setItem(propietario, uid);
-            localStorage.setItem(preferencias(uid), JSON.stringify({ tareas: !!datos.tareas, impresion: !!datos.impresion, transferencias: !!datos.transferencias }));
+            localStorage.setItem(preferencias(uid), JSON.stringify({ version:2, tareas: !!datos.tareas, impresion: !!datos.impresion, transferencias: !!datos.transferencias }));
         },
         olvidar(uid) {
             localStorage.removeItem(preferencias(uid));
             return this.borrar();
         },
-        async suscribir(reg, clave) {
+        async suscribir(reg, clave, renovar=false) {
             const applicationServerKey = Uint8Array.from(atob(clave.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
+            const sub = await reg.pushManager.getSubscription();
+            const anterior = sub?.options?.applicationServerKey;
+            const distinta = anterior && (anterior.byteLength !== applicationServerKey.length ||
+                new Uint8Array(anterior).some((v,i)=>v!==applicationServerKey[i]));
+            if (sub && !renovar && !distinta && (!sub.expirationTime || sub.expirationTime>Date.now())) return sub;
+            if (sub) await sub.unsubscribe();
             return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
         },
         borrar() {
@@ -67,19 +73,26 @@
         if (!vigente()) return;
         const { data, error } = await cliente.rpc('hg_push_dispositivo', { accion:'estado', suscripcion:sub?.toJSON() || {} });
         if (error || !vigente()) return;
-        if (data.activo) return window.hgPushDispositivo.guardar(uid, data);
+        if (data.activo) {
+            window.hgPushDispositivo.guardar(uid, data);
+            if (!data.clave) return;
+            const vigenteSub = await window.hgPushDispositivo.suscribir(reg,data.clave);
+            if (vigenteSub.endpoint === sub?.endpoint) return;
+            sub = vigenteSub;
+        }
         // El permiso del navegador por sí solo no autoriza a otra cuenta.
-        if (!guardadas || !data.clave) return;
+        const opciones = data.activo ? {...data,version:2} : guardadas;
+        if (!opciones || !data.clave || !vigente()) return;
         const perfil = await cliente.from('perfiles').select('rol').eq('id', uid).maybeSingle();
         if (!vigente() || perfil.error || !perfil.data) return;
         const rol = perfil.data.rol;
-        sub ??= await window.hgPushDispositivo.suscribir(reg, data.clave);
+        if (!data.activo) sub = await window.hgPushDispositivo.suscribir(reg, data.clave, !!sub);
         if (!vigente() || !localStorage.getItem(preferencias(uid))) return;
         const respuesta = await cliente.rpc('hg_push_dispositivo', {
             accion:'guardar', suscripcion:sub.toJSON(),
-            tareas:guardadas.tareas && ['admin','empleado','supervisor'].includes(rol),
-            impresion:guardadas.impresion && rol === 'admin',
-            ...(guardadas.transferencias ? {transferencias:true} : {})
+            tareas:(opciones.tareas || (!opciones.version && opciones.transferencias)) && ['admin','empleado','supervisor'].includes(rol),
+            impresion:opciones.impresion && rol === 'admin',
+            ...(opciones.transferencias ? {transferencias:true} : {})
         });
         if (vigente() && respuesta.data?.activo) window.hgPushDispositivo.guardar(uid, respuesta.data);
     }

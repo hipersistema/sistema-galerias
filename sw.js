@@ -41,7 +41,8 @@ self.addEventListener('push', evento => {
             silent
         });
         const demora = recibido - datos.enviado;
-        const medida = { recibido, demora: Number.isFinite(demora) && demora >= 0 ? demora : null };
+        const medida = { recibido, demora: Number.isFinite(demora) && demora >= 0 ? demora : null,
+            prueba: tipo === 'prueba' ? datos.evento : null };
         try {
             const cache = await caches.open('hg-entrega:' + base);
             await cache.put(base, Response.json(medida));

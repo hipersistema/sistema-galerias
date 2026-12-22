@@ -46,10 +46,10 @@ async function enviar({ id, suscripcion }: Destino, payload: string) {
       continue;
     }
     await r.body?.cancel();
-    if (r.ok) return;
+    if (r.ok) return 'aceptado';
     if (r.status === 404 || r.status === 410) {
       await rpc('hg_push_caducado', { dispositivo: id });
-      return;
+      return 'caducado';
     }
     const espera = Number(r.headers.get('Retry-After') ?? '0.5');
     if (intento || ![408,429,500,502,503,504].includes(r.status) || !(espera >= 0 && espera <= 1)) {
@@ -73,11 +73,18 @@ Deno.serve(async request => {
     const destinos: Destino[] = await (await rpc(transferencia ? 'hg_transfer_destinos' : 'hg_push_destinos', { tipo, evento })).json();
     const payload = JSON.stringify({ tipo, evento, enviado: Date.now() });
     const resultados = await Promise.allSettled(destinos.map(d => enviar(d, payload)));
-    const fallos = resultados.filter(r => r.status === 'rejected').length;
-    if (fallos) console.error('Envíos Push fallidos', tipo, fallos);
-    return Response.json({ total: destinos.length, fallos }, { status: fallos ? 502 : 200 });
-  } catch {
-    console.error('No se pudo procesar el evento Push');
+    const errores = resultados.filter(r => r.status === 'rejected');
+    const caducados = resultados.filter(r => r.status === 'fulfilled' && r.value === 'caducado').length;
+    const resumen = { total: destinos.length, fallos: errores.length, caducados };
+    console.info('Push', tipo, resumen);
+    for (const error of errores) {
+      const motivo = String(error.reason?.message);
+      console.error(tipo, /^Push: \d{3}$|^Proveedor no admitido$/.test(motivo) ? motivo : 'Error de red o suscripción');
+    }
+    return Response.json(resumen, { status: errores.length ? 502 : 200 });
+  } catch (error) {
+    const motivo = error instanceof Error ? error.message : '';
+    console.error('No se pudo procesar el evento Push', /^hg_\w+: \d{3}$/.test(motivo) ? motivo : '');
     return new Response(null, { status: 500 });
   }
 });

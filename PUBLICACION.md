@@ -15,6 +15,18 @@ Cada ejecución genera `_site` de cero con la lista pública de `tools/pages.mjs
 
 ## Activar notificaciones Push
 
+### Actualizar una instalación con notificaciones activas
+
+1. Conservar las claves VAPID y los secretos existentes. Desplegar `avisos` con el comando del paso 3 de la configuración inicial.
+2. Ejecutar `db/notificaciones_push.sql` y después `db/transferencias_push.sql` en Supabase. La primera ejecución habilita Tareas en los dispositivos registrados de almacén. Conserva la preferencia de Pedidos de almacén. Las ejecuciones posteriores respetan los cambios del usuario.
+3. Publicar la web junto con `sw.js`. En **Mi cuenta → Notificaciones**, verificar que estén marcadas **Tareas** y **Pedidos de almacén**. En una activación nueva se marcan ambas.
+4. Enviar una prueba con el panel abierto. El mensaje de recepción se muestra cuando el navegador termina de mostrar el aviso de esa prueba. Si el proveedor acepta el envío y falta la confirmación, comprobar las notificaciones del navegador o de la aplicación instalada en Android. Si se renovó la suscripción, repetir la prueba.
+5. Con la pantalla bloqueada, crear una solicitud desde otra cuenta y dejarla pendiente. Comprobar la recepción en ambos roles. Asignar una tarea a una sola cuenta de almacén y comprobar que únicamente esa cuenta recibe el aviso. Abrirlo debe llevar a **Tareas**.
+
+Los registros de `avisos` indican el tipo, el total de dispositivos, los fallos y las suscripciones caducadas. Si `transferencia` registra cero dispositivos, revisar la preferencia de pedidos, la sesión, el permiso de preparación y si la solicitud seguía pendiente en la misma revisión. Si no aparece el evento, comprobar `net._http_response` y la configuración de Vault. Las pruebas locales (`node --test tests/consulta.test.mjs tests/notificaciones.test.mjs` y `node tests/transferencias.mjs`) simulan el proveedor.
+
+### Configuración inicial
+
 La publicación de Pages incluye el cliente y el Service Worker. Para habilitar el envío hay que configurar también el proyecto de Supabase que usa Consulta. No subir claves privadas, tokens ni archivos de entorno al repositorio.
 
 1. Generar **una sola vez** el par VAPID con `npx web-push@3.6.7 generate-vapid-keys`. Generar un token independiente con `node -p "require('node:crypto').randomBytes(32).toString('hex')"`. Guardar los valores en un gestor de secretos.

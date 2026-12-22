@@ -204,7 +204,11 @@ try{
     await page.evaluate(()=>{pedir=async codigo=>({estado:'lista',solicitudId:'00000000-0000-0000-0000-000000000'+codigo,datos:{nombre:'Harina de maíz',codigo}});});
     if(id===uno||id===nuevo&&(await rpc(id,'permisos')).preparar){
       await page.waitForSelector('#tab-transfer #trLista');
-      assert.deepEqual(await page.locator('nav button:visible').evaluateAll(bs=>bs.map(b=>b.dataset.tab)),['scan','transfer','me']);
+      assert.deepEqual(await page.locator('nav button:visible').evaluateAll(bs=>bs.map(b=>b.dataset.tab)),['scan','tasks','transfer','me']);
+      await page.click('[data-tab="tasks"]');
+      assert(await page.isVisible('#tab-tasks'));
+      assert(!await page.isVisible('#taskNew'));
+      await page.click('[data-tab="transfer"]');
     }else if(id===piso||id===otro||id===nuevo){
       await page.click('[data-tab="cart"]');
       assert.equal(await page.isVisible('#hgTransfers'),false);
@@ -249,6 +253,7 @@ try{
     }
     assert.equal(acceso.preparar,perfil==='jefe_almacen');
     assert.equal(acceso.supervisar,perfil==='jefe_almacen');
+    if(perfil==='jefe_almacen')await (await cuenta(nuevo,375)).close();
     if(perfil==='pasillero')pasillero=acceso;
     if(['asist_farmacia','supervisora_caja','seguridad'].includes(perfil)){
       assert.deepEqual(acceso,{...pasillero,perfil});

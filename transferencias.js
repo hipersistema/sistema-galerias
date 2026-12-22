@@ -240,7 +240,7 @@
       entrada.hidden=!api.visible;
       $('pushFilaTransferencias').hidden=!p.preparar;
       panel=window.hgPanelTransfer({permisos,uid,texto,boton,principal,fecha,pantalla,vista,llamar,ejecutar,lista,validar:()=>{const v=version;return ()=>comprobar(v);}});
-      if(p.preparar)queueMicrotask(abrir);
+      if(p.preparar)queueMicrotask(()=>abrir(false));
     }).catch(e=>console.warn('Transferencias:',e.message));
 
     function limpiar(){
@@ -251,10 +251,10 @@
     }
     dlg.onclose=()=>{if(!dlg.open)limpiar();};
     dlg.oncancel=e=>{if(ocupado||permisos.preparar)e.preventDefault();};
-    async function abrir(){
+    async function abrir(navegar=true){
       await listo;
       if(!vigente()||!permisos||(!api.visible&&!api.preparar))return;
-      if(api.preparar&&activeTab!=='transfer')selectTab('transfer');
+      if(navegar&&api.preparar&&activeTab!=='transfer')selectTab('transfer');
       if(dlg.open){if(pagina==='cola'&&!ocupado)ejecutar(()=>lista());return;}
       await stopCam();
       if(!vigente()||dlg.open)return;
