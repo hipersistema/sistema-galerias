@@ -52,6 +52,13 @@
     #trVista .primary{color:white;background:#146331}
     #trVista .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:0;padding:0;font-size:16px}
     #trVista .row>*{width:auto;flex:1 1 auto}
+    #trVista .row.trAcciones button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px}
+    #trVista .trAcciones [data-tr="lista"]{flex:0 0 48px;padding:0}
+    #trVista .trAcciones svg,#trVista .trEstados svg{width:24px;height:24px;flex:none}
+    #trVista .row.trEstados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+    #trVista .trEstados button:has(svg){gap:5px;padding-inline:2px;height:100%;overflow-wrap:anywhere}
+    #trVista .trCancelar{background:#a51c26;color:white}
+    #trVista .trMotivoTexto{white-space:pre-wrap;overflow-wrap:anywhere}
     #trVista .row input{flex:1 1 100px;width:100px;font-size:16px}
     #trVista label{display:grid;gap:6px}
     #trVista .line{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:6px}
@@ -191,6 +198,12 @@
   const estado = e => ({pendiente:texto('Pendiente','待处理'),preparando:texto('En preparación','备货中'),
     entregado:texto('Entregado','已交付'),agotado:texto('Sin existencia','无库存'),cancelado:texto('Cancelado','已取消')})[e];
   const boton = (accion, label, clase='') => `<button type="button" data-tr="${accion}" class="${clase}">${label}</button>`;
+  const iconosCola={
+    'refresh-cw':'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+    clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    groceries:'<path d="M10 15h4"/><path d="M19.424 11.095a2.5 2.5 0 0 0 .471-2.309 2 2 0 0 0 .424-3.286 2 2 0 0 0-2.143-3.322 2 2 0 0 0-.676.502 2 2 0 0 0-3.287.424 2.5 2.5 0 0 0-3.189 2.06A3 3 0 0 0 12 11l4-4"/><path d="M4 12.006A1 1 0 0 1 4.994 11H19a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M7 11a4 4 0 0 1-4-4V5a1 1 0 0 1 1-1h2a4 4 0 0 1 3.584 2.222"/>'
+  };
+  const iconoCola=nombre=>`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#32d627" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-${nombre} preview-icon" aria-hidden="true">${iconosCola[nombre]}</svg>`;
   const principal = (accion,label) => `<div class="foot">${boton(accion,label,'primary')}</div>`;
   const volver = () => boton('volver',texto('Volver','返回'));
   const fecha = valor => new Date(valor).toLocaleString(texto('es-VE','zh-CN'),{dateStyle:'short',timeStyle:'short'});
@@ -315,7 +328,10 @@
     function contenido(){
       const separar=permisos.preparar&&!historial;
       const listaVisible=separar?filas.filter(p=>p.estado===filtro):filas;
-      const tabs=separar?`<div class="row tabs">${['pendiente','preparando'].map(e=>boton('filtro:'+e,`${e==='pendiente'?texto('Pendientes','待处理'):texto('En curso','备货中')} (${filas.filter(p=>p.estado===e).length})`,filtro===e?'activo':'')).join('')}</div>`:'';
+      const tabs=separar?`<div class="row tabs trEstados">${['pendiente','preparando'].map(e=>
+        `<button type="button" data-tr="filtro:${e}" aria-pressed="${filtro===e}" class="${filtro===e?'activo':''}">
+          ${iconoCola(e==='pendiente'?'groceries':'clock')}<span>${e==='pendiente'?texto('Pendientes','待处理'):texto('En curso','备货中')} (${filas.filter(p=>p.estado===e).length})</span>
+        </button>`).join('')}</div>`:'';
       if(!listaVisible.length)return tabs+`<small>${historial?texto('Sin pedidos anteriores.','没有历史记录。'):texto('No hay solicitudes en esta sección.','没有订单。')}</small>`;
       return tabs+listaVisible.map(p=>{
         const min=Math.max(0,Math.floor((Date.now()-Date.parse(p.creado))/60000));
@@ -331,12 +347,12 @@
       const v=version;
       if(!mas){
         pagina='cola';filas=[];pedido=null;
-        const extra=permisos.preparar?`${boton('crear',borrador?.productos.length?texto('Continuar despacho','继续发货'):texto('Despacho directo','直接发货'))}${boton('panel:devolver',texto('Registrar reempaque','登记退货'))}${boton('panel:reempaques',texto('En resguardo','暂存商品'))}`:'';
         pantalla(texto('Transferencias','调拨申请'),`<div class="row">
           ${!historial&&permisos.solicitar?boton('crear',borrador?.productos.length?texto('Continuar pedido','继续申请'):texto('Nueva solicitud','新申请'),'primary'):''}
           ${permisos.administrador?boton('panel:solicitudes',texto('Volver a solicitudes','返回申请')):''}</div>
-          <div id="trLista"></div><div class="row">${boton('lista',texto('Actualizar','刷新'))}${boton('historia',historial?texto('Activas','当前订单'):texto('Historial','历史'))}</div>
-          ${extra?`<details><summary>${texto('Otras operaciones','其他操作')}</summary><div class="ajuste">${extra}</div></details>`:''}`);
+          <div id="trLista"></div><div class="row trAcciones">
+            <button type="button" data-tr="lista" aria-label="${texto('Actualizar','刷新')}">${iconoCola('refresh-cw')}</button>
+            ${boton('historia',historial?texto('Activas','当前订单'):iconoCola('clock')+texto('Historial','历史'))}</div>`);
       }
       const nuevas=await llamar(historial?'historial':'cola',mas?{antes:filas.at(-1).terminado}:{});
       comprobar(v);
@@ -467,18 +483,18 @@
     function detalle(){
       pagina='detalle';const p=pedido;
       const pendiente=p.estado==='pendiente';
-      const cancelar=!p.terminado&&(permisos.supervisar||(pendiente&&p.solicitante===uid));
+      const cancelar=!p.terminado&&(enDespacho||permisos.supervisar||(pendiente&&p.solicitante===uid));
       pantalla(`${texto('Solicitud','申请')} #${p.id}`,`
         <div class="row">${volver()}${enDespacho?boton('cam',texto('Verificar código','扫码核对')):''}
         ${!p.terminado&&permisos.supervisar?boton('personal',texto('Asignar','分配')):''}</div>
         ${camara()}<div><b>${esc(p.nombre)}</b><small>${estado(p.estado)} ${esc(p.encargado)} · ${fecha(p.creado)}</small>
         ${p.nota?`<p>${esc(p.nota)}</p>`:''}
-        ${p.nota_entrega?`<p>${texto('Observaciones de Almacén','仓库备注')}: ${esc(p.nota_entrega)}</p>`:''}
+        ${p.nota_entrega?`<p class="trMotivoTexto">${p.estado==='cancelado'?texto('Motivo de cancelación','取消原因'):texto('Observaciones de Almacén','仓库备注')}: ${esc(p.nota_entrega)}</p>`:''}
         ${p.iniciado?`<small>${texto('Inicio','开始')}: ${fecha(p.iniciado)}</small>`:''}
         ${p.terminado?`<small>${texto('Cierre','结束')}: ${fecha(p.terminado)}</small>`:''}</div>
         ${enDespacho?`<small>${texto('Toca un producto solo si cambia la cantidad.','仅在数量有变化时点选商品。')}</small>`:''}
         <div>${p.productos.map((x,i)=>linea(x,i,cantidades[i],enDespacho)).join('')}</div>
-        ${cancelar?boton('cancelar',texto('Cancelar solicitud','取消申请'),'error'):''}
+        ${cancelar?boton('cancelar',pendiente?texto('Cancelar solicitud','取消申请'):texto('Cancelar pedido','取消订单'),'error'):''}
         ${enDespacho?`<label>${texto('Observaciones (opcional)','备注（选填）')}<textarea id="trNotaEntrega" maxlength="500" rows="2" placeholder="${texto('Ej.: Entregué 6 unidades de un reempaque.','例如：从重新包装的商品中交付了6件。')}">${esc(notaEntrega)}</textarea></label>`:''}
         ${enDespacho?principal('entregar',cantidades.some(Boolean)?texto('Confirmar entrega','确认交付'):texto('Confirmar sin existencia','确认无库存')):
           pendiente&&permisos.preparar?principal('tomar:'+p.id,texto('Tomar pedido','接单')):''}`);
@@ -505,7 +521,7 @@
       }
       if(a==='volver'){
         if(pagina==='editar')return enDespacho?detalle():carrito();
-        if(pagina==='personal')return detalle();
+        if(pagina==='personal'||pagina==='cancelacion')return detalle();
         return lista();
       }
       if(a==='historia'){historial=!historial;return lista();}
@@ -532,10 +548,29 @@
         const gente=await llamar(a);comprobar(v);pagina='personal';
         pantalla(texto('Asignar pedido','分配订单'),volver()+gente.map(p=>boton('asignar:'+p.id,esc(p.nombre))).join(''));return;
       }
-      if(a==='cancelar'&&!confirm(texto('¿Cancelar esta solicitud?','取消此申请？')))return;
+      let motivo;
+      if(a==='cancelar'&&pedido.estado==='preparando'){
+        if(pagina!=='cancelacion'){
+          pagina='cancelacion';
+          pantalla(texto(`Cancelar pedido #${pedido.id}`,`取消订单 #${pedido.id}`),`
+            <strong>${esc(pedido.nombre)}</strong>
+            <label>${texto('Motivo de cancelación (obligatorio)','取消原因（必填）')}
+              <textarea id="trMotivoCancelacion" required maxlength="500" rows="4"></textarea>
+            </label>
+            <div class="row">${volver()}${boton('cancelar',texto('Confirmar cancelación','确认取消'),'trCancelar')}</div>`);
+          const campo=$('trMotivoCancelacion'),confirmar=vista.querySelector('.trCancelar');
+          campo.oninput=()=>{confirmar.disabled=!campo.value.trim();};
+          campo.oninput();
+          requestAnimationFrame(()=>campo.focus());
+          return;
+        }
+        motivo=$('trMotivoCancelacion').value.trim();
+        if(!motivo||motivo.length>500)throw {local:texto('Escribe un motivo de hasta 500 caracteres.','请输入取消原因，最多500字。')};
+      }else if(a==='cancelar'&&!confirm(texto('¿Cancelar esta solicitud?','取消此申请？')))return;
       if(['entregar','asignar','cancelar'].includes(a)){
-        const r=await llamar(a,{id:pedido.id,revision:pedido.revision,usuario:arg,cantidades,ajustes,
-          ...(a==='entregar'?{nota_entrega:notaEntrega.trim()||null}:{})});comprobar(v);
+        const r=await llamar(a,{id:pedido.id,revision:pedido.revision,usuario:arg,
+          ...(a==='entregar'?{cantidades,ajustes,nota_entrega:notaEntrega.trim()||null}:{}),
+          ...(motivo?{motivo}:{})});comprobar(v);
         guardar(claveEntrega(),null);
         await lista();return `#${r.id} · ${estado(r.estado)} ${r.encargado||''}`;
       }

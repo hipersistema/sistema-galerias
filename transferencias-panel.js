@@ -13,7 +13,7 @@ window.hgPanelTransfer = function({permisos,uid,texto:L,boton,principal,fecha,pa
   };
   const icono=k=>`<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${trazos[k]}</svg>`;
   const etiqueta=k=>icono(k)+L(...nombres[k])+(k==='solicitudes'?'<span class="hg-transfer-count" id="trSolicitudesCount"></span>':'');
-  const observacion=p=>p.nota_entrega?`<small>${L('Observaciones de Almacén','仓库备注')}: ${esc(p.nota_entrega)}</small>`:'';
+  const observacion=p=>p.nota_entrega?`<small>${p.estado==='cancelado'?L('Motivo de cancelación','取消原因'):L('Observaciones de Almacén','仓库备注')}: ${esc(p.nota_entrega)}</small>`:'';
   const estados={preparacion:['En preparación','准备中'],proceso:['En proceso','处理中'],liquidada:['Liquidada','已结算'],anulada:['Anulada','已取消']};
   const eventos={crear_tanda:['Creada','新建'],asumir:['Reasignada','接手'],proceso:estados.proceso,liquidar:estados.liquidada,anular:estados.anulada};
   const rutas=[L('02 Depósito → 01 Piso de Venta','02 仓库 → 01 卖场'),L('01 Piso de Venta → 02 Depósito','01 卖场 → 02 仓库')];

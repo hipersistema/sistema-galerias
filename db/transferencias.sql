@@ -351,7 +351,15 @@ begin
       select * into destino from hg_transfer.accesos where id=(datos->>'usuario')::uuid and preparar;
       if not found then raise exception 'usuario'; end if;
       if destino.id<>yo.id then aviso:='asignacion'; end if;
-    elsif accion='cancelar' and (yo.supervisar or (pedido.solicitante=yo.id and pedido.estado='pendiente')) then
+    elsif accion='cancelar' and (yo.supervisar or (pedido.solicitante=yo.id and pedido.estado='pendiente')
+        or (yo.preparar and pedido.preparador=yo.id and pedido.estado='preparando')) then
+      if pedido.estado='preparando' then
+        pedido.nota_entrega:=regexp_replace(datos->>'motivo','^[[:space:]]+|[[:space:]]+$','','g');
+        if jsonb_typeof(datos->'motivo') is distinct from 'string'
+            or length(pedido.nota_entrega) not between 1 and 500 then
+          raise exception 'motivo_cancelacion';
+        end if;
+      end if;
       pedido.estado:='cancelado';
     elsif accion='entregar' and yo.preparar and pedido.preparador=yo.id and pedido.estado='preparando' then
       pedido.nota_entrega:=nullif(btrim(datos->>'nota_entrega',E' \t\n\r'),'');

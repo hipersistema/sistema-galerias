@@ -303,7 +303,7 @@ const carrito = (() => {
                   ${entrega!=null?`<small>${L('Entregado','交付')}: ${detail.por_unidades?units(entrega):entrega+' '+esc(p.unidad)}</small>`:''}
                   ${ajuste?.motivo?`<small>${esc(ajuste.motivo.replaceAll('_',' '))} ${esc(ajuste.nota)}</small>`:''}</div>`;
             }).join('')+`${detail.nota?`<p>${esc(detail.nota)}</p>`:''}${detail.encargado?`<small>${L('Almacén','仓库')}: ${esc(detail.encargado)}</small>`:''}
-              ${detail.nota_entrega?`<p>${L('Observaciones de Almacén','仓库备注')}: ${esc(detail.nota_entrega)}</p>`:''}
+              ${detail.nota_entrega?`<p>${detail.estado==='cancelado'?L('Motivo de cancelación','取消原因'):L('Observaciones de Almacén','仓库备注')}: ${esc(detail.nota_entrega)}</p>`:''}
               <button type="button">${t('reuseCart')}</button>`;
             box.querySelector('button').onclick=()=>reuse(data);
             if(detail.estado==='pendiente'&&row.tipo==='transferencia'){
