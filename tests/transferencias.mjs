@@ -1,9 +1,10 @@
 // Node con @electric-sql/pglite, ExcelJS y Playwright en NODE_PATH o instalados localmente.
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {baseTemporal} from './transferencias-base.mjs';
 const require=createRequire(import.meta.url);
-const {db,admin,piso,uno,dos,otro,rpc,cesta}=await baseTemporal();
+const {db,admin,piso,uno,dos,otro,rpc,cesta,avisos}=await baseTemporal();
 await db.exec(`
 create function public.impresion_carrito_agregar(uuid,int) returns uuid language sql security definer as $$
 insert into public.impresion_carrito(usuario_id,codigo_producto,nombre_producto,precio_usd,precio_bs,tasa,copias)
@@ -16,6 +17,9 @@ await assert.rejects(rpc(otro,'permisos',{usuario:otro,preparar:true}),/acceso/)
 const producto={codigo:'111',nombre:'Harina',unidad:'bulto',cantidad:2};
 const solicitud={clave:crypto.randomUUID(),productos:[producto,{...producto,unidad:'caja'}]};
 const p=await rpc(piso,'enviar',solicitud);
+await assert.rejects(avisos(uno),/acceso/);
+await assert.rejects(avisos(piso),/acceso/);
+assert.deepEqual(await avisos(admin),{abiertas:1,pendientes:[p.id]});
 assert.deepEqual(await destinos('transferencia'),[uno,dos].sort());
 assert.equal((await rpc(piso,'enviar',solicitud)).id,p.id);
 await assert.rejects(rpc(otro,'detalle',p),/acceso/);
@@ -93,6 +97,76 @@ assert.equal((await cesta(otro,'listar'))[0].copias,4);
 console.log('Carrito: permisos, reintento, duplicados y cambios concurrentes OK');
 const browser=await require('playwright').chromium.launch();
 try{
+  const nuevo=crypto.randomUUID();
+  const roles=uid=>db.transaction(async tx=>{
+    await tx.query(`select set_config('test.usuario',$1,true)`,[uid]);
+    await tx.exec('set local role authenticated');
+    return (await tx.query('select public.hg_roles_usuarios() r')).rows[0].r;
+  });
+  await assert.rejects(roles(uno),/acceso/);
+  const destinatarios=uid=>db.transaction(async tx=>{
+    await tx.query(`select set_config('test.usuario',$1,true)`,[uid]);
+    await tx.exec('set local role authenticated');
+    return (await tx.query('select * from public.tareas_destinatarios()')).rows;
+  });
+  assert.deepEqual(await destinatarios(uno),[]);
+  await db.exec(`alter table auth.users add column email text default 'prueba@local.invalid';
+    alter table perfiles add primary key(id),add foreign key(id) references auth.users(id) on delete cascade;
+    create schema if not exists extensions;
+    create function extensions.pin_de_prueba(text) returns boolean language sql as $$select $1='solo-prueba'$$;
+    create function public.verificar_pin_autorizacion(text) returns boolean language plpgsql security definer as $$
+      begin return pin_de_prueba($1); end $$;`);
+  await db.exec(await readFile('db/usuarios_eliminar.sql','utf8'));
+  const baja=(actor,id,clave='solo-prueba',correo='prueba@local.invalid')=>db.transaction(async tx=>{
+    await tx.query(`select set_config('test.usuario',$1,true)`,[actor]);
+    await tx.exec('set local role authenticated');
+    return (await tx.query('select public.hg_eliminar_usuario($1,$2,$3) r',[id,correo,clave])).rows[0].r;
+  });
+  await assert.rejects(baja(uno,otro),/acceso/);
+  assert.equal(await baja(admin,admin),'propia');
+  assert.equal(await baja(admin,sistemas),'protegida');
+  assert.equal(await baja(admin,otro,'solo-prueba','otro@local.invalid'),'cambio');
+  const gestion=await browser.newPage({viewport:{width:375,height:720}});
+  gestion.setDefaultTimeout(4000);
+  await gestion.setContent('<div id="userDropdown"></div>');
+  await gestion.exposeFunction('roles',()=>roles(admin));
+  await gestion.exposeFunction('asignar',args=>rpc(admin,args.accion,args.datos));
+  await gestion.exposeFunction('baja',args=>baja(admin,args.p_usuario,args.p_clave,args.p_correo));
+  await gestion.exposeFunction('cuentas',async body=>{
+    if(body.action==='list')return {users:(await db.query(`select id,rol,nombre_visible nombre,'prueba@local.invalid' email from perfiles`)).rows};
+    if(body.action==='create'){
+      assert.equal(body.rol,'empleado');
+      await db.query('insert into auth.users values($1)',[nuevo]);
+      await db.query('insert into perfiles values($1,$2,$3)',[nuevo,body.rol,body.nombre]);
+    }else if(body.rol)await db.query('update perfiles set rol=$1 where id=$2',[body.rol,body.id]);
+    return {user:{id:nuevo,nombre:body.nombre,email:body.email,rol:body.rol||'empleado'}};
+  });
+  await gestion.evaluate(id=>{
+    window.hgRolActual=async()=>'admin';
+    window.supabaseClient={
+      auth:{getSession:async()=>({data:{session:{user:{id}}}}),onAuthStateChange(){}},
+      functions:{invoke:async(_,args)=>({data:await window.cuentas(args.body)})},
+      rpc:async(fn,args)=>({data:fn==='hg_roles_usuarios'?await window.roles():fn==='hg_eliminar_usuario'?await window.baja(args):await window.asignar(args)})
+    };
+  },admin);
+  await gestion.addScriptTag({path:'usuarios-admin.js'});
+  await gestion.click('[data-hg-users]');
+  await gestion.waitForSelector('#huLista .hu-role');
+  assert.deepEqual((await gestion.locator('#huLista .hu-role').allTextContents()).slice(-2),['Administrador','Sistemas']);
+  await gestion.click('#huNuevo');
+  assert.equal(await gestion.isVisible('#huEliminar'),false);
+  assert.equal(await gestion.locator('#huRol option[value="sistemas"]').count(),0);
+  await gestion.fill('#huNombre','Prueba Almacén');
+  await gestion.fill('#huEmail','prueba@local.invalid');
+  await gestion.fill('#huPass',crypto.randomUUID());
+  await gestion.selectOption('#huRol','almacen');
+  if(process.env.TR_CAPTURAS)await gestion.screenshot({path:`${process.env.TR_CAPTURAS}/alta-almacen.png`});
+  await gestion.click('#huGuardar');
+  const filaNueva=gestion.locator('.hu-row').filter({hasText:'Prueba Almacén'});
+  await filaNueva.getByText('Almacenista').waitFor();
+  assert.equal((await roles(admin))[nuevo],'almacen');
+  assert.equal((await rpc(nuevo,'permisos')).preparar,true);
+  await assert.rejects(cesta(nuevo,'listar'),/acceso/);
   async function cuenta(id,width){
     const page=await browser.newPage({viewport:{width,height:720},serviceWorkers:'block',locale:'es-VE',timezoneId:'America/Caracas'});
     page.setDefaultTimeout(4000);
@@ -101,7 +175,15 @@ try{
       console.error(accion,e.message,e.where);throw e;
     }));
     await page.exposeFunction('cesta',({accion,datos})=>cesta(id,accion,datos));
+    await page.exposeFunction('destinatarios',()=>destinatarios(id));
+    await page.exposeFunction('avisosTransfer',()=>avisos(id));
     await page.addInitScript(({id,rol})=>{
+      window.tonos=[];
+      const iniciar=OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start=function(...args){
+        window.tonos.push(this.frequency.value);
+        return iniciar.apply(this,args);
+      };
       const intervalo=window.setInterval;
       window.setInterval=(fn,ms,...args)=>{
         if(ms===12000)window.tickPanel=fn;
@@ -110,7 +192,7 @@ try{
       const perfil={rol,nombre_visible:'Prueba'};
       const q=new Proxy({then:f=>f({data:[]}),maybeSingle:async()=>({data:perfil})},{get:(obj,k)=>obj[k]||(()=>q)});
       window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id}}}}),onAuthStateChange:()=>({data:{}})},
-        from:()=>q,channel:()=>q,removeChannel(){},rpc:async(nombre,args)=>({data:nombre==='hg_transferencias'?await window.transferencia(args):nombre==='hg_carrito'?await window.cesta(args):nombre==='impresion_carrito_agregar'?await window.cesta({accion:'agregar',datos:args}):[]})})};
+        from:()=>q,channel:()=>q,removeChannel(){},rpc:async(nombre,args)=>({data:nombre==='hg_avisos_transferencias'?await window.avisosTransfer():nombre==='tareas_destinatarios'?await window.destinatarios():nombre==='hg_transferencias'?await window.transferencia(args):nombre==='hg_carrito'?await window.cesta(args):nombre==='impresion_carrito_agregar'?await window.cesta({accion:'agregar',datos:args}):[]})})};
     },{id,rol:id===admin||id===sistemas?'admin':'empleado'});
     await page.route('**/*',route=>{
       const u=new URL(route.request().url());
@@ -120,10 +202,10 @@ try{
     });
     await page.goto('https://tienda.test/consulta.html');
     await page.evaluate(()=>{pedir=async codigo=>({estado:'lista',solicitudId:'00000000-0000-0000-0000-000000000'+codigo,datos:{nombre:'Harina de maíz',codigo}});});
-    if(id===uno){
+    if(id===uno||id===nuevo&&(await rpc(id,'permisos')).preparar){
       await page.waitForSelector('#tab-transfer #trLista');
       assert.deepEqual(await page.locator('nav button:visible').evaluateAll(bs=>bs.map(b=>b.dataset.tab)),['scan','transfer','me']);
-    }else if(id===piso||id===otro){
+    }else if(id===piso||id===otro||id===nuevo){
       await page.click('[data-tab="cart"]');
       assert.equal(await page.isVisible('#hgTransfers'),false);
     }else await page.click('#hgTransfers');
@@ -133,6 +215,84 @@ try{
   const ancho=async page=>assert(await page.locator('#hgTransferDialog').evaluate(d=>d.scrollWidth<=d.clientWidth));
   const comprobarTotal=async(page,uds,articulos,marca)=>assert.deepEqual(await page.locator('#trTotal span').allTextContents(),
     [`Cantidad de unidades: ${uds}`,`Total artículos: ${articulos}`,...(marca?[marca]:[])]);
+  const almacenista=await cuenta(nuevo,375);
+  await almacenista.close();
+  await gestion.click('#huCerrar');
+  await gestion.click('[data-hg-users]');
+  await filaNueva.locator('button').click();
+  assert.equal(await gestion.inputValue('#huRol'),'almacen');
+  let pasillero;
+  for(const [perfil,nombre] of [['pasillero','Pasillero'],['asist_farmacia','Asist.Farmacia'],['supervisora_caja','Supervisora de Caja'],['seguridad','Seguridad'],['jefe_almacen','Supervisor de almacén'],['supervisor','Supervisor de piso'],['empleado','Empleado']]){
+    await gestion.selectOption('#huRol',perfil);
+    await gestion.click('#huGuardar');
+    await filaNueva.getByText(nombre,{exact:true}).waitFor();
+    const acceso=await rpc(nuevo,'permisos');
+    assert.equal(acceso.perfil,perfil);
+    assert.equal((await destinatarios(admin)).find(p=>p.id===nuevo).rol,perfil);
+    if(['supervisora_caja','seguridad'].includes(perfil)){
+      const tareas=await cuenta(admin,375);
+      await tareas.click('#hgTransferClose');
+      await tareas.click('[data-tab="tasks"]');
+      await tareas.click('#taskNew');
+      await tareas.click('#taskRecipients summary');
+      assert.deepEqual(await tareas.locator('#taskPeopleList small').allTextContents(),
+        ['Pasillero','Almacenista','Almacenista',nombre,'Empleado']);
+      const persona=tareas.locator('#taskPeopleList label').filter({hasText:nombre});
+      await persona.click();
+      assert((await tareas.textContent('#taskSelected')).includes(`Prueba Almacén · ${nombre}`));
+      assert(await tareas.locator('#taskPeopleList').evaluate(e=>e.scrollWidth<=e.clientWidth));
+      if(process.env.TR_CAPTURAS)await tareas.locator('#taskDialog').screenshot({path:`${process.env.TR_CAPTURAS}/roles-tareas.png`});
+      await tareas.evaluate(()=>{lang='zh';renderTaskPeople();});
+      assert.match(await tareas.textContent('#taskSelected'),perfil==='seguridad'?/保安/:/收银主管/);
+      assert(await tareas.locator('#taskPeopleList input:checked').count()===1);
+      await tareas.close();
+    }
+    assert.equal(acceso.preparar,perfil==='jefe_almacen');
+    assert.equal(acceso.supervisar,perfil==='jefe_almacen');
+    if(perfil==='pasillero')pasillero=acceso;
+    if(['asist_farmacia','supervisora_caja','seguridad'].includes(perfil)){
+      assert.deepEqual(acceso,{...pasillero,perfil});
+      if(perfil==='asist_farmacia')await agregar(nuevo,'321');
+      const consulta=await cuenta(nuevo,375);
+      assert.equal(await consulta.textContent('#meRole'),nombre);
+      for(const modo of ['impresion','transferencia']){
+        await consulta.click('#cartSend');
+        await consulta.click(`[data-mode="${modo}"]`);
+        assert.equal(await consulta.locator('#cartNote').count(),modo==='transferencia'?1:0);
+        await consulta.keyboard.press('Escape');
+      }
+      await consulta.close();
+    }
+    await filaNueva.locator('button').click();
+  }
+  await gestion.evaluate(()=>document.body.classList.add('dark-mode'));
+  await gestion.fill('#huEmail','sin-guardar@local.invalid');
+  await gestion.click('#huEliminar');
+  assert.equal(await gestion.textContent('#huCorreoBaja'),'prueba@local.invalid');
+  if(process.env.TR_CAPTURAS)await gestion.screenshot({path:`${process.env.TR_CAPTURAS}/baja.png`});
+  await gestion.fill('#huClave','cancelar');
+  await gestion.keyboard.press('Escape');
+  await gestion.waitForSelector('#huBaja',{state:'hidden'});
+  assert(await gestion.isVisible('#huVistaForm'));
+  await gestion.click('#huEliminar');
+  assert.equal(await gestion.inputValue('#huClave'),'');
+  await gestion.fill('#huClave','incorrecta');
+  await gestion.click('#huConfirmarBaja');
+  await gestion.getByText(/Clave gerencial incorrecta/).waitFor();
+  assert.equal((await roles(admin))[nuevo],'empleado');
+  await db.exec('create table referencia_prueba(id uuid references perfiles(id))');
+  await db.query('insert into referencia_prueba values($1)',[nuevo]);
+  assert.equal(await baja(admin,nuevo),'vinculado');
+  await db.exec('drop table referencia_prueba');
+  await gestion.fill('#huClave','solo-prueba');
+  await gestion.click('#huConfirmarBaja');
+  await gestion.getByText(/Se eliminó la cuenta/).waitFor();
+  assert.equal((await roles(admin))[nuevo],undefined);
+  assert.equal(await filaNueva.count(),0);
+  for(let n=0;n<4;n++)assert.equal(await baja(admin,otro,'erronea'),'clave');
+  assert.equal(await baja(admin,otro),'limite');
+  await gestion.close();
+  console.log('Gestión de usuarios: alta, acceso de Almacenista y cambios de rol OK');
   const a=await cuenta(piso,320);
   const employee=await cuenta(otro,360);
   await employee.click('#cartSend');
@@ -140,12 +300,19 @@ try{
   assert.equal(await employee.isVisible('[data-mode]'),false);
   await employee.keyboard.press('Escape');
   await a.click('[aria-controls="cartCodePanel"]');
+  await db.exec(`update hg_pedidos.datos set dato=dato||'{"barras":["321","7591031003250"]}' where id='321';
+    insert into hg_pedidos.datos values('321','stock','{"almacenes":[["Piso de Venta",10],["Depósito",20]]}');
+    insert into consulta_solicitudes(id,user_id) values('${piso}','${piso}');
+    insert into consulta_respuestas values('${piso}','{"codigo":"321","stock":[{"almacen":"Depósito","cantidad":15},{"almacen":"Piso de Venta","cantidad":0}]}');`);
   for(const code of ['111','321']){
     await a.fill('#cartCode',code);await a.press('#cartCode','Enter');
     await a.locator('#cartList').getByText('Harina '+code).waitFor();
   }
   const fila321='#cartList .basket-item:has-text("Harina 321")';
-  await a.click(`${fila321} [data-step="1"]`);
+  assert.equal(await a.locator('#cartList select,#cartList input,#cartList [data-step]').count(),0);
+  assert.match(await a.locator(fila321).innerText(),/7591031003250/);
+  assert.deepEqual(await a.locator(`${fila321} .basket-stock b`).allTextContents(),['0','15']);
+  assert.deepEqual(await a.locator('#cartList .basket-item:has-text("Harina 111") .basket-stock b').allTextContents(),['—','—']);
   await a.click('#cartSend');await a.click('[data-mode="impresion"]');
   assert.equal(await a.locator('#cartNote').count(),0);
   await a.locator('#cartReview .basket-item').filter({hasText:'Harina 111'}).locator('[data-pick]').uncheck();
@@ -155,9 +322,11 @@ try{
   await a.click('#cartReceipt button');
   await a.waitForSelector(fila321);
   const [pepsi]=(await cesta(piso,'listar')).filter(x=>x.codigo_producto==='321');
-  assert.equal(pepsi.copias,2);assert.equal(pepsi.cantidad,2);
+  assert.equal(pepsi.copias,2);assert.equal(pepsi.cantidad,1);
   await a.click('#cartSend');await a.click('[data-mode="transferencia"]');
-  assert.equal(await a.locator('#cartNote').count(),0);
+  assert(await a.getAttribute('#cartNote','placeholder'));
+  await a.fill('#cartNote','Pasillo 3');
+  await a.locator('#cartReview .basket-item').filter({hasText:'Harina 321'}).locator('[data-step="1"]').click();
   await a.locator('#cartReview .basket-item').filter({hasText:'Harina 111'}).locator('[data-pick]').uncheck();
   assert(await a.locator('#cartConfirm').evaluate(d=>d.scrollWidth<=d.clientWidth));
   await a.click('#cartSubmit');
@@ -179,19 +348,32 @@ try{
   console.log('Recorrido mixto, selección parcial, cantidades independientes e historial OK');
   const b=await cuenta(uno,390);
   const [fila]=await rpc(uno,'cola');
+  assert.equal((await rpc(uno,'detalle',fila)).nota,'Pasillo 3');
   const [previo]=await panel('pendientes');
   const reserva=await rpc(sistemas,'crear_tanda',{...datos,seleccion:{[previo.id]:previo.neto}});
   const monitor=await cuenta(admin,1280);
   await monitor.waitForSelector('.trSheet .cab');
+  await monitor.waitForSelector('#trSolicitudesCount:not(:empty)');
+  await monitor.waitForFunction(()=>window.tonos.length>=3);
+  assert.deepEqual(await monitor.evaluate(()=>window.tonos.slice(0,3)),[1319,988,784]);
+  assert.equal(await monitor.textContent('#hgTransferCount'),'1');
+  assert.equal(await monitor.textContent('#trSolicitudesCount'),'1');
+  if(process.env.TR_CAPTURAS)await monitor.locator('#hgTransferDialog').screenshot({path:`${process.env.TR_CAPTURAS}/avisos-panel.png`});
+  await monitor.click('#hgTransferClose');
+  await monitor.waitForSelector('#hgTransferCount:visible');
+  if(process.env.TR_CAPTURAS)await monitor.locator('.header-tools').screenshot({path:`${process.env.TR_CAPTURAS}/avisos-iconos.png`});
+  await monitor.click('#hgTransfers');
   await comprobarTotal(monitor,0,0);
   const alto=await monitor.locator('.trSheet').evaluate(x=>x.clientHeight);
   assert(alto>200);
   await click(monitor,'panel:solicitudes');
   await monitor.locator('.trOrders').getByText('Pendiente',{exact:true}).waitFor();
+  assert(await monitor.evaluate(({uid,id})=>JSON.parse(localStorage.getItem('hg_transfer_vistas:'+uid)).includes(id),{uid:admin,id:fila.id}));
   await comprobarTotal(monitor,12,1);
   await click(b,'tomar:'+fila.id);await ancho(b);
   await monitor.evaluate(()=>window.tickPanel());
   await monitor.locator('.trOrders').getByText('Preparando',{exact:true}).waitFor();
+  assert.equal(await monitor.textContent('#trSolicitudesCount'),'1');
   await click(monitor,'panel:pendientes');
   await monitor.waitForSelector('.trSheet:not(.trOrders)');
   await comprobarTotal(monitor,0,0);
@@ -202,6 +384,8 @@ try{
   assert.equal(await monitor.locator('.trSheet').evaluate(x=>x.clientHeight),alto);
   await click(monitor,'panel:solicitudes');await monitor.waitForSelector('.trOrders');
   await comprobarTotal(monitor,0,0);
+  assert.equal(await monitor.textContent('#hgTransferCount'),'');
+  assert.equal(await monitor.textContent('#trSolicitudesCount'),'');
   await monitor.close();
   await rpc(sistemas,'anular',{...reserva,motivo:'Prueba de tabla vacía'});
   const final=await rpc(piso,'detalle',fila);
@@ -262,8 +446,8 @@ try{
   await c.setViewportSize({width:320,height:700});await ancho(c);
   await click(c,'panel:pendientes');await ancho(c);
   await comprobarTotal(c,4,2);
-  const nuevo=(await panel('pendientes')).find(m=>m.codigo==='321');
-  const nuevoDoc=await rpc(sistemas,'crear_tanda',{...datos,seleccion:{[nuevo.id]:3}});
+  const movimientoNuevo=(await panel('pendientes')).find(m=>m.codigo==='321');
+  const nuevoDoc=await rpc(sistemas,'crear_tanda',{...datos,seleccion:{[movimientoNuevo.id]:3}});
   assert.equal(nuevoDoc.detalle[0].total,3);
   await click(c,'panel:historial');await ancho(c);
   await c.locator('.item').filter({hasText:'75100'}).click();
@@ -317,6 +501,7 @@ try{
   const [extra]=await rpc(uno,'cola');
   await click(b,'lista');await click(b,'tomar:'+extra.id);
   const comentario='Entrega por puerta 2 <revisada>';
+  assert(await b.getAttribute('#trNotaEntrega','placeholder'));
   await b.fill('#trNotaEntrega',comentario);
   await click(b,'editar:0');
   await click(b,'unidad:unidad');await b.fill('#trCantidad','4');
@@ -348,6 +533,10 @@ try{
   const pedidoPepsi=await rpc(piso,'enviar',{clave:crypto.randomUUID(),productos:[
     {codigo:'005050',nombre:'PEPSI 1.5 L',unidad:'empaque',cantidad:1,factor:6}
   ]});
+  await c.evaluate(()=>{window.tonos=[];window.dispatchEvent(new Event('online'));});
+  await c.waitForFunction(()=>window.tonos.length>=3);
+  assert.deepEqual(await c.evaluate(()=>window.tonos.slice(0,3)),[1319,988,784]);
+  assert.equal(await c.textContent('#trSolicitudesCount'),'1');
   await c.setViewportSize({width:1366,height:768});
   const captura=async nombre=>{
     await c.mouse.move(0,0);

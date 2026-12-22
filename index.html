@@ -35,25 +35,18 @@
             --ease: cubic-bezier(.22, .8, .3, 1)
         }
 
-        #instalarApp {
-            text-decoration: none;
-            width: fit-content;
-            min-height: 48px;
-            padding: 10px 18px;
-            border: 1px solid var(--line);
-            border-radius: 12px;
-            background: var(--surface);
-            color: var(--tx);
-            font: 600 .94rem/1.4 Inter, system-ui, sans-serif;
-            cursor: pointer;
-        }
         #instalarApp:not([hidden]) {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin: 24px auto;
+            display: grid;
+            place-items: center;
+            width: 44px;
+            height: 44px;
+            margin: 24px 0 24px auto;
+            color: var(--mu);
+            border: 1px solid #fff;
+            border-radius: 8px;
         }
-        #instalarApp:hover { border-color: var(--g4) }
+        #instalarApp svg { width: 21px; height: 21px }
+        #instalarApp:is(:hover, :focus-visible) { color: var(--tx); background: var(--surface) }
 
         body.dark-mode {
             --bg: #0a1310;
@@ -1660,7 +1653,9 @@
                 width: 68px
             }
 
-            body.side-collapsed .lbl {
+            body.side-collapsed .lbl,
+            body.side-collapsed .sidebar .utrigger .uname,
+            body.side-collapsed .sidebar .utrigger .chev {
                 display: none
             }
 
@@ -1680,6 +1675,11 @@
             body.side-collapsed .sidebar .utrigger {
                 justify-content: center;
                 padding: 8px 0
+            }
+
+            body.side-collapsed .sidebar .umenu {
+                left: calc(100% + 20px);
+                bottom: 0
             }
         }
 
@@ -1898,11 +1898,6 @@
 
             .lang-btn {
                 padding: 0 10px
-            }
-
-            .tb-right .hg-btn {
-                padding: 0 10px;
-                font-size: .76rem
             }
 
             .banner {
@@ -2254,14 +2249,6 @@
                         <div><strong id="umNombre">Usuario</strong><small id="umEmail"></small></div>
                     </div>
                     <div class="usep"></div>
-                    <div class="urow">
-                        <span class="theme-label" id="themeLabel">🌙 Modo oscuro</span>
-                        <label class="theme-switch" for="checkboxTheme" title="Cambiar entre modo claro y oscuro">
-                            <input type="checkbox" id="checkboxTheme" aria-label="Activar modo oscuro"
-                                onchange="toggleDarkTheme(this.checked)">
-                            <div class="slider"></div>
-                        </label>
-                    </div>
                 </div>
             </div>
             <button type="button" class="nav-i" onclick="ejecutarLogout()"><i data-lucide="log-out"></i><span
@@ -2274,7 +2261,7 @@
             <button type="button" class="icon-btn" onclick="toggleSidebar()" aria-label="Contraer o expandir menú"><i
                     data-lucide="menu"></i></button>
             <div class="titles">
-                <h1>Sistema Centralizado de Gestión <span class="version-tag" data-no-i18n>v2.3</span></h1>
+                <h1>Sistema Centralizado de Gestión <span class="version-tag" data-no-i18n>v2.7</span></h1>
             </div>
             <div class="tb-right">
                 <button type="button" class="lang-btn" data-no-i18n onclick="cambiarIdioma()" title="Idioma / 语言"
@@ -2343,8 +2330,8 @@
                 </div>
             </div>
             <div class="mods" id="modulesGrid"></div>
-            <a href="instalar.html" id="instalarApp" hidden>
-                <i data-lucide="download" aria-hidden="true"></i>Instalar aplicación
+            <a href="instalar.html" id="instalarApp" aria-label="Instalar aplicación" title="Instalar aplicación" hidden>
+                <i data-lucide="download" aria-hidden="true"></i>
             </a>
         </main>
     </div>
@@ -2419,24 +2406,13 @@
     <script>
         // --- MANEJO DE MODO OSCURO ---
         function toggleDarkTheme(isDark) {
-            if (isDark) {
-                document.body.classList.add('dark-mode');
-                localStorage.setItem('hipergalerias_theme', 'dark');
-                document.getElementById('themeLabel').innerText = '☀️ Modo claro';
-            } else {
-                document.body.classList.remove('dark-mode');
-                localStorage.setItem('hipergalerias_theme', 'light');
-                document.getElementById('themeLabel').innerText = '🌙 Modo oscuro';
-            }
+            document.body.classList.toggle('dark-mode', isDark);
+            localStorage.setItem('hipergalerias_theme', isDark ? 'dark' : 'light');
         }
 
         function cargarTemaGuardado() {
             const tema = localStorage.getItem('hipergalerias_theme');
-            const checkbox = document.getElementById('checkboxTheme');
-            if (tema === 'dark') {
-                checkbox.checked = true;
-                toggleDarkTheme(true);
-            }
+            document.body.classList.toggle('dark-mode', tema === 'dark');
         }
 
         // --- AYUDAS DE INTERFAZ (solo visuales) ---
@@ -2601,7 +2577,7 @@
 
                 if (authContainer) {
                     authContainer.innerHTML = `
-                <button type="button" class="utrigger${abierto ? ' open' : ''}" id="userTrigger" aria-haspopup="true" aria-expanded="${abierto}" onclick="toggleUserMenu()">
+                <button type="button" class="utrigger${abierto ? ' open' : ''}" id="userTrigger" aria-label="Menú de ${esc(nombreFormateado)}" aria-haspopup="true" aria-expanded="${abierto}" onclick="toggleUserMenu()">
                     <span class="av">${esc(inicial)}<i class="on"></i></span>
                     <span class="uname">${esc(nombreFormateado)}</span>
                     <span class="chev">▾</span>
@@ -3045,7 +3021,6 @@
         window.addEventListener('storage', e => {
             if (e.key === 'hipergalerias_theme') {
                 const d = e.newValue === 'dark';
-                document.getElementById('checkboxTheme').checked = d;
                 toggleDarkTheme(d);
             }
         });
@@ -3325,14 +3300,7 @@
             color: var(--tx) !important
         }
 
-        #userDropdown .theme-label {
-            color: var(--tx) !important;
-            opacity: 1 !important
-        }
-
-        #userDropdown .urow {
-            color: var(--tx) !important
-        }
+        #userDropdown .usep:last-child { display: none }
 
         /* "Crear usuario" dentro del menu */
         #userDropdown [data-hg-crear] {
@@ -3366,52 +3334,17 @@
             window.__hgReubicar = true;
 
             const norm = t => (t || '').replace(/\s+/g, ' ').trim();
-            const RE_ONLINE = /^(En l[ií]nea|在线)\s*·?\s*\d*$/i;
             const RE_CREAR = /crear usuario|创建用户/i;
-
-            function buscarOnline() {
-                for (const el of document.querySelectorAll('.sidebar *')) {
-                    if (el.closest('#userDropdown') || el.closest('[data-hg-ok]')) continue;
-                    if (el.children.length > 4) continue;
-                    if (RE_ONLINE.test(norm(el.textContent))) return el;
-                }
-                return null;
-            }
-
-            function subir(el) {
-                const sb = document.getElementById('sidebar');
-                let w = el;
-                while (w.parentElement && w.parentElement !== sb) {
-                    const p = w.parentElement;
-                    if (p.classList.contains('side-foot')) break;
-                    if (p.querySelector('#userMenu') || p.querySelector('.nav-i') || p.querySelector('#userDropdown')) break;
-                    if (/Crear usuario/i.test(p.textContent)) break;
-                    w = p;
-                }
-                return w;
-            }
-
-            function ajustarPop(w) {
-                w.querySelectorAll('*').forEach(el => {
-                    if (el.classList.contains('hg-pop')) return;
-                    const pos = getComputedStyle(el).position;
-                    if ((pos === 'absolute' || pos === 'fixed') && norm(el.textContent).length > 25) el.classList.add('hg-pop');
-                });
-            }
 
             function moverPresencia() {
                 const dest = document.querySelector('.tb-right');
-                if (!dest) return;
-                const el = buscarOnline();
-                if (!el) return;
-                const w = subir(el);
+                const w = document.querySelector('.sidebar .hg-wrap');
+                if (!dest || !w) return;
                 w.setAttribute('data-hg-ok', '1');
                 w.classList.add('hg-presencia');
                 const viejo = document.getElementById('estadoRed');
                 if (viejo) { dest.insertBefore(w, viejo); viejo.remove(); }
                 else dest.insertBefore(w, dest.firstChild);
-                ajustarPop(w);
-                new MutationObserver(() => ajustarPop(w)).observe(w, { childList: true, subtree: true, attributes: true });
             }
 
             // "Crear usuario": fuera de la barra lateral. Si el menu del usuario ya tiene uno, se oculta el de la barra;

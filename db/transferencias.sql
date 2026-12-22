@@ -278,9 +278,9 @@ begin
       if perfil_nuevo is not null then
         if destino.administrador then
           if not yo.sistemas or perfil_nuevo not in ('sistemas','admin') then raise exception 'acceso'; end if;
-        elsif perfil_nuevo not in ('empleado','almacen','pasillero','supervisor','jefe_almacen','cajera','promotora','vendedora','compras','recepcion') then raise exception 'perfil'; end if;
+        elsif perfil_nuevo not in ('empleado','almacen','pasillero','asist_farmacia','supervisora_caja','seguridad','supervisor','jefe_almacen','cajera','promotora','vendedora','compras','recepcion') then raise exception 'perfil'; end if;
         insert into hg_transfer.permisos(usuario,perfil,solicitar,preparar,supervisar)
-          values(destino.id,perfil_nuevo,perfil_nuevo in ('pasillero','supervisor'),perfil_nuevo in ('almacen','jefe_almacen'),perfil_nuevo='jefe_almacen')
+          values(destino.id,perfil_nuevo,perfil_nuevo in ('pasillero','asist_farmacia','supervisora_caja','seguridad','supervisor'),perfil_nuevo in ('almacen','jefe_almacen'),perfil_nuevo='jefe_almacen')
         on conflict(usuario) do update set perfil=excluded.perfil,solicitar=excluded.solicitar,preparar=excluded.preparar,supervisar=excluded.supervisar;
       elsif datos ? 'solicitar' and not destino.administrador and not exists(select from hg_transfer.permisos where usuario=destino.id and perfil is not null) then
         insert into hg_transfer.permisos(usuario,solicitar,preparar,supervisar) values(destino.id,(datos->>'solicitar')::boolean,
@@ -330,7 +330,7 @@ begin
     items:=productos_normalizados;
     insert into hg_transfer.pedidos(clave,solicitante,nombre,productos,nota,directo,por_unidades)
       values((datos->>'clave')::uuid,yo.id,case when directo then left(trim(datos->>'solicitado'),120) else yo.nombre end,items,
-        case when yo.perfil<>'pasillero' then left(datos->>'nota',500) end,directo,true)
+        nullif(left(trim(datos->>'nota'),500),''),directo,true)
       on conflict do nothing returning * into pedido;
     if not found then
       select * into pedido from hg_transfer.pedidos where solicitante=yo.id and clave=(datos->>'clave')::uuid;

@@ -9,9 +9,9 @@
     }
     function tocar(ctx, tipo, voces, nivel = volumen()) {
         if (!nivel || ctx?.state !== 'running') return;
-        const impresion = tipo === 'impresion';
-        const notas = impresion ? [784, 988, 1319] : [1175, 880];
-        const pico = (impresion ? .65 : .48) * nivel / 100;
+        const notas = tipo === 'impresion' ? [784, 988, 1319] :
+            tipo === 'transferencia' ? [1319, 988, 784] : [1175, 880];
+        const pico = (tipo === 'impresion' || tipo === 'transferencia' ? .65 : .48) * nivel / 100;
         const inicio = ctx.currentTime;
         notas.forEach((hz, i) => {
             const o = ctx.createOscillator(), g = ctx.createGain();

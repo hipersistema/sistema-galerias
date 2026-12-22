@@ -8,13 +8,13 @@ const require=createRequire(import.meta.url);
 const archivo=nombre=>readFile(new URL(`../${nombre}`,import.meta.url),'utf8');
 const recursos=new Set(['consulta-datos.js','rol-cache.js','alarmas.js','habladores.js','impresion-admin.js','carrito.js','transferencias-panel.js','transferencias.js']);
 const catalogo=[
-  {codigo:'005050',nombre:'PEPSI 1.5 L',factor:6,venta_usd:2},
-  {codigo:'005043',nombre:'GOLDEN 1.5 L',factor:6,venta_usd:2},
-  {codigo:'005059',nombre:'AGUA MINERAL',factor:1,venta_usd:1}
-].map(x=>({...x,solicitudId:crypto.randomUUID(),activo:true,tasa:50,venta_bs:50*x.venta_usd,stock:[]}));
+  {codigo:'005050',nombre:'PEPSI 1.5 L',factor:6,venta_usd:2,barras:['005050','7591031003250'],piso:8,deposito:1200},
+  {codigo:'005043',nombre:'GOLDEN 1.5 L',factor:6,venta_usd:2,barras:['005043','7590000000043'],piso:0,deposito:4},
+  {codigo:'005059',nombre:'AGUA MINERAL',factor:1,venta_usd:1,barras:['005059','7590000000059'],piso:10,deposito:36}
+].map(x=>({...x,solicitudId:crypto.randomUUID(),activo:true,tasa:50,venta_bs:50*x.venta_usd,stock:[{almacen:'Piso de Venta',cantidad:x.piso},{almacen:'Depósito',cantidad:x.deposito}]}));
 
 async function preparar(){
-  const {db,admin,piso,uno,dos,rpc,cesta}=await baseTemporal();
+  const {db,admin,piso,uno,dos,rpc,cesta,avisos}=await baseTemporal();
   const cuentas={
     pedro:{id:piso,nombre_visible:'Pedro González',perfil:'pasillero'},
     maria:{id:dos,nombre_visible:'María Pérez',perfil:'pasillero'},
@@ -33,10 +33,12 @@ async function preparar(){
       select auth.uid(),id,dato->>'nombre',(dato->>'venta_usd')::numeric,(dato->>'venta_bs')::numeric,50,$2
       from hg_pedidos.datos where dato->>'solicitudId'=$1::text
       on conflict(usuario_id,codigo_producto) do update set actualizado_en=now() returning id$$;`);
-  for(const item of catalogo)await db.query(`insert into hg_pedidos.datos values($1,'catalogo',$2)`,[item.codigo,item]);
+  for(const item of catalogo)await db.query(`insert into hg_pedidos.datos values($1,'catalogo',$2),($1,'stock',$3)`,
+    [item.codigo,item,{almacenes:item.stock.map(x=>[x.almacen,x.cantidad])}]);
   async function solicitar({id,nombre,args={}}){
     if(!Object.values(cuentas).some(c=>c.id===id))throw Error('Prueba reiniciada. Recarga la página.');
     if(nombre==='hg_transferencias')return rpc(id,args.accion,args.datos);
+    if(nombre==='hg_avisos_transferencias')return avisos(id);
     if(nombre==='hg_carrito')return cesta(id,args.accion,args.datos);
     if(nombre==='impresion_carrito_agregar')return cesta(id,'agregar',args);
     if(nombre==='impresion_carrito_eliminar')await db.query('delete from impresion_carrito where usuario_id=$1 and id=$2',[id,args.p_carrito_id]);

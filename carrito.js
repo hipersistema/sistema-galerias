@@ -7,12 +7,13 @@ const carrito = (() => {
     const receipt=$('cartReceipt'), historyFilter=$('cartHistoryFilter');
     const call=(accion,datos={})=>rpc('hg_carrito',{accion,datos});
     const dual=()=>!!perfilTransfer?.solicitar;
+    const admiteNotaImpresion=()=>!['pasillero','asist_farmacia','supervisora_caja','seguridad'].includes(perfilTransfer?.perfil);
     const name=tipo=>t(tipo==='impresion'?'cartPrint':'cartTransfer');
     const units=n=>`${n} ${L(n===1?'unidad':'unidades','件')}`;
     const count=n=>`${n} ${L(n===1?'producto':'productos','项')}`;
     const total=x=>Number(x.cantidad)*(x.unidad==='empaque'?x.factor:1);
     const draftKey=()=>`hg.transfer.${user.id}`;
-    let saving=null, sending=false, review=[], mode='', hideTimer, lastReceipt, key;
+    let sending=false, review=[], mode='', hideTimer, lastReceipt, key;
     const style=document.createElement('style');
     style.textContent=`
       #cartList:not(:empty){background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px}
@@ -21,6 +22,12 @@ const carrito = (() => {
       .basket-head,.cart-heading,.basket-qty,.basket-step,#cartReceipt:not([hidden]),#cartBottom:not(:empty){display:flex;align-items:center;gap:8px;justify-content:space-between}
       .basket-head>div,.basket-head label,.basket-qty>*{min-width:0}
       .basket-head strong{display:block;line-height:1.3;font-size:16px;color:var(--tx)}
+      #cartList .basket-head{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:6px}
+      #cartList .basket-stock{display:grid;grid-template-columns:auto auto;align-items:baseline;gap:2px 10px;font-size:13px;color:var(--mut);line-height:1.45}
+      #cartList .basket-stock b{font-size:14px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;color:var(--tx)}
+      #cartList .basket-date{font-size:12px;color:var(--mut);padding-top:8px;text-align:right}
+      #cartList .basket-head small span{display:inline-block;max-width:100%}
+      @media(max-width:400px){#cartList .basket-head{gap:3px}#cartList .basket-stock{column-gap:5px}#cartList .basket-head small{font-size:13px}}
       .basket-item small,.basket-option small,#cartBottom small,#sentList small{display:block;color:var(--mut);font:400 14px/1.45 var(--sans);margin-top:3px}
       .basket-qty{margin-top:6px;flex-wrap:wrap}
       .basket-qty select{flex:1 1 125px;max-width:250px}
@@ -77,7 +84,17 @@ const carrito = (() => {
               ${x.cambio_empaque?`<small>${L('Cambió el empaque. Revisa la cantidad y la presentación.','包装规格已变更，请核对数量和规格。')}</small>`:''}`}`;
     }
     function product(x){
-        return `<strong>${esc(x.nombre_producto)}</strong><small>${esc(x.codigo_producto)}${x.codigo_barras?' · '+esc(x.codigo_barras):''}</small>`;
+        return `<strong>${esc(x.nombre_producto)}</strong><small><span>${esc(x.codigo_producto)}</span>${x.codigo_barras&&x.codigo_barras!==x.codigo_producto?' · <span>'+esc(x.codigo_barras)+'</span>':''}</small>`;
+    }
+    function existencias(x){
+        const valores=Array.isArray(x.stock)?x.stock:[];
+        const cantidad=patron=>{
+            const fila=valores.find(f=>patron.test(f?.almacen??f?.[0]??''));
+            const n=fila?.cantidad??fila?.[1];
+            return n==null||!Number.isFinite(Number(n))?'—':Number(n).toLocaleString(lang==='zh'?'zh-CN':'es-VE');
+        };
+        return `<div class="basket-stock"><span>${L('Piso','卖场')}</span><b>${cantidad(/piso/i)}</b>
+          <span>${L('Depósito','仓库')}</span><b>${cantidad(/dep[oó]sito/i)}</b></div>`;
     }
     function legacy(){
         try{return JSON.parse(localStorage.getItem(draftKey()));}catch{return null;}
@@ -86,72 +103,36 @@ const carrito = (() => {
         $('cartSend').textContent=dual()?`${L('Procesar','处理')} (${cart.length})`:t('sendCart');
         $('cartRecover').hidden=!dual()||!legacy()?.productos?.length||!$('sentPanel').hidden;
         historyFilter.hidden=!dual();
-        const html=cart.map(row=>{
-            const x={...row,...cartDraft.get(row.id)};
+        const fechas=cart.filter(x=>x.stock_fecha&&x.stock?.length).map(x=>Date.parse(x.stock_fecha));
+        const corte=Math.min(...fechas);
+        const aviso=corte<Date.now()-300000?`<div class="basket-date">${L('Stock más antiguo','最早库存时间')}: ${new Date(corte).toLocaleString(lang==='zh'?'zh-CN':'es-VE',{dateStyle:'short',timeStyle:'short',timeZone:'America/Caracas'})}</div>`:'';
+        const html=aviso+cart.map(x=>{
             return `<div class="basket-item" data-key="${esc(x.id)}"><div class="basket-head">
-              <div>${product(x)}</div><button class="basket-remove" data-action="remove" data-id="${esc(x.id)}" aria-label="${t('remove')} ${esc(x.nombre_producto)}">×</button></div>
-              ${dual()?qty(x):`<small>$ ${fmt(x.precio_usd)} · Bs ${fmt(x.precio_bs)}</small>${qty(x,true)}`}</div>`;
+              <div>${product(x)}</div>${existencias(x)}<button class="basket-remove" data-action="remove" data-id="${esc(x.id)}" aria-label="${t('remove')} ${esc(x.nombre_producto)}">×</button></div></div>`;
         }).join('');
         if(list.dataset.content!==html&&(!list.contains(document.activeElement)||cartBusy||!cartReady)){
             list.innerHTML=html;list.dataset.content=html;
         }
     }
     const valid=x=>Number.isInteger(x.cantidad)&&x.cantidad>0&&x.cantidad<=99999&&Number.isInteger(x.copias)&&x.copias>0&&x.copias<=999;
-    async function save(){
-        clearTimeout(cartSaveTimer);
-        if(saving){await saving;if(saving)return save();}
-        const current=epoch;
-        if(!cartDraft.size)return true;
-        const edits=[...cartDraft.values()].filter(valid);
-        if(!edits.length)return false;
-        saving=call('guardar',{seleccion:edits}).then(result=>{
-            if(current!==epoch)return;
-            if(cartReady)++cartSeq;
-            for(const [i,{id,actualizado_en}] of result.entries()){
-                const row=cart.find(x=>x.id===id);
-                if(row)Object.assign(row,edits[i],{actualizado_en,cambio_empaque:false});
-                const next=cartDraft.get(id);
-                if(next===edits[i])cartDraft.delete(id);
-                else if(next)next.actualizado_en=actualizado_en;
-            }
-            msg('cartMsg','');
-        }).catch(async e=>{
-            if(current!==epoch)return;
-            if(e.message==='actualizado'){
-                await loadCart();
-                for(const [id,edit] of cartDraft){
-                    if(cart.find(x=>x.id===id)?.actualizado_en!==edit.actualizado_en)cartDraft.delete(id);
-                }
-                list.dataset.content='';renderCart();
-            }
-            if(current===epoch)msg('cartMsg',e.message==='actualizado'?t('cartChanged'):e.message==='factor'?L('Selecciona Unidad o revisa el empaque.','请选择单件或检查包装规格。'):L('No se guardaron los cambios. Revisa la conexión y vuelve a intentar.','保存失败，请检查连接。'),true);
-        }).finally(()=>{if(current===epoch)saving=null;});
-        await saving;
-        return current===epoch&&!cartDraft.size;
-    }
     function edit(e){
         const el=e.target, row=el.closest('[data-key]');
         if(!row||!el.dataset.field)return;
-        const modal=dialog.contains(row);
-        const x=(modal?review:cart).find(p=>p.id===row.dataset.key);
+        const x=review.find(p=>p.id===row.dataset.key);
         if(!x)return;
         const value=el.tagName==='SELECT'?el.value:el.valueAsNumber;
-        const changes={...line(x),...(!modal&&cartDraft.get(x.id)),[el.dataset.field]:value};
+        const changes={...line(x),[el.dataset.field]:value};
         const out=row.querySelector('[data-total]');
         if(out)out.textContent=valid(changes)?units(total(changes)):'';
-        if(modal){Object.assign(x,changes);summary();return;}
-        cartDraft.set(x.id,changes);list.dataset.content='';
-        clearTimeout(cartSaveTimer);cartSaveTimer=setTimeout(save,400);
+        Object.assign(x,changes);summary();
     }
-    for(const box of [list,body]){
-        box.addEventListener('input',edit);
-        box.addEventListener('click',e=>{
+    body.addEventListener('input',edit);
+    body.addEventListener('click',e=>{
             const b=e.target.closest('[data-step]');if(!b)return;
             const input=b.parentElement.querySelector('input');
             if(b.dataset.step==='1')input.stepUp();else input.stepDown();
             input.dispatchEvent(new Event('input',{bubbles:true}));
-        });
-    }
+    });
     function heading(label){
         $('cartConfirmTitle').textContent=label;
         $('cartReviewError').textContent='';footer.replaceChildren();
@@ -172,7 +153,7 @@ const carrito = (() => {
         body.innerHTML=`<label class="pick"><input id="cartAll" type="checkbox" checked>${L('Seleccionar todos','全选')}</label>`+
           review.map(x=>`<div class="basket-item" data-key="${x.id}"><label class="pick"><input type="checkbox" data-pick checked>
             <span>${product(x)}</span></label><div data-controls>${print?`<small>$ ${fmt(x.precio_usd)} · Bs ${fmt(x.precio_bs)}</small>`:''}${qty(x,print)}</div></div>`).join('')+
-          (perfilTransfer?.perfil==='pasillero'?'':`<label>${t('notes')}<textarea rows="2" maxlength="500" id="cartNote"></textarea></label>`);
+          (!print||admiteNotaImpresion()?`<label>${L('Observaciones (opcional)','备注（选填）')}<textarea rows="2" maxlength="500" id="cartNote" placeholder="${print?L('Ej.: Para la exhibición de entrada.','例如：用于入口陈列。'):L('Ej.: Llevar al pasillo 3, junto a los refrescos.','例如：请送到3号通道的饮料区。')}"></textarea></label>`:'');
         footer.innerHTML=`<small id="cartSummary" role="status"></small>${dual()?`<button id="cartBack">${L('Volver','返回')}</button>`:''}
           <button class="primary" id="cartSubmit">${print?t('sendCart'):L('Enviar al almacén','发送至仓库')}</button>`;
         if(!print&&$('cartNote')&&!legacy()?.productos?.length)$('cartNote').value=legacy()?.nota||'';
@@ -206,9 +187,6 @@ const carrito = (() => {
         if(!canSendCart()||dialog.open||activeTab!=='cart')return;
         const current=epoch;
         if(scanning||openingCamera)await stopCam();
-        if(!await save()){
-            list.querySelector(':invalid')?.reportValidity();return;
-        }
         if(current!==epoch||!canSendCart()||activeTab!=='cart'||dialog.open)return;
         key=crypto.randomUUID();review=cart.map(x=>({...x}));
         dialog.showModal();
@@ -297,7 +275,7 @@ const carrito = (() => {
         const conflicts=old.productos.filter(p=>cart.some(x=>x.codigo_producto===p.codigo));
         if(await cartOp(()=>importItems(old.productos,current))&&current===epoch){
             if(JSON.stringify(legacy())!==JSON.stringify(old))return;
-            if(conflicts.length||old.nota&&perfilTransfer?.perfil!=='pasillero')localStorage.setItem(draftKey(),JSON.stringify({...old,productos:conflicts}));
+            if(conflicts.length||old.nota)localStorage.setItem(draftKey(),JSON.stringify({...old,productos:conflicts}));
             else localStorage.removeItem(draftKey());
             renderCart();
             msg('cartMsg',conflicts.length?L('Los productos repetidos siguen en el borrador. Se conservaron las cantidades del carrito.','重复商品仍在草稿中，已保留购物车数量。'):L('Borrador recuperado. Revisa las cantidades y la presentación.','已恢复草稿，请核对数量和规格。'));
@@ -340,9 +318,9 @@ const carrito = (() => {
         }catch{box.textContent=t('error');}
     },true);
     function limpiar(){
-        clearTimeout(hideTimer);clearTimeout(cartSaveTimer);
+        clearTimeout(hideTimer);
         lastReceipt=null;receipt.hidden=true;historyFilter.value='';
-        sending=false;saving=null;dialog.inert=false;review=[];
+        sending=false;dialog.inert=false;review=[];
         list.dataset.content='';body.replaceChildren();footer.replaceChildren();
     }
     return {rpc:call,render,historial,limpiar};

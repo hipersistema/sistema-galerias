@@ -204,6 +204,7 @@
     if(lectorExterno)stopCam();
     titulo.textContent=tituloVista;
     vista.innerHTML=html;
+    if($('trSolicitudesCount'))window.hgAvisosTransfer?.pintar();
     dlg.scrollTop=0;
     dlg.classList.toggle('cola',html.includes('id="trLista"'));
     if(esAlmacen()&&activeTab==='transfer')window.scrollTo(0,0);
@@ -307,6 +308,7 @@
       }catch{if(vigente()&&v===version)mensaje(texto('No se pudo actualizar la lista.','无法刷新列表。'),true);}
     }
     function contador(rows){
+      if(permisos.administrador&&!historial)window.hgAvisosTransfer?.vistas(rows);
       if(permisos.preparar)$('trBadge').textContent=rows.filter(p=>p.estado==='pendiente'||p.preparador===uid).length||'';
     }
     function abrirPanel(seccion){pagina='panel';return panel.abrir(seccion);}
@@ -381,7 +383,7 @@
         ${enDespacho?`${boton('cero',texto('Sin existencia','无库存'))}
           <div id="trDiferencia" class="ajuste"><label>${texto('Motivo del faltante','缺货原因')}
           <select id="trMotivo"><option value="">${texto('Seleccionar','请选择')}</option>${Object.entries(motivos).map(([k,m])=>`<option value="${k}" ${a.motivo===k?'selected':''}>${texto(...m)}</option>`).join('')}</select></label>
-          <label>${texto('Observación','备注')}<input maxlength="500" id="trObservacion" value="${esc(a.nota)}"></label></div>
+          <label>${texto('Observación','备注')}<input maxlength="500" id="trObservacion" placeholder="${texto('Ej.: Solo quedaban 15 unidades en depósito.','例如：仓库只剩15件。')}" value="${esc(a.nota)}"></label></div>
           ${saldos[p.codigo]?`<label>${texto('Unidades tomadas del resguardo de piso','使用卖场暂存数量')} (${saldos[p.codigo]})<input type="number" id="trPiso" min="0" max="${saldos[p.codigo]}" value="${Number(a.piso||0)}"></label>`:''}`:i>=0?boton('quitar',texto('Quitar producto','删除商品'),'error'):''}
         <div class="row">${volver()}${boton('guardar',i<0?texto('Agregar','添加'):texto('Guardar','保存'),'primary')}</div>`);
       $('trCantidad').oninput=recalcular;
@@ -477,7 +479,7 @@
         ${enDespacho?`<small>${texto('Toca un producto solo si cambia la cantidad.','仅在数量有变化时点选商品。')}</small>`:''}
         <div>${p.productos.map((x,i)=>linea(x,i,cantidades[i],enDespacho)).join('')}</div>
         ${cancelar?boton('cancelar',texto('Cancelar solicitud','取消申请'),'error'):''}
-        ${enDespacho?`<label>${texto('Observaciones (opcional)','备注（选填）')}<textarea id="trNotaEntrega" maxlength="500" rows="2">${esc(notaEntrega)}</textarea></label>`:''}
+        ${enDespacho?`<label>${texto('Observaciones (opcional)','备注（选填）')}<textarea id="trNotaEntrega" maxlength="500" rows="2" placeholder="${texto('Ej.: Entregué 6 unidades de un reempaque.','例如：从重新包装的商品中交付了6件。')}">${esc(notaEntrega)}</textarea></label>`:''}
         ${enDespacho?principal('entregar',cantidades.some(Boolean)?texto('Confirmar entrega','确认交付'):texto('Confirmar sin existencia','确认无库存')):
           pendiente&&permisos.preparar?principal('tomar:'+p.id,texto('Tomar pedido','接单')):''}`);
       if(enDespacho)$('trNotaEntrega').oninput=e=>{notaEntrega=e.target.value;guardarEntrega();};

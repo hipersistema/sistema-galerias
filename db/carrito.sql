@@ -29,14 +29,32 @@ begin
   if accion is null or not found or acceso.preparar or public.tiene_rol(array['admin','supervisor','empleado']::text[]) is not true then
     raise exception 'acceso';
   end if;
-  if acceso.perfil='pasillero' then nota:=null;end if;
+  if tipo='impresion' and acceso.perfil in ('pasillero','asist_farmacia','supervisora_caja','seguridad') then nota:=null;end if;
   if accion='listar' then
+    with lecturas as (
+      select distinct on (r.datos->>'codigo') r.datos->>'codigo' codigo,
+        r.datos->'stock' stock, s.creado_en
+      from public.consulta_solicitudes s join public.consulta_respuestas r on r.solicitud_id=s.id
+      where s.user_id=uid and s.creado_en>now()-interval '24 hours'
+        and jsonb_typeof(r.datos->'stock')='array' and r.datos->'stock'<>'[]'::jsonb
+      order by r.datos->>'codigo',s.creado_en desc
+    )
     select coalesce(jsonb_agg(to_jsonb(q) order by q.agregado_en desc,q.id),'[]') into resultado from (
-      select a.id,a.codigo_producto,a.codigo_barras,a.nombre_producto,a.presentacion,a.precio_usd,a.precio_bs,
+      select a.id,a.codigo_producto,coalesce(nullif(nullif(trim(a.codigo_barras),''),a.codigo_producto),
+          (select barra from jsonb_array_elements_text(cat.dato->'barras') barra
+           where barra<>a.codigo_producto and trim(barra)<>'' limit 1)) codigo_barras,
+        case when l.creado_en is not null then l.stock else i.dato->'almacenes' end stock,
+        coalesce(l.creado_en,e.corte) stock_fecha,
+        a.nombre_producto,a.presentacion,a.precio_usd,a.precio_bs,
         a.copias,a.cantidad,a.agregado_en,a.actualizado_en,hg_transfer.factor(a.codigo_producto) factor,
         a.unidad='empaque' and a.factor_empaque is distinct from hg_transfer.factor(a.codigo_producto) cambio_empaque,
         coalesce(a.unidad,case when hg_transfer.factor(a.codigo_producto)>1 then 'empaque' else 'unidad' end) unidad
-      from public.impresion_carrito a where a.usuario_id=uid
+      from public.impresion_carrito a
+      left join hg_pedidos.datos cat on cat.fuente='catalogo' and cat.id=a.codigo_producto
+      left join hg_pedidos.datos i on i.fuente='stock' and i.id=a.codigo_producto
+      left join hg_pedidos.estado e on e.fuente='stock' and i.id is not null
+      left join lecturas l on l.codigo=a.codigo_producto and (e.corte is null or l.creado_en>=e.corte)
+      where a.usuario_id=uid
     ) q;
     return resultado;
   end if;

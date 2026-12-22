@@ -39,9 +39,10 @@ try{
     await page.click(`[data-codigo="${codigo}"]`);
     await pasillo.locator('#cartList').getByText(nombre).waitFor();
   };
-  const enviar=async()=>{
+  const enviar=async(doble=false)=>{
     await pasillo.locator('#cartSend').click();
     await pasillo.locator('[data-mode="transferencia"]').click();
+    if(doble)await pasillo.locator('#cartReview .basket-item').filter({hasText:'PEPSI'}).locator('[data-step="1"]').click();
     await pasillo.locator('#cartSubmit').click();
     await pasillo.locator('#cartReceipt').waitFor();
     await boton(almacen,'lista');
@@ -54,10 +55,14 @@ try{
   };
   await agregar('005050','PEPSI 1.5 L');
   await agregar('005043','GOLDEN 1.5 L');
-  await pasillo.locator('.basket-item').filter({hasText:'PEPSI'}).locator('[data-step="1"]').click();
-  await enviar();
+  assert.equal(await pasillo.locator('#cartList .basket-qty').count(),0);
+  assert.deepEqual(await pasillo.locator('#cartList .basket-item').filter({hasText:'GOLDEN'}).locator('.basket-stock b').allTextContents(),['0','4']);
+  if(process.env.TR_CAPTURAS)await pasillo.locator('#cartList').screenshot({path:`${process.env.TR_CAPTURAS}/carrito-stock.png`});
+  await enviar(true);
   await boton(sistemas,'panel:solicitudes');
   await total(18);
+  assert.equal(await sistemas.locator('#trSolicitudesCount').textContent(),'1');
+  assert.equal(await sistemas.locator('#hgTransferCount').textContent(),'1');
   await boton(sistemas,'panel:pendientes');await total(0);
   await almacen.locator('[data-tr^="editar:"]').filter({hasText:'GOLDEN'}).click();
   await boton(almacen,'unidad:unidad');

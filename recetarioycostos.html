@@ -2941,11 +2941,6 @@
                   </div>
                 </div>
                 <div class="user-sep"></div>
-                <button type="button" class="user-item" id="themeToggle" role="switch" aria-checked="false" onclick="toggleTheme()">
-                  <span class="user-item-icon" id="themeToggleIcon">☾</span>
-                  <span id="themeToggleLabel">Modo oscuro</span>
-                  <span class="theme-switch" aria-hidden="true"><span class="theme-switch-thumb"></span></span>
-                </button>
                 <button type="button" class="user-item lang-btn" onclick="cambiarIdioma()">
                   <span class="user-item-icon">🌐</span>
                   <span>Cambiar idioma: <b>中文</b></span>
@@ -2955,7 +2950,6 @@
               </div>
             </div>
           `;
-          syncThemeUI();
         }
       } else {
         if (authContainer) {
@@ -2981,31 +2975,15 @@
       if (e.key === 'Escape') toggleMenuUsuario(false);
     });
 
-    function syncThemeUI() {
-      const isDark = document.body.classList.contains('theme-dark');
-      const t = document.getElementById('themeToggle');
-      const l = document.getElementById('themeToggleLabel');
-      const i = document.getElementById('themeToggleIcon');
-      if (t) t.setAttribute('aria-checked', String(isDark));
-      if (l) l.textContent = isDark ? 'Modo claro' : 'Modo oscuro';
-      if (i) i.textContent = isDark ? '☀' : '☾';
-    }
-
     const CLAVE_TEMA = 'hipergalerias_theme';
 
     function aplicarTema(oscuro) {
       document.body.classList.toggle('theme-dark', oscuro);
-      syncThemeUI();
     }
     function initTheme() {
       let t = null;
       try { t = localStorage.getItem(CLAVE_TEMA) || localStorage.getItem('theme_recetario'); } catch (e) { }
       aplicarTema(t === 'dark');
-    }
-    function toggleTheme() {
-      const oscuro = !document.body.classList.contains('theme-dark');
-      try { localStorage.setItem(CLAVE_TEMA, oscuro ? 'dark' : 'light'); } catch (e) { }
-      aplicarTema(oscuro);
     }
     window.addEventListener('storage', e => { if (e.key === CLAVE_TEMA) aplicarTema(e.newValue === 'dark'); });
 

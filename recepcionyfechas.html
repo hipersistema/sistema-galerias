@@ -2364,6 +2364,11 @@
                 justify-content: center;
                 padding: 8px 0
             }
+
+            body.side-collapsed .sidebar .umenu {
+                left: calc(100% + 20px);
+                bottom: 0
+            }
         }
 
         @media (max-width:900px) {
@@ -3040,8 +3045,6 @@
             display: inline-flex
         }
 
-        /* "En línea · N" (lo crea sesion-usuario.js con sus propios estilos .hg-btn).
-   Solo se iguala fuente e interlineado al index; el resto ya es idéntico (40px, pill, punto verde). */
         [data-hg-oculto] {
             display: none !important
         }
@@ -3281,13 +3284,6 @@
                         <div class="av lg"><span id="umAvatar">U</span><i class="on"></i></div>
                         <div><strong id="umNombre">Usuario</strong><small id="umEmail"></small></div>
                     </div>
-                    <div class="usep"></div>
-                    <button type="button" class="theme-toggle" id="themeToggle" aria-label="Activar modo oscuro"
-                        aria-pressed="false" title="Cambiar tema">
-                        <span class="theme-toggle-icon" id="themeToggleIcon">☾</span>
-                        <span class="theme-toggle-label" id="themeToggleLabel">Modo oscuro</span>
-                        <span class="theme-switch" aria-hidden="true"><span class="theme-switch-thumb"></span></span>
-                    </button>
                     <div class="usep"></div>
                     <button type="button" class="uitem danger" onclick="ejecutarLogout()" role="menuitem">⎋ Cerrar
                         sesión</button>
@@ -5491,31 +5487,12 @@
         /* ============ TEMA ============ */
         function aplicarTema(oscuro) {
             document.body.classList.toggle('theme-dark', oscuro);
-            const toggle = $('themeToggle');
-            const icon = $('themeToggleIcon');
-            const label = $('themeToggleLabel');
-            if (!toggle) return;
-
-            toggle.setAttribute('aria-pressed', oscuro ? 'true' : 'false');
-            toggle.setAttribute('aria-label', oscuro ? 'Activar modo claro' : 'Activar modo oscuro');
-            toggle.title = oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
-            if (icon) icon.textContent = oscuro ? '☀' : '☾';
-            if (label) label.textContent = oscuro ? 'Modo claro' : 'Modo oscuro';
         }
 
         function inicializarTema() {
             const guardada = localStorage.getItem('hipergalerias_theme');
             const esOscuro = guardada ? guardada === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
             aplicarTema(esOscuro);
-
-            const toggle = $('themeToggle');
-            if (toggle) {
-                toggle.addEventListener('click', () => {
-                    const oscuro = !document.body.classList.contains('theme-dark');
-                    aplicarTema(oscuro);
-                    localStorage.setItem('hipergalerias_theme', oscuro ? 'dark' : 'light');
-                });
-            }
         }
 
         function actualizarContadorInhabilitados() {
@@ -5710,7 +5687,6 @@
 
             /* ---- Reubicar "En línea · N" y "Crear usuario" (los inyectan sesion-usuario.js / usuarios-admin.js) ---- */
             const norm = t => (t || '').replace(/\s+/g, ' ').trim();
-            const RE_ONLINE = /^(En l[ií]nea|在线)\s*·?\s*\d*$/i;
             const RE_CREAR = /crear usuario|创建用户/i;
             const FUERA = 'main,.modal-overlay,#toastHost,#authGate,#userDropdown,[data-hg-ok],[data-hg-oculto]';
 
@@ -5727,45 +5703,13 @@
                 return out;
             }
 
-            function buscarOnline() {
-                for (const el of todos()) {
-                    if (el.closest(FUERA)) continue;
-                    if (el.children.length > 4) continue;
-                    if (RE_ONLINE.test(norm(el.textContent))) return el;
-                }
-                return null;
-            }
-
-            function subir(el) {
-                let w = el;
-                while (w.parentElement && !w.parentElement.matches('body,.app,#sidebar,.side-foot,header,.tb-right')) {
-                    const p = w.parentElement;
-                    if (p.querySelector('#userMenu,.nav-i,#userDropdown,.header-brand-container,.btn-header-container,.lang-btn')) break;
-                    w = p;
-                }
-                return w;
-            }
-
-            function ajustarPop(w) {
-                w.querySelectorAll('*').forEach(el => {
-                    if (el.classList.contains('hg-pop')) return;
-                    const pos = getComputedStyle(el).position;
-                    if ((pos === 'absolute' || pos === 'fixed') && norm(el.textContent).length > 25) el.classList.add('hg-pop');
-                });
-            }
-
             function moverPresencia() {
                 const dest = document.getElementById('tbRight');
-                if (!dest) return;
-                const el = buscarOnline();
-                if (!el) return;
-                const w = subir(el);
-                if (w === dest || w.contains(dest)) return;
+                const w = document.querySelector('.hg-wrap:not([data-hg-ok])');
+                if (!dest || !w) return;
                 w.setAttribute('data-hg-ok', '1');
                 w.classList.add('hg-presencia');
                 if (w.parentElement !== dest) dest.insertBefore(w, document.getElementById('fechaPill') || dest.firstChild);
-                ajustarPop(w);
-                new MutationObserver(() => ajustarPop(w)).observe(w, { childList: true, subtree: true, attributes: true });
             }
 
             function limpiarCrearUsuario() {

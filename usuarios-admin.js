@@ -6,13 +6,24 @@
 
   const FN = 'admin-usuarios';
   const ROLES = [
-    { v: 'admin', t: 'Administrador' },
+    { v: 'supervisor', t: 'Supervisor de piso' },
+    { v: 'pasillero', t: 'Pasillero', base: 'empleado' },
+    { v: 'jefe_almacen', t: 'Supervisor de almacén', base: 'empleado' },
+    { v: 'almacen', t: 'Almacenista', base: 'empleado' },
+    { v: 'supervisora_caja', t: 'Supervisora de Caja', base: 'empleado' },
+    { v: 'asist_farmacia', t: 'Asist.Farmacia', base: 'empleado' },
+    { v: 'seguridad', t: 'Seguridad', base: 'empleado' },
+    { v: 'cajera', t: 'Cajera', base: 'empleado' },
+    { v: 'promotora', t: 'Promotora', base: 'empleado' },
+    { v: 'vendedora', t: 'Vendedora', base: 'empleado' },
+    { v: 'empleado', t: 'Empleado' },
     { v: 'compras', t: 'Compras' },
     { v: 'recepcion', t: 'Recepción' },
     { v: 'rrhh', t: 'RRHH' },
-    { v: 'supervisor', t: 'Supervisor' },
-    { v: 'empleado', t: 'Empleado' },
+    { v: 'admin', t: 'Administrador' },
+    { v: 'sistemas', t: 'Sistemas', base: 'admin' },
   ];
+  const ordenRol = new Map(ROLES.map(({v},i)=>[v,i]));
   const ROL_TEXTO = Object.fromEntries(ROLES.map((r) => [r.v, r.t]));
   const MODULOS_POR_ROL = {
     admin: 'Consulta, Recepción, Recetas, Proveedores, Descuentos, Auditoría',
@@ -27,6 +38,7 @@
   let miId = null;
   let modal = null;
   let usuarios = [];
+  let esSistemas = false;
   let editId = null;
   let cargando = false;
   let scrollPrevio = '';
@@ -82,13 +94,28 @@
 .hu-field input,.hu-field select{width:100%;padding:12px 14px;font:inherit;font-size:.92rem;color:inherit;background:#f4f6f8;border:1px solid #e2e8f0;border-radius:11px}
 .hu-field input:focus,.hu-field select:focus{outline:none;border-color:#22a24f;box-shadow:0 0 0 4px rgba(34,162,79,.18)}
 .hu-field select:disabled{opacity:.65;cursor:not-allowed}
-#huTransfer {border:0;margin:0;padding:0;grid-column:1/-1}
+@media(max-width:480px){.hu-row{gap:6px;padding-inline:6px}.hu-row .hu-role{max-width:30%;white-space:normal;text-align:center}.hu-row .hu-av{display:none}}
 .hu-pw{position:relative}
 .hu-pw input{padding-right:46px}
 .hu-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border:0;background:transparent;border-radius:8px;cursor:pointer;font-size:1rem;color:#64748b}
 .hu-eye:hover{background:rgba(34,162,79,.12)}
-.hu-note{margin:-6px 0 0;font-size:.74rem;color:#64748b}
+.hu-note{margin:7px 0 0;font-size:.74rem;color:#64748b}
 .hu-acciones{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+#huEliminar{margin-right:auto;color:#b42318;background:transparent;border:1px solid currentColor}
+#huBaja{margin:auto;width:min(420px,calc(100% - 28px));max-height:90dvh;box-sizing:border-box;padding:22px;border:1px solid #dce6df;border-radius:16px;background:#fff;color:#1f2937;font:400 16px/1.4 'Inter',system-ui,sans-serif}
+#huBaja form{margin:0}
+#huBaja .hu-btn{min-height:44px}
+#huBaja::backdrop{background:rgba(4,15,9,.66)}
+#huBaja h3{margin:0;font-size:1.18rem}
+#huBaja p{margin:10px 0 16px;font-size:.9rem;line-height:1.5;overflow-wrap:anywhere}
+#huBaja #huCuenta{display:block;overflow-wrap:anywhere}
+#huBaja input{box-sizing:border-box}
+#huBaja .hu-acciones{margin-top:18px}
+#huBaja .hu-msg{margin:12px 0 0}
+#huConfirmarBaja{background:#b42318;color:white}
+:is(body.dark-mode,body.dark,body.theme-dark,[data-theme=dark]) #huBaja{background:#121e19;color:#e8f2ec;border-color:#32463b}
+:is(body.dark-mode,body.dark,body.theme-dark,[data-theme=dark]) #huEliminar{color:#fda69e}
+@media(max-width:510px){#huEliminar{width:100%}#huBaja{padding:16px}#huBaja .hu-btn{flex:auto;padding-inline:10px}}
 body.dark-mode .hu-card,body.dark .hu-card,body.theme-dark .hu-card,[data-theme=dark] .hu-card{background:#121e19;color:#e8f2ec;border-color:#263329}
 body.dark-mode .hu-head,body.dark .hu-head,body.theme-dark .hu-head,[data-theme=dark] .hu-head{border-color:#223329}
 body.dark-mode .hu-head p,body.dark .hu-head p,body.theme-dark .hu-head p,[data-theme=dark] .hu-head p{color:#93aa9f}
@@ -150,7 +177,7 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
           <div id="huVistaLista">
             <div class="hu-toolbar">
               <div class="hu-search">
-                <input id="huBuscar" type="search" placeholder="Buscar por nombre o correo..." autocomplete="off" aria-label="Buscar usuario">
+                <input id="huBuscar" type="search" placeholder="Nombre, correo o rol" autocomplete="off" aria-label="Buscar usuario">
               </div>
               <button type="button" class="hu-btn primary" id="huNuevo">＋ Nuevo usuario</button>
             </div>
@@ -172,10 +199,6 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
               <label for="huRol">Rol</label>
               <select id="huRol"></select>
             </div>
-            <div class="hu-field" id="huTransfer" hidden>
-              <label for="huPerfil">Perfil operativo</label>
-              <select id="huPerfil"></select>
-            </div>
             <div class="hu-field">
               <label for="huPass" id="huPassLabel">Contraseña</label>
               <div class="hu-pw">
@@ -186,19 +209,50 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
             </div>
             <div class="hu-msg" id="huMsgForm" role="alert"></div>
             <div class="hu-acciones">
+              <button type="button" class="hu-btn" id="huEliminar" hidden>Eliminar usuario</button>
               <button type="button" class="hu-btn ghost" id="huCancelar">Cancelar</button>
               <button type="submit" class="hu-btn primary" id="huGuardar">Guardar</button>
             </div>
           </form>
         </div>
-      </div>`;
+      </div>
+      <dialog id="huBaja" aria-labelledby="huBajaTitulo" aria-describedby="huConsecuencia huCuenta huCorreoBaja">
+        <form id="huBajaForm">
+          <h3 id="huBajaTitulo">¿Eliminar usuario?</h3>
+          <p id="huConsecuencia">Esta cuenta perderá el acceso al sistema. La eliminación es permanente.</p>
+          <p><strong id="huCuenta"></strong><span id="huCorreoBaja"></span></p>
+          <div class="hu-field">
+            <label for="huClave">Clave gerencial</label>
+            <input type="password" id="huClave" required maxlength="256" autocomplete="off" autofocus>
+          </div>
+          <div class="hu-msg" id="huErrorBaja" role="alert"></div>
+          <div class="hu-acciones">
+            <button type="button" class="hu-btn ghost" id="huCancelarBaja">Cancelar</button>
+            <button type="submit" class="hu-btn" id="huConfirmarBaja">Eliminar usuario</button>
+          </div>
+        </form>
+      </dialog>`;
 
     document.body.appendChild(modal);
 
-    $('#huRol').innerHTML = ROLES.map((r) => `<option value="${r.v}">${r.t} (${MODULOS_POR_ROL[r.v]})</option>`).join('');
-
     modal.addEventListener('mousedown', (e) => { if (e.target === modal) cerrar(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.classList.contains('on')) cerrar(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.classList.contains('on') && !$('#huBaja').open) cerrar(); });
+
+    const baja = $('#huBaja');
+    $('#huEliminar').onclick = () => {
+      const u = usuarios.find(x => x.id === editId);
+      if (!u || u.id === miId || $('#huGuardar').disabled) return;
+      $('#huCuenta').textContent = u.nombre;
+      $('#huCorreoBaja').textContent = u.email;
+      $('#huErrorBaja').className = 'hu-msg';
+      $('#huErrorBaja').textContent = '';
+      $('#huClave').value = '';
+      baja.showModal();
+    };
+    baja.oncancel = e => { if ($('#huConfirmarBaja').disabled) e.preventDefault(); };
+    baja.onclose = () => { $('#huClave').value = ''; };
+    $('#huCancelarBaja').onclick = () => baja.close();
+    $('#huBajaForm').onsubmit = eliminar;
 
     $('#huCerrar').onclick = cerrar;
     $('#huCancelar').onclick = () => { if (editId) vistaLista(); else cerrar(); };
@@ -230,6 +284,7 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
 
   function cerrar() {
     if (!modal) return;
+    if ($('#huBaja').open) $('#huBaja').close();
     modal.classList.remove('on');
     document.body.style.overflow = scrollPrevio || '';
   }
@@ -247,33 +302,6 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
     $('#huSub').textContent = 'Administra cuentas, roles y accesos.';
   }
 
-  let cargaPermisos = 0;
-  async function permisosTransferencia(id) {
-    const version = ++cargaPermisos;
-    const campo = $('#huTransfer');
-    campo.hidden = true;
-    if (!id || !['empleado','supervisor','admin'].includes($('#huRol').value)) return;
-    try {
-      const {data,error} = await supabaseClient.rpc('hg_transferencias',{accion:'permisos',datos:{usuario:id}});
-      if (version !== cargaPermisos || id !== editId) return;
-      if (error || !data) throw error;
-      const opciones=data.administrador?{admin:'Administrador',sistemas:'Sistemas'}:{empleado:'Empleado',pasillero:'Pasillero',almacen:'Almacenista',jefe_almacen:'Supervisor de almacén',supervisor:'Supervisor de piso',cajera:'Cajera',promotora:'Promotora',vendedora:'Vendedora'};
-      const select=$('#huPerfil');
-      select.replaceChildren(...Object.entries(opciones).map(([v,t])=>new Option(t,v)));
-      select.value=data.perfil;
-      select.dataset.original=data.perfil;
-      select.disabled=data.administrador;
-      if(data.administrador && id!==miId){
-        const propio=await supabaseClient.rpc('hg_transferencias',{accion:'permisos'});
-        if(version!==cargaPermisos)return;
-        select.disabled=!propio.data?.sistemas;
-      }
-      campo.hidden = false;
-    } catch {
-      if (version === cargaPermisos) msgForm('No se pudieron consultar los permisos de Transferencias.', 'err');
-    }
-  }
-
   function abrirForm(id) {
     editId = id || null;
     const u = editId ? usuarios.find((x) => x.id === editId) : null;
@@ -282,16 +310,18 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
     msgForm('', '');
     $('#huNombre').value = u ? u.nombre : '';
     $('#huEmail').value = u ? u.email : '';
-    $('#huRol').value = u ? u.rol : 'empleado';
+    const actual = u?.perfil || u?.rol || 'empleado';
+    $('#huRol').replaceChildren(...ROLES
+      .filter(r => r.v !== 'sistemas' || esSistemas || actual === 'sistemas')
+      .map(r => new Option(`${r.t} (${MODULOS_POR_ROL[r.base || r.v]})`, r.v)));
+    $('#huRol').value = actual;
     $('#huPass').value = '';
     $('#huPass').type = 'password';
     $('#huEye').textContent = '👁️';
 
     const esYo = !!u && u.id === miId;
-    $('#huRol').disabled = esYo;
-    if (esYo) $('#huRol').value = 'admin';
-    permisosTransferencia(editId);
-    $('#huRol').onchange = () => { $('#huTransfer').hidden = true; ++cargaPermisos; };
+    $('#huEliminar').hidden = !u || esYo || (u.rol === 'admin' && !esSistemas);
+    $('#huRol').disabled = esYo || (actual === 'sistemas' && !esSistemas);
 
     $('#huTitulo').textContent = u ? 'Editar usuario' : 'Nuevo usuario';
     $('#huSub').textContent = u ? u.email : 'Crea una cuenta corporativa.';
@@ -310,7 +340,9 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
       return;
     }
     const q = normalizar($('#huBuscar').value);
-    const filtrados = usuarios.filter((u) => !q || normalizar(u.nombre + ' ' + u.email).includes(q));
+    const filtrados = usuarios.filter((u) => !q || normalizar(`${u.nombre} ${u.email} ${ROL_TEXTO[u.perfil]}`).includes(q));
+    filtrados.sort((a,b) => (ordenRol.get(a.perfil) ?? ROLES.length) - (ordenRol.get(b.perfil) ?? ROLES.length)
+      || a.nombre.localeCompare(b.nombre,'es',{sensitivity:'base'}));
     if (!filtrados.length) {
       cont.innerHTML = '<div class="hu-empty">Ningún usuario coincide con la búsqueda.</div>';
       return;
@@ -326,7 +358,7 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
           <strong>${esc(u.nombre)}${u.id === miId ? ' (tú)' : ''}</strong>
           <small>${esc(u.email)}</small>
         </div>
-        <span class="hu-role r-${esc(rol)}">${esc(ROL_TEXTO[u.rol] || u.rol)}</span>
+        <span class="hu-role r-${esc(rol)}">${esc(ROL_TEXTO[u.perfil] || u.rol)}</span>
         <span class="hu-last">${esc(fecha)}</span>
         <button type="button" class="hu-gear" data-edit="${esc(u.id)}" title="Editar usuario" aria-label="Editar ${esc(u.nombre)}">⚙️</button>
       </div>`;
@@ -336,13 +368,24 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
   async function cargarUsuarios() {
     if (cargando) return;
     cargando = true;
+    $('#huNuevo').disabled = true;
+    esSistemas = false;
     msgLista('', '');
     $('#huLista').innerHTML = '<div class="hu-empty">Cargando usuarios…</div>';
     try {
-      const { data, error } = await supabaseClient.functions.invoke(FN, { body: { action: 'list' } });
+      const [{data,error}, perfiles] = await Promise.all([
+        supabaseClient.functions.invoke(FN, { body: { action: 'list' } }),
+        supabaseClient.rpc('hg_roles_usuarios')
+      ]);
       if (error) return falloLista(await textoError(error));
       if (data && data.error) return falloLista(data.error);
-      usuarios = Array.isArray(data && data.users) ? data.users : [];
+      if (perfiles.error || !perfiles.data) return falloLista('No se pudieron consultar los roles. Vuelve a abrir Usuarios.');
+      esSistemas = perfiles.data[miId] === 'sistemas';
+      usuarios = (data.users || []).map(u => ({
+        ...u, perfil: perfiles.data[u.id] || u.rol,
+        tienePerfil: u.rol === 'rrhh' || !!perfiles.data[u.id]
+      }));
+      $('#huNuevo').disabled = false;
       renderLista();
     } catch (ex) {
       falloLista('Error de conexión: ' + (ex.message || ex));
@@ -372,13 +415,68 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
     m.style.display = 'block';
   }
 
+  async function eliminar(e) {
+    e.preventDefault();
+    const u = usuarios.find(x => x.id === editId);
+    const dialogo = $('#huBaja'), clave = $('#huClave'), aviso = $('#huErrorBaja');
+    const botones = [$('#huConfirmarBaja'), $('#huCancelarBaja')];
+    if (!dialogo.open || !u || u.id === miId || botones[0].disabled) return;
+    const mensajes = {
+      clave: 'Clave gerencial incorrecta. Inténtalo de nuevo.',
+      limite: 'Demasiados intentos. Espera 10 minutos antes de volver a intentarlo.',
+      propia: 'No puedes eliminar tu propia cuenta.',
+      protegida: 'Solo Sistemas puede eliminar cuentas administrativas.',
+      cambio: 'La cuenta cambió. Vuelve a abrir Usuarios para verificar sus datos.',
+      pendientes: 'Hay transferencias pendientes. Ciérralas o reasígnalas antes de eliminar la cuenta.',
+      vinculado: 'La cuenta tiene registros vinculados. Se conservó para proteger el historial.'
+    };
+    aviso.className = 'hu-msg';
+    clave.disabled = true;
+    botones.forEach(b => b.disabled = true);
+    botones[0].textContent = 'Eliminando…';
+    try {
+      const {data,error} = await supabaseClient.rpc('hg_eliminar_usuario', {
+        p_usuario: u.id, p_correo: u.email, p_clave: clave.value.trim()
+      });
+      if (!dialogo.open || editId !== u.id) return;
+      if (error || data !== 'eliminado') {
+        aviso.textContent = error?.code === '42883'
+          ? 'El servidor no pudo verificar la clave gerencial. La cuenta sigue activa. Avisa a Sistemas.'
+          : mensajes[data] || 'No se pudo confirmar la eliminación. Vuelve a consultar la lista.';
+        aviso.className = 'hu-msg err';
+        return;
+      }
+      dialogo.close();
+      usuarios = usuarios.filter(x => x.id !== u.id);
+      $('#huPass').value = '';
+      vistaLista();
+      renderLista();
+      msgLista(`Se eliminó la cuenta de ${u.nombre}.`, 'ok');
+      $('#huBuscar').focus();
+    } catch {
+      aviso.textContent = 'No se pudo confirmar la eliminación. Revisa la conexión y consulta la lista.';
+      aviso.className = 'hu-msg err';
+    } finally {
+      clave.value = '';
+      clave.disabled = false;
+      botones.forEach(b => b.disabled = false);
+      botones[0].textContent = 'Eliminar usuario';
+      if (dialogo.open) clave.focus();
+    }
+  }
+
   async function guardar(e) {
     e.preventDefault();
     msgForm('', '');
 
     const nombre = $('#huNombre').value.trim();
     const email = $('#huEmail').value.trim().toLowerCase();
-    const rol = $('#huRol').value;
+    const perfil = $('#huRol').value;
+    const opcion = ROLES.find(r => r.v === perfil);
+    const anterior = usuarios.find(u => u.id === editId);
+    if (!opcion || (perfil === 'sistemas' && !esSistemas && anterior?.perfil !== perfil)) return msgForm('Selecciona un rol válido.', 'err');
+    const cambio = anterior?.perfil !== perfil;
+    const rol = cambio ? opcion.base || perfil : anterior.rol;
     const pass = $('#huPass').value;
 
     if (nombre.length < 2) return msgForm('Escribe el nombre del usuario.', 'err');
@@ -387,16 +485,16 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
     if (editId && pass && pass.length < 8) return msgForm('La nueva contraseña debe tener al menos 8 caracteres.', 'err');
 
     const btn = $('#huGuardar');
+    if (btn.disabled) return;
     btn.disabled = true;
+    $('#huEliminar').disabled = true;
     btn.textContent = editId ? 'Guardando…' : 'Creando…';
 
     const body = editId
-      ? { action: 'update', id: editId, nombre, email, rol }
+      ? { action: 'update', id: editId, nombre, email }
       : { action: 'create', nombre, email, rol, password: pass };
+    if (editId && (cambio || !anterior?.tienePerfil)) body.rol = rol;
     if (editId && pass) body.password = pass;
-    const permisos = editId && !$('#huTransfer').hidden && $('#huPerfil').value!==$('#huPerfil').dataset.original ? {
-      usuario:editId, perfil:$('#huPerfil').value
-    } : null;
 
     try {
       const { data, error } = await supabaseClient.functions.invoke(FN, { body });
@@ -404,12 +502,23 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
       if (data && data.error) return msgForm(data.error, 'err');
 
       const u = data && data.user;
-      if (permisos) {
-        const guardado = await supabaseClient.rpc('hg_transferencias',{accion:'permisos',datos:permisos});
-        if (guardado.error) return msgForm('La cuenta se actualizó, pero no se guardaron los permisos de Transferencias.', 'err');
+      if (cambio && (opcion.base || (anterior && anterior.rol === rol))) {
+        try {
+          if (!u?.id) throw Error();
+          const guardado = await supabaseClient.rpc('hg_transferencias',{
+            accion:'permisos', datos:{usuario:u.id,perfil}
+          });
+          if (guardado.error || guardado.data?.perfil !== perfil) throw Error();
+        } catch {
+          vistaLista();
+          await cargarUsuarios();
+          return msgLista(`La cuenta ${email} se guardó, pero no se confirmó el rol ${opcion.t}. Edita la cuenta para verificarlo.`, 'err');
+        }
       }
       const fueEdicion = !!editId;
       if (u) {
+        u.perfil = perfil;
+        u.tienePerfil = true;
         const i = usuarios.findIndex((x) => x.id === u.id);
         if (i >= 0) usuarios[i] = u; else usuarios.push(u);
         vistaLista();
@@ -425,6 +534,7 @@ body.dark-mode .hu-role.r-empleado,body.dark .hu-role.r-empleado,body.theme-dark
       msgForm('Error de conexión: ' + (ex.message || ex), 'err');
     } finally {
       btn.disabled = false;
+      $('#huEliminar').disabled = false;
       btn.textContent = 'Guardar';
     }
   }

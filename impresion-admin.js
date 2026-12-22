@@ -12,6 +12,9 @@
   css.textContent = `
   #hgPrintCount[hidden]{display:none!important}
   #hgPrintCount{position:absolute;right:-3px;top:-3px;background:#dc2626;color:white;border-radius:999px;min-width:19px;height:19px;padding:0 4px;display:grid;place-items:center;font:700 11px Inter,system-ui,sans-serif;border:2px solid var(--surface,var(--card));box-sizing:content-box}
+  .hg-transfer-count:not(:empty){display:inline-grid;place-items:center;flex:none;min-width:19px;height:19px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#15803d;color:#fff;font:700 11px/1 system-ui,sans-serif}
+  #hgTransferCount:not(:empty){position:absolute;right:-3px;top:-3px;min-width:23px;height:23px;border:2px solid var(--surface,var(--card))}
+  .hg-transfer-count:empty{display:none}
   .hg-center-icons #hgTickets.attention{color:#dc2626} #hgTickets.attention svg{animation:hgPrintShake 1.3s ease-in-out infinite;transform-origin:50% 10%}
   @keyframes hgPrintShake{0%,55%,100%{transform:none}10%,30%{transform:rotate(-16deg)}20%,40%{transform:rotate(16deg)}}
   #hgPrintDialog{width:min(980px,calc(100% - 32px));height:min(760px,88dvh);max-height:88dvh;overflow:hidden;border:1px solid var(--line);border-radius:20px;padding:0;background:var(--surface,var(--card));color:var(--tx);box-shadow:0 24px 80px #0006;font-family:inherit;flex-direction:column} #hgPrintDialog[open]{display:flex} #hgPrintDialog #hpList{flex:1;min-height:0}
@@ -80,6 +83,7 @@
   function centerButton(id, markup) { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'hg-center-button'; b.hidden = true; b.setAttribute('aria-haspopup', 'dialog'); b.innerHTML = markup; return b; }
   const tickets = centerButton('hgTickets', ticketIcon), transfers = centerButton('hgTransfers', transferIcon);
   tickets.insertAdjacentHTML('beforeend', '<span id="hgPrintCount" hidden></span>');
+  transfers.insertAdjacentHTML('beforeend', '<span class="hg-transfer-count" id="hgTransferCount" aria-hidden="true"></span>');
   iconGroup.append(tickets, transfers); bar.insertBefore(iconGroup, anchor?.parentNode === bar ? anchor : null);
   const dlg = document.createElement('dialog'); dlg.id = 'hgPrintDialog'; dlg.setAttribute('data-no-i18n', ''); dlg.setAttribute('aria-labelledby', 'hpTitle');
   dlg.innerHTML = '<div class="hp-head"><h2 id="hpTitle"></h2><div class="hp-actions"><button type="button" class="hp-primary" id="hpCreate" hidden></button><button type="button" id="hpClose">×</button></div></div><p class="hp-sub hp-intro" id="hpIntro"></p><div class="hp-tabs" id="hpTabs" role="tablist"></div><p id="hpStatus" class="hp-sub hp-statusbar" role="status" aria-live="polite" aria-atomic="true"></p><div id="hpList" role="tabpanel" tabindex="-1"></div>';
@@ -131,8 +135,84 @@
   }
   let alertRows = [], alertKnown = false, alertError = false, alertLoading = false, renderDeferred = false, revision = 0, listChanged = false, lastAlertAt = 0;
   const awaiting = () => alertRows.filter(r => ['pendiente', 'recibida'].includes(r.estado));
+  let transferPoll, transferAlarm, transferRead = 0, transferBusy = false;
+  let abiertas = 0, pendientes = [];
+  const vistas = new Set(), vocesTransfer = new Set();
+  const claveVistas = () => 'hg_transfer_vistas:' + uid;
+  function leerVistas() {
+    try {
+      const ids = JSON.parse(localStorage.getItem(claveVistas()) || '[]');
+      if (Array.isArray(ids)) for (const id of ids) vistas.add(id);
+    } catch {}
+  }
+  const sinVer = () => printRole === 'admin' && hostVisible() && pendientes.some(id => !vistas.has(id));
+  function sonarTransfer() {
+    if (!sinVer() || document.hidden || audio?.state !== 'running' || nodes.size || vocesTransfer.size) return;
+    try { window.hgAlarmas.tocar(audio, 'transferencia', vocesTransfer); }
+    catch (e) { console.warn('Alarma de transferencias:', e); }
+  }
+  function repetirTransfer() {
+    sonarTransfer();
+    transferAlarm = setTimeout(repetirTransfer, nodes.size ? 1500 : 3000);
+  }
+  function sincronizarTransfer() {
+    renderTransfer();
+    if (sinVer() && !document.hidden) {
+      if (!transferAlarm) repetirTransfer();
+    } else {
+      clearTimeout(transferAlarm); transferAlarm = null;
+      for (const voz of vocesTransfer) { try { voz.stop(); } catch {} }
+      vocesTransfer.clear();
+    }
+  }
+  async function consultarTransfer() {
+    if (printRole !== 'admin' || transferBusy || document.hidden) return;
+    const lectura = ++transferRead;
+    transferBusy = true;
+    try {
+      const {data,error} = await db.rpc('hg_avisos_transferencias');
+      if (lectura !== transferRead) return;
+      if (error || !Array.isArray(data?.pendientes)) {
+        if (error?.message === 'acceso') reset();
+        return;
+      }
+      abiertas = data.abiertas;
+      pendientes = data.pendientes;
+      sincronizarTransfer();
+    } catch { return; }
+    finally { if (lectura === transferRead) transferBusy = false; }
+  }
+  window.hgAvisosTransfer = {
+    pintar: renderTransfer,
+    vistas(filas) {
+      if (printRole !== 'admin' || !transferDlg.open || document.hidden) return;
+      ++transferRead; transferBusy = false;
+      abiertas = filas.length;
+      pendientes = filas.filter(p=>p.estado==='pendiente').map(p=>p.pedido ?? p.id);
+      leerVistas();
+      if (pendientes.some(id=>!vistas.has(id))) {
+        for (const id of pendientes) vistas.add(id);
+        try { localStorage.setItem(claveVistas(),JSON.stringify([...vistas].slice(-10000))); } catch {}
+      }
+      sincronizarTransfer();
+    }
+  };
+  window.addEventListener('storage', e => {
+    if (uid && e.key === claveVistas()) { leerVistas(); sincronizarTransfer(); }
+  });
+  window.addEventListener('online', consultarTransfer);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) sincronizarTransfer();
+    else void consultarTransfer();
+  });
   function renderTransfer() {
     transfers.hidden = !hostVisible() || !(consultaApp ? window.hgTransfer?.visible : printRole === 'admin');
+    const cuenta = abiertas > 99 ? '99+' : abiertas ? String(abiertas) : '';
+    for (const badge of [$('hgTransferCount'),$('trSolicitudesCount')]) {
+      if (badge && badge.textContent !== cuenta) badge.textContent = cuenta;
+    }
+    transfers.title = tr('transferTitle') + (abiertas ? ` (${abiertas})` : '');
+    transfers.setAttribute('aria-label',transfers.title);
     $('hgTransferClose').setAttribute('aria-label', tr('close'));
   }
   // Una sola lectura de sincronización a la vez; no hay sondeo periódico.
@@ -160,11 +240,17 @@
   function markViewed() { if (!admin || !hostVisible() || !dlg.open || document.hidden) return; readViewed(); let changed = false; for (const r of alertRows.filter(x => x.estado === 'pendiente')) { if (!viewed.has(r.id)) { viewed.add(r.id); changed = true; } } if (changed) { try { localStorage.setItem(viewedKey(), JSON.stringify([...viewed].slice(-10000))); } catch (_) { } } }
   const hasUnseen = () => admin && hostVisible() && alertRows.some(r => r.estado === 'pendiente' && !viewed.has(r.id));
   if (consultaApp) window.hgImpresionPuedeActualizar = () => !syncBusy() && !dlg.open && !transferDlg.open &&
-    !drafts.size && !hasUnseen() && !editor?.ocupado();
+    !drafts.size && !hasUnseen() && !sinVer() && !editor?.ocupado();
   window.addEventListener('storage', e => { if (e.key === viewedKey() && uid) { readViewed(); render(); } });
   function stopAlarm() { clearInterval(alarm); alarm = null; for (const o of nodes) { try { o.stop(); } catch (_) { } } nodes.clear(); }
   function tone() {
     if (!hasUnseen() || audio?.state !== 'running') return;
+    if (vocesTransfer.size) {
+      clearTimeout(transferAlarm);
+      transferAlarm = setTimeout(repetirTransfer,1500);
+      for (const voz of vocesTransfer) { try { voz.stop(); } catch {} }
+      vocesTransfer.clear();
+    }
     try { window.hgAlarmas.tocar(audio, 'impresion', nodes); }
     catch (e) { console.warn('Alarma impresión:', e); }
   }
@@ -172,7 +258,7 @@
   window.hgSuenaImpresion = id => audio?.state === 'running' && nodes.size > 0 &&
     alertRows.some(r => r.id === id && r.estado === 'pendiente' && !viewed.has(id));
   document.addEventListener('visibilitychange', syncAlarm);
-  function unlock() { try { const fresh = !audio; audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume().then(() => { if (hasUnseen()) tone(); }).catch(() => { }); else if (fresh && hasUnseen()) tone(); } catch (_) { } }
+  function unlock() { try { const fresh = !audio; audio = audio || new (window.AudioContext || window.webkitAudioContext)(); const play=()=>{ tone(); sonarTransfer(); }; if (audio.state === 'suspended') audio.resume().then(play).catch(() => { }); else if (fresh) play(); } catch (_) { } }
   document.addEventListener('pointerdown', unlock, { passive: true }); document.addEventListener('keydown', unlock, { passive: true });
   const requester = r => (typeof r.nombre_solicitante === 'string' && r.nombre_solicitante.trim()) || tr('unknown') + ' ' + String(r.solicitado_por ?? '').slice(0, 8);
   function render() {
@@ -283,6 +369,8 @@
   async function allRows(build) { const out = []; for (let from = 0; ; from += 500) { const { data, error } = await build().range(from, from + 499); if (error) throw error; out.push(...(data || [])); if (!data || data.length < 500) return out; } }
   function reset() {
     generation++; admin = false; printRole = null; uid = null; editor?.reset();
+    clearInterval(transferPoll); ++transferRead; transferBusy = false;
+    abiertas = 0; pendientes = []; vistas.clear(); sincronizarTransfer();
     clearInterval(poll); poll = null; clearTimeout(debounce); debounce = null; stopAlarm();
     if (channel) { db.removeChannel(channel); channel = null; }
     cambios.clear(); ecos.clear(); intentos.clear(); cargaCompleta = true; invalidarHistorial(); leyendoHistorial = false;
@@ -358,6 +446,13 @@
       if (g !== generation) return; if (error) throw error;
       if (!['admin', 'supervisor'].includes(data?.rol) || (consultaApp && typeof esAlmacen==='function' && esAlmacen())) return;
       printRole = data.rol; admin = true; render();
+      if (printRole === 'admin') {
+        leerVistas();
+        void consultarTransfer();
+        transferPoll = setInterval(() => {
+          if (!transferDlg.open || !transferDlg.querySelector('.trOrders')) void consultarTransfer();
+        },12000);
+      }
       channel = db.channel('hg-impresion-admin-' + next + '-' + g)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'impresion_solicitudes' }, evento => {
           if (g === generation) cambioSolicitud(evento);

@@ -24,10 +24,10 @@
   body.dark .hg,body.dark-mode .hg,body.theme-dark .hg,[data-theme=dark] .hg{--bg:#121e19;--tx:#e8f2ec;--mu:#9bb2a5;--ln:#233a30;--hv:#163a28}
   .hg-wrap{position:relative;display:inline-block}
   .hg-wrap[hidden]{display:none}
-  .hg-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font-weight:700;font-size:.82rem;font-family:inherit;white-space:nowrap;flex-shrink:0;cursor:pointer;transition:border-color .2s,box-shadow .2s}
-  .hg-btn:hover{border-color:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 20%,transparent)}
-  .hg-dot{width:9px;height:9px;border-radius:50%;background:var(--ok);animation:hgp 2s infinite}
-  @keyframes hgp{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--ok) 0%,transparent);opacity:.7}0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}}
+  .hg-wrap .hg-btn{position:relative;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
+  .hg-wrap .hg-btn:hover,.hg-wrap .hg-btn[aria-expanded=true]{background:transparent}
+  .hg-btn:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
+  .hg-dot{position:absolute;right:1px;bottom:1px;width:11px;height:11px;box-sizing:content-box;border:2px solid var(--bg);border-radius:50%;background:var(--ok)}
   .hg-pop{position:absolute;right:0;top:calc(100% + 10px);z-index:9000;width:310px;max-width:calc(100vw - 24px);background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:16px;box-shadow:0 18px 44px rgba(0,0,0,.28);padding:8px;animation:hgi .2s ease}
   .hg-pop[hidden]{display:none}
   @keyframes hgi{from{opacity:0;transform:translateY(-6px) scale(.98)}}
@@ -53,7 +53,7 @@
   .hg-f button{border:0;border-radius:999px;padding:9px 18px;font-weight:700;font-size:.84rem;font-family:inherit;cursor:pointer;background:#166534;color:#fff}
   .hg-f button.o{background:none;color:var(--tx);border:1px solid var(--ln)}.hg-f button:disabled{opacity:.6;cursor:wait}
   @media(max-width:600px){.hg-pop{position:fixed;left:12px!important;right:12px!important;top:68px;width:auto!important;max-width:360px;margin-left:auto}.hg-c{padding:18px 16px}.hg-f button{flex:1 1 120px}}
-  @media(prefers-reduced-motion:reduce){.hg-dot,.hg-pop,.hg-c{animation:none}}`;
+  @media(prefers-reduced-motion:reduce){.hg-pop,.hg-c{animation:none}}`;
   document.head.appendChild(st);
 
   /* ---------- botón y panel "En línea" ---------- */
@@ -61,16 +61,25 @@
     if (wrap) return;
     wrap = document.createElement('div');
     wrap.className = 'hg hg-wrap';
-    wrap.innerHTML = `<button type="button" class="hg-btn" aria-haspopup="true" aria-expanded="false"><span class="hg-dot"></span>En línea <b id="hgN">0</b></button>
-      <div class="hg-pop" hidden role="menu"><div class="hg-h">En línea ahora</div><div class="hg-l" id="hgL"></div><div class="hg-s"></div>
+    wrap.innerHTML = `<button type="button" class="hg-btn" aria-label="Usuarios en línea" title="Usuarios en línea" aria-haspopup="true" aria-expanded="false">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-users" aria-hidden="true">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>
+        </svg>
+        <span class="hg-dot"></span>
+      </button>
+      <div class="hg-pop" hidden role="menu"><div class="hg-h">En línea ahora (<span id="hgN">0</span>)</div><div class="hg-l" id="hgL"></div><div class="hg-s"></div>
       <button class="hg-a" data-a="pass">🔑 Cambiar mi contraseña</button><button class="hg-a" data-a="otras">🖥️ Cerrar mis sesiones en otros equipos</button></div>`;
     const ancla = $('#userMenu') || $('#userAuthContainer');
     if (ancla) ancla.parentNode.insertBefore(wrap, ancla); else ($('.hr') || $('.header-actions') || $('.hright') || $('header') || document.body).appendChild(wrap);
     const pop = $('.hg-pop', wrap), btn = $('.hg-btn', wrap);
-    btn.onclick = e => { e.stopPropagation(); pop.hidden = !pop.hidden; btn.setAttribute('aria-expanded', !pop.hidden); };
-    document.addEventListener('click', e => { if (!wrap.contains(e.target)) { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') pop.hidden = true; });
-    pop.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; pop.hidden = true; a.dataset.a === 'pass' ? abrirPass() : cerrarOtras(); });
+    function mostrar(abierto) {
+      pop.hidden = !abierto;
+      btn.setAttribute('aria-expanded', String(abierto));
+    }
+    btn.onclick = e => { e.stopPropagation(); mostrar(pop.hidden); };
+    document.addEventListener('click', e => { if (!pop.hidden && !wrap.contains(e.target)) mostrar(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { mostrar(false); btn.focus(); } });
+    pop.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; mostrar(false); a.dataset.a === 'pass' ? abrirPass() : cerrarOtras(); });
   }
 
   function pintar() {

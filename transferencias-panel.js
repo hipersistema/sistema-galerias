@@ -12,7 +12,7 @@ window.hgPanelTransfer = function({permisos,uid,texto:L,boton,principal,fecha,pa
     historial:'<path d="M3 11a9 9 0 1 1 3 8M3 5v6h6M12 7v5l3 2"/>'
   };
   const icono=k=>`<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${trazos[k]}</svg>`;
-  const etiqueta=k=>icono(k)+L(...nombres[k]);
+  const etiqueta=k=>icono(k)+L(...nombres[k])+(k==='solicitudes'?'<span class="hg-transfer-count" id="trSolicitudesCount"></span>':'');
   const observacion=p=>p.nota_entrega?`<small>${L('Observaciones de Almacén','仓库备注')}: ${esc(p.nota_entrega)}</small>`:'';
   const estados={preparacion:['En preparación','准备中'],proceso:['En proceso','处理中'],liquidada:['Liquidada','已结算'],anulada:['Anulada','已取消']};
   const eventos={crear_tanda:['Creada','新建'],asumir:['Reasignada','接手'],proceso:estados.proceso,liquidar:estados.liquidada,anular:estados.anulada};
@@ -277,6 +277,7 @@ window.hgPanelTransfer = function({permisos,uid,texto:L,boton,principal,fecha,pa
   async function abrir(s,actualizar=false){
     const comprobar=validar();
     const data=await llamar('panel',{seccion:s,dia});comprobar();
+    if(s==='solicitudes')window.hgAvisosTransfer?.vistas(data.filas);
     if(actualizar&&esTabla()&&s===seccion&&$('trRows')&&!$('trRegistro')){
       if(JSON.stringify([filas,activas])===JSON.stringify([data.filas,data.activas||[]])){resumen();return;}
       const filtro=$('trFiltro'),scroll=$('trRows').parentElement;

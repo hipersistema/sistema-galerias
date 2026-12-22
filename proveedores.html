@@ -1544,7 +1544,6 @@
           <span class="av" id="av">U</span><span id="un">…</span> ▾
         </button>
         <div class="um" id="um" hidden>
-          <button id="tt">☾ Modo oscuro</button>
           <button class="dg" onclick="salir()">⎋ Cerrar sesión</button>
         </div>
       </div>
@@ -1758,13 +1757,7 @@
     function tema(d) {
       document.documentElement.classList.toggle('theme-dark', d);
       document.body.classList.toggle('theme-dark', d);
-      $('tt').textContent = d ? '☀ Modo claro' : '☾ Modo oscuro';
     }
-    $('tt').onclick = () => {
-      const d = !document.body.classList.contains('theme-dark');
-      tema(d);
-      localStorage.setItem('hipergalerias_theme', d ? 'dark' : 'light');
-    };
 
     async function salir() {
       await supabaseClient.auth.signOut({ scope: 'local' });

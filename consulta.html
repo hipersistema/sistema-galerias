@@ -79,7 +79,7 @@
         .btn {
             border: 0;
             border-radius: 12px;
-            background: var(--ac);
+            background: var(--primary, var(--ac));
             color: #fff;
             padding: 12px 16px;
             font-weight: 600
@@ -607,7 +607,7 @@
         .task-toolbar .btn { flex:1; }
         .task-tabs { display:flex; background:#e3e3e8; border-radius:12px; padding:3px; gap:3px; margin:0 0 12px; }
         .task-tab { flex:1; min-width:0; min-height:44px; border:0; border-radius:9px; background:transparent; color:var(--mut); font-size:15px; font-weight:600; }
-        .task-tab[aria-pressed="true"] { background:white; color:var(--tx); font-weight:700; box-shadow:0 1px 4px #0002; }
+        .task-tab[aria-pressed="true"] { background:var(--card); color:var(--tx); font-weight:700; box-shadow:0 1px 4px #0002; }
         .task-tab .count { font-size:12px; margin-inline-start:5px; }
         #taskAllCompleted { width:100%; margin:0 0 12px; }
         .history-pages:not([hidden]) {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;}
@@ -737,7 +737,7 @@
         .task-dates { display:grid; gap:5px; padding-top:12px; border-top:1px solid var(--line); color:var(--mut); font-size:14px; font-variant-numeric:tabular-nums; }
         #taskDetail .feature-actions { margin-top:18px; justify-content:flex-end; }
         #taskDetail .btn { flex:0 1 auto; min-height:44px; white-space:normal; }
-        #taskDetail .task-main-action { background:var(--ac); color:white; }
+        #taskDetail .task-main-action { background:var(--primary,var(--ac)); color:white; }
         #taskDetail .danger { background:transparent; color:#a42a1e; margin-right:auto; }
         #taskDetailError { margin-top:10px; color:var(--bad); }
         #taskDetailError:empty { display:none; }
@@ -787,9 +787,11 @@
         #taskRecipients summary::-webkit-details-marker { display:none; }
         #taskRecipients summary .icon { width:17px; height:17px; }
         #taskRecipients[open] summary .icon { transform:rotate(180deg); }
-        #taskPeopleList { max-height:232px; overflow:auto; background:white; padding:0 10px; }
+        #taskPeopleList { max-height:232px; overflow:auto; background:var(--card); padding:0 10px; }
         #taskPeopleList label { display:flex; align-items:center; gap:10px; min-height:44px; margin:0; padding:6px 2px; border-top:1px solid var(--line); font-size:15px; font-weight:500; cursor:pointer; overflow-wrap:anywhere; }
         #taskPeopleList input { width:20px; height:20px; min-height:0; flex:0 0 20px; margin:0; accent-color:var(--ac); }
+        #taskPeopleList label > span { flex:1; min-width:0; }
+        #taskPeopleList label > small { max-width:45%; color:var(--mut); text-align:right; font-size:13px; font-weight:400; line-height:1.3; }
         #taskForm fieldset { margin:0; padding:0; border:0; min-width:0; }
         #taskForm fieldset:disabled { opacity:.7; }
         #taskFormError { margin:10px 0 0; color:var(--bad); font-size:13px; overflow-wrap:anywhere; }
@@ -797,13 +799,14 @@
         #taskList[hidden] { display:none; }
         /* Acceso: identidad de marca y controles integrados. */
         .brand-logo { display:block; width:112px; max-width:100%; height:42px; object-fit:contain; object-position:left center; }
+        body.dark-mode .brand-logo { filter:brightness(0) invert(1); }
         #login .brand-logo { width:146px; height:55px; }
         #app > header .brand-logo { width:96px; height:36px; }
         .marca-version {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
         .marca-version small {color:var(--mut);font:500 12px var(--sans);white-space:nowrap}
         #app > header h1.account-system-title { white-space:normal; overflow:visible; text-overflow:clip; line-height:1.2; }
         #login .login-email, #login .login-password { display:flex; align-items:center; background:var(--fill); border:1px solid transparent; border-radius:12px; min-height:50px; overflow:hidden; }
-        #login .login-email:focus-within,#login .login-password:focus-within { border-color:var(--ac); background:white; }
+        #login .login-email:focus-within,#login .login-password:focus-within { border-color:var(--ac); background:var(--card); }
         #login .login-email input,#login .login-password input { flex:1; width:0; min-width:0; min-height:48px; background:transparent; border:0; outline:none; margin:0; padding:11px 12px; }
         #login .login-email input:focus,#login .login-password input:focus { outline:none; background:transparent; }
         .login-domain { flex:none; padding:0 12px 0 0; color:var(--mut); font-size:14px; white-space:nowrap; user-select:none; }
@@ -817,6 +820,50 @@
         #app > header {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;padding:10px 0;}
         #app > header h1 {font-size:19px;white-space:normal;overflow:visible;line-height:1.25;}
         #app > header .header-tools {gap:4px;}
+        #btnTheme {
+            display:grid;
+            place-items:center;
+            width:40px;
+            height:40px;
+            padding:0;
+            border:0;
+            border-radius:10px;
+            background:transparent;
+            color:var(--tx);
+            cursor:pointer;
+        }
+        #btnTheme:hover {background:var(--fill);}
+        body:not(.dark-mode) #btnTheme .i-sun, body.dark-mode #btnTheme .i-moon {display:none;}
+        body.dark-mode {
+            color-scheme:dark;
+            --bg:#0a1310;
+            --card:#111e19;
+            --tx:#eaf4ee;
+            --mut:#a0b8ac;
+            --line:#30483d;
+            --ac:#70df98;
+            --primary:#18733b;
+            --ac2:#163a28;
+            --fill:#1b3027;
+            --warn:#ffca80;
+            --bad:#ffaaa4;
+        }
+        .dark-mode .cam:not(.is-scanning) {
+            background:linear-gradient(var(--line) 1px,transparent 1px),
+                       linear-gradient(90deg,var(--line) 1px,transparent 1px),var(--card);
+            background-size:24px 24px;
+        }
+        .dark-mode .scan-tools .btn[aria-expanded="false"] {border-color:var(--line);}
+        .dark-mode #taskToolbar #taskNew {background:var(--ac2);color:var(--ac);}
+        .dark-mode #cartToast {background:var(--card);border-color:var(--line);}
+        .dark-mode :is(#taskList,#taskDetail) [data-state="en_proceso"] {--state:#85caff;}
+        .dark-mode :is(#taskList,#taskDetail) [data-state="por_verificar"] {--state:var(--warn);}
+        .dark-mode .task-tabs,.dark-mode #taskToolbar #taskNew:active {background:var(--fill);}
+        .dark-mode :is(.err:not(:empty),.status.bad,#outBtn,.feature-actions .btn.danger,.icon-btn-remove,.btn.outline-danger:active) {background:#422321;color:var(--bad);}
+        .dark-mode #taskConfirmYes.danger {color:var(--bg);}
+        .dark-mode :is(.task-priority,#taskList .feature-timer.late,#taskDetail .danger) {color:var(--bad);}
+        .dark-mode #taskList .feature-timer.soon {color:var(--warn);}
+        .dark-mode #app :is(#cartBadge,#taskBadge:not(.amber,.red)) {color:var(--bg);}
         #app > header #roleTag {font-size:12px;border-radius:5px;padding:5px 8px;}
         #app > header .hg-center-icons .hg-center-button, #hgPrintDialog .hp-head #hpClose, #hgTransferDialog #hgTransferClose {min-width:44px;min-height:44px;}
         #app .btn:disabled {cursor:not-allowed;opacity:1;color:var(--mut);background:var(--fill);border-color:var(--line);}
@@ -852,7 +899,7 @@
         .stock-badge {border-radius:5px;}
         .product-head .sub {margin:4px 0;}
         .product-code {margin-top:4px;}
-        .product-card .print-cta {padding:10px var(--inset);background:white;border-block:1px solid var(--line);}
+        .product-card .print-cta {padding:10px var(--inset);background:var(--card);border-block:1px solid var(--line);}
         .product-card .print-cta .btn {margin:0;min-height:44px;}
         #cartList article {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:12px;}
         #cartList .cart-item-head {grid-column:1/-1;align-items:center;gap:8px;}
@@ -883,10 +930,11 @@
             #hgPrintDialog #hpTabs .hp-tab-count {display:block;width:fit-content;margin:4px auto 0;line-height:22px;}
             #app > header > div:first-child {display:contents;}
             #app > header .header-tools {display:contents;}
-            #app > header {grid-template-columns:minmax(0,1fr) auto auto;}
+            #app > header {grid-template-columns:minmax(0,1fr) auto auto auto;}
             #app > header h1 {grid-row:2;grid-column:1/3;}
-            #app > header #roleTag {grid-row:2;grid-column:3;justify-self:end;}
+            #app > header #roleTag {grid-row:2;grid-column:3/-1;justify-self:end;}
             #app > header .header-tools > button {grid-column:3;grid-row:1;justify-self:end;}
+            #app > header #btnTheme {grid-column:4;}
             #app > header .hg-center-icons {grid-column:2;grid-row:1;}
             #app > header .marca-version {grid-column:1;grid-row:1;gap:2px 6px;}
             #app > header .brand-logo {width:80px;height:30px;}
@@ -908,6 +956,26 @@
 </head>
 
 <body>
+    <script>
+        (() => {
+            const key = 'hipergalerias_theme';
+            function applyTheme(dark) {
+                document.body.classList.toggle('dark-mode', dark);
+                document.querySelector('meta[name="theme-color"]').content = dark ? '#0a1310' : '#f3f6f4';
+            }
+            try { applyTheme(localStorage.getItem(key) === 'dark'); } catch {}
+            window.addEventListener('storage', e => {
+                if (e.key === key) applyTheme(e.newValue === 'dark');
+            });
+            document.addEventListener('DOMContentLoaded', () => {
+                document.getElementById('btnTheme').addEventListener('click', () => {
+                    const dark = !document.body.classList.contains('dark-mode');
+                    applyTheme(dark);
+                    try { localStorage.setItem(key, dark ? 'dark' : 'light'); } catch {}
+                });
+            });
+        })();
+    </script>
 
     <!-- LOGIN -->
     <section id="login" class="hide">
@@ -930,7 +998,19 @@
         <div id="cartToast" role="status" aria-live="polite" aria-atomic="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span id="cartToastText"></span></div>
         <header>
             <div><div class="marca-version"><img class="brand-logo" width="96" height="36" src="logo-habladores.png" alt="Galería Hipermarket"><small id="versionConsulta" data-i18n="moduleVersion">Versión 1.5</small></div><h1 id="pageTitle"></h1></div>
-            <div class="header-tools"><button class="btn ghost sm" onclick="toggleLang()" data-i18n="langBtn"></button><span class="tag" id="roleTag"></span></div>
+            <div class="header-tools">
+                <button class="btn ghost sm" onclick="toggleLang()" data-i18n="langBtn"></button>
+                <span class="tag" id="roleTag"></span>
+                <button type="button" id="btnTheme" aria-label="Cambiar entre tema claro y oscuro">
+                    <svg class="i-moon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                    </svg>
+                    <svg class="i-sun" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"/>
+                        <path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+                    </svg>
+                </button>
+            </div>
         </header>
         <main>
             <div id="tab-scan">
@@ -1241,11 +1321,12 @@
         T.es.tTransfer='Solicitudes';T.zh.tTransfer='调拨申请';
         let perfilTransfer=null;
         const esAlmacen=()=>!!perfilTransfer?.preparar;
-        const perfilesOperativos={sistemas:['Sistemas','系统管理'],almacen:['Almacén','仓库'],jefe_almacen:['Sup. Almacén','仓库主管'],pasillero:['Pasillero','过道管理员'],supervisor:['Supervisor','主管'],cajera:['Cajera','收银员'],promotora:['Promotora','促销员'],vendedora:['Vendedora','销售员']};
+        const perfilesOperativos={sistemas:['Sistemas','系统管理'],almacen:['Almacén','仓库'],jefe_almacen:['Sup. Almacén','仓库主管'],pasillero:['Pasillero','过道管理员'],asist_farmacia:['Asist.Farmacia','药房助理'],supervisora_caja:['Supervisora de Caja','收银主管'],seguridad:['Seguridad','保安'],supervisor:['Supervisor','主管'],cajera:['Cajera','收银员'],promotora:['Promotora','促销员'],vendedora:['Vendedora','销售员']};
         function currentTitleKey(){ return activeTab==='transfer'?'tTransfer':activeTab==='me'?'tMe':activeTab==='tasks'?'tTasks':activeTab==='cart'?'tCart':activeTab==='scan'&&user?'scanTitle':'title'; }
         function applyLang() {
             window.hgEgress?.traducir(lang);
             document.documentElement.lang = lang;
+            $('btnTheme').setAttribute('aria-label', lang === 'zh' ? '切换浅色和深色主题' : 'Cambiar entre tema claro y oscuro');
             document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = t(e.dataset.i18n));
             document.querySelectorAll('[data-i18n-ph]').forEach(e => e.placeholder = t(e.dataset.i18nPh));
             const pageTitle=t(currentTitleKey());
@@ -1661,11 +1742,10 @@
         /* ---------- Carrito, tareas y notificaciones ---------- */
         let cart=[], sent=[], tasks=[], notices=[], recipients=[], channels=[], pollTimer=null, refreshTimer=null;
         let cartBusy=false, taskBusy=false, cartSeq=0, taskSeq=0, archive=false;
-        let cartSaveTimer=null;
         let cartToastTimer=null;
         function hideCartToast(){clearTimeout(cartToastTimer);$('cartToast').classList.remove('is-visible');$('cartToastText').textContent='';}
         function showCartToast(text){clearTimeout(cartToastTimer);$('cartToastText').textContent=text;$('cartToast').classList.add('is-visible');cartToastTimer=setTimeout(()=>{$('cartToast').classList.remove('is-visible');},2200);}
-        let cartDraft=new Map(), taskDraft=new Map(), cartReady=false, cameraVersion=0;
+        let taskDraft=new Map(), cartReady=false, cameraVersion=0;
         let taskNames=new Map(), taskNamesFailed=false, showAllCompleted=false;
         const taskDetail=$('taskDetail');
         let taskAlertTimer=null, taskAlertVoices=new Set(), lastTaskPulse=-Infinity, lastTaskVibration=-Infinity;
@@ -1879,7 +1959,7 @@
         }
         async function loadCart(){if(!canFeatures()||cartBusy)return;const current=epoch, seq=++cartSeq;try{
             const a=await carrito.rpc('listar');
-            if(current!==epoch||seq!==cartSeq||cartBusy)return;const changed=JSON.stringify(cart)!==JSON.stringify(a)||!cartReady;cart=a;cartReady=true;for(const id of cartDraft.keys())if(!byId(cart,id))cartDraft.delete(id);if(changed)renderCart();
+            if(current!==epoch||seq!==cartSeq||cartBusy)return;const changed=JSON.stringify(cart)!==JSON.stringify(a)||!cartReady;cart=a;cartReady=true;if(changed)renderCart();
         }catch(e){if(current===epoch&&seq===cartSeq)msg('cartMsg',errorMsg(e),true);}}
         async function cartOp(fn,success,uncertain=false,showSuccess=false){if(!canFeatures()||cartBusy)return false; const current=epoch;cartBusy=true;cartReady=false;++cartSeq;renderCart();try{await fn();if(current!==epoch)return false;$('cartMsg').textContent='';if(showSuccess&&success)showCartToast(t(success));return true;}catch(e){if(current===epoch)msg('cartMsg',uncertain?t('sendUnknown'):errorMsg(e),true);return false;}finally{if(current===epoch){cartBusy=false;renderCart();await loadCart();}}}
         async function addProduct(id,origin='scan'){if(!canFeatures()||!id||cartBusy)return false;const current=epoch;const b=$('addCartBtn');if(b)b.disabled=true;const ok=await cartOp(()=>rpc('impresion_carrito_agregar',{p_solicitud_id:id,p_copias:1}),'added',false,false);if(current===epoch){setStatus(ok?'':esc($('cartMsg').textContent),!ok,origin);if($('addCartBtn'))$('addCartBtn').disabled=false;if($('printFeedback')&&lastView?.id===id)msg('printFeedback',ok?'':$('cartMsg').textContent,!ok);}return ok;}
@@ -1892,16 +1972,24 @@
         Object.assign(T.es,{taskTitleHint:'Ej. Reponer mercancía del pasillo 3',taskDescriptionHint:'Describe la actividad que se debe realizar',taskCodeHint:'Código de barras',taskProductHint:'Nombre del producto',activityType:'Tipo de actividad',chooseType:'Selecciona un tipo',closeTaskDialog:'Cerrar nueva tarea',assignTask:'Asignar tarea'});
         Object.assign(T.zh,{taskTitleHint:'例如：补充第 3 通道的商品',taskDescriptionHint:'说明需要完成的工作',taskCodeHint:'商品条码',taskProductHint:'商品名称',activityType:'任务类型',chooseType:'请选择类型',closeTaskDialog:'关闭新建任务',assignTask:'指派任务'});
         const taskPeople=new Set();
+        function taskRecipientRole(rol){
+            if(rol==='supervisor')return lang==='zh'?'卖场主管':'Supervisor de piso';
+            if(rol==='almacen')return lang==='zh'?'仓库员':'Almacenista';
+            if(rol==='jefe_almacen')return lang==='zh'?'仓库主管':'Supervisor de almacén';
+            return perfilesOperativos[rol]?.[lang==='zh'?1:0]||t('rEmp');
+        }
         function renderTaskPeople(){
             const valid=new Set(recipients.map(x=>String(x.id)));
             for(const id of taskPeople)if(!valid.has(id))taskPeople.delete(id);
-            const list=$('taskPeopleList'), markup=recipients.map(x=>`<label><input type="checkbox" value="${esc(x.id)}"><span>${esc(x.nombre_visible||t('unknownName'))}</span></label>`).join('');
+            const list=$('taskPeopleList'), markup=recipients.map(x=>`<label><input type="checkbox" value="${esc(x.id)}"><span>${esc(x.nombre_visible||t('unknownName'))}</span><small>${esc(taskRecipientRole(x.rol))}</small></label>`).join('');
             if(list.dataset.rendered!==markup){list.innerHTML=markup;list.dataset.rendered=markup;}
             list.querySelectorAll('input').forEach(e=>e.checked=taskPeople.has(e.value));
-            $('taskPeopleSummary').textContent=taskPeople.size?`${taskPeople.size} ${t('selectedPeople')}`:t('choosePeople');
+            const selectedLabel=lang==='es'&&taskPeople.size===1?'persona seleccionada':t('selectedPeople');
+            $('taskPeopleSummary').textContent=taskPeople.size?`${taskPeople.size} ${selectedLabel}`:t('choosePeople');
             const selected=$('taskSelected');
             const chips=[...taskPeople].map(id=>{
-                const name=recipients.find(x=>String(x.id)===id)?.nombre_visible||t('unknownName');
+                const person=recipients.find(x=>String(x.id)===id);
+                const name=`${person.nombre_visible||t('unknownName')} · ${taskRecipientRole(person.rol)}`;
                 return `<button type="button" data-remove-person="${esc(id)}" aria-label="${esc(t('remove')+' '+name)}"><span class="person">${esc(name)}<span aria-hidden="true">×</span></span></button>`;
             }).join('');
             if(selected.dataset.rendered!==chips){selected.innerHTML=chips;selected.dataset.rendered=chips;}
@@ -2341,7 +2429,7 @@
                 if(!conectado||!tasksReady||minutos%5===0)queueLoads(loadTasks);
             },60000);
         }
-        function stopFeatures(){hideCartToast();finishCartConfirm(false);finishTaskConfirm(false);taskDetail.close();$('taskList').setAttribute('aria-busy','false');channels.forEach(ch=>sb.removeChannel(ch));channels=[];clearInterval(pollTimer);clearTimeout(refreshTimer);cart=[];sent=[];tasks=[];notices=[];recipients=[];seenNoticeIds.clear();ackPending.clear();ackInFlight=false;cartBusy=false;taskBusy=false;archive=false;showAllCompleted=false;taskNames.clear();taskNamesFailed=false;stopTaskAlert();$('taskNamesMsg').textContent='';cartDraft.clear();taskDraft.clear();taskReasonDraft.clear();cartReady=false;$('cartCode').value='';$('cartScanStatus').textContent='';delete $('sentList').dataset.rendered;$('taskFields').disabled=false;$('taskNew').disabled=false;closeTaskForm(true);['cartList','sentList','taskList'].forEach(id=>$(id).innerHTML='');['cartMsg','taskMsg','cartBadge','taskBadge'].forEach(id=>$(id).textContent='');clearTimeout(cartSaveTimer);setCartPanel(null);$('manual').value='';}
+        function stopFeatures(){hideCartToast();finishCartConfirm(false);finishTaskConfirm(false);taskDetail.close();$('taskList').setAttribute('aria-busy','false');channels.forEach(ch=>sb.removeChannel(ch));channels=[];clearInterval(pollTimer);clearTimeout(refreshTimer);cart=[];sent=[];tasks=[];notices=[];recipients=[];seenNoticeIds.clear();ackPending.clear();ackInFlight=false;cartBusy=false;taskBusy=false;archive=false;showAllCompleted=false;taskNames.clear();taskNamesFailed=false;stopTaskAlert();$('taskNamesMsg').textContent='';taskDraft.clear();taskReasonDraft.clear();cartReady=false;$('cartCode').value='';$('cartScanStatus').textContent='';delete $('sentList').dataset.rendered;$('taskFields').disabled=false;$('taskNew').disabled=false;closeTaskForm(true);['cartList','sentList','taskList'].forEach(id=>$(id).innerHTML='');['cartMsg','taskMsg','cartBadge','taskBadge'].forEach(id=>$(id).textContent='');setCartPanel(null);$('manual').value='';}
         setInterval(updateTimers,1000);window.addEventListener('online',refreshSoon);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTaskAlert();else if(user){lastInteraction=Date.now();syncTaskAlert();refreshSoon();}});
 
         // Sólo en el escáner en reposo o en la cuenta. La sesión se conserva en la misma pestaña.
@@ -2350,7 +2438,7 @@
             if (!user || $('app').classList.contains('hide') || !['scan','me'].includes(activeTab)) return false;
             if ($('hgTransferDialog')?.open || window.hgEgress?.ocupado() || scanning || openingCamera || stream || busy || cartBusy || taskBusy || ackInFlight ||
                 $('cartConfirm').open || taskConfirmResolve || hasUnseenTaskNotices() || ackPending.size) return false;
-            if (cartDraft.size || taskDraft.size || taskReasonDraft.size || taskPeople.size ||
+            if (taskDraft.size || taskReasonDraft.size || taskPeople.size ||
                 $('taskDialog').open || $('cartCode').value.trim()) return false;
             if ($('manual').value.trim() && $('manual').value.trim() !== lastCode) return false;
             if (['taskTitle','taskDescription','taskCode','taskProduct'].some(id => $(id).value.trim())) return false;
