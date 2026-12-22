@@ -31,6 +31,7 @@ create table if not exists hg_transfer.pedidos (
 );
 create index if not exists transfer_cola on hg_transfer.pedidos(terminado, creado);
 alter table hg_transfer.pedidos add column if not exists nota text;
+alter table hg_transfer.pedidos add column if not exists nota_entrega text;
 alter table hg_transfer.pedidos add column if not exists directo boolean not null default false;
 alter table hg_transfer.pedidos add column if not exists ajustes jsonb;
 alter table hg_transfer.pedidos add column if not exists por_unidades boolean not null default false;
@@ -45,6 +46,7 @@ create table if not exists hg_transfer.tandas (
   posline text unique, creado timestamptz not null default now(), cerrado timestamptz,
   revision int not null default 0, paso int not null default 0, detalle jsonb not null
 );
+alter table hg_transfer.tandas add column if not exists marcados int[] not null default '{}';
 create table if not exists hg_transfer.movimientos (
   id bigint generated always as identity primary key, pedido bigint not null references hg_transfer.pedidos,
   linea int not null, codigo text not null, nombre text not null, factor int,
@@ -119,23 +121,34 @@ create or replace function hg_transfer.control(yo hg_transfer.accesos,accion tex
 returns jsonb language plpgsql set search_path='' as $$
 declare
   m hg_transfer.movimientos; original hg_transfer.movimientos; lote hg_transfer.tandas;
-  config hg_transfer.responsables; filas jsonb; detalle jsonb; n int; sentido boolean;
+  filas jsonb; detalle jsonb; n int; sentido boolean;
+  deposito text:=trim(d->>'almacen'); piso text:=trim(d->>'piso');
   opcion text:=d->>'decision'; seccion text:=d->>'seccion'; numero text:=trim(d->>'posline');
   dia date:=(d->>'dia')::date; seleccion jsonb:=d->'seleccion';
 begin
-  if not (yo.supervisar or yo.preparar or yo.perfil='supervisor') then raise exception 'acceso'; end if;
+  if not yo.administrador and not (yo.preparar and
+    (accion='devolver' or (accion='panel' and coalesce(seccion,'') in ('devolver','reempaques')))) then
+    raise exception 'acceso';
+  end if;
   if accion='panel' then
-    if seccion='tandas' then
+    if seccion='solicitudes' then
+      select jsonb_agg(jsonb_build_object('pedido',p.id,'solicitante',p.nombre,'estado',p.estado,
+        'creado',p.creado,'encargado',p.encargado,'directo',p.directo,'productos',p.productos) order by p.creado,p.id)
+      into filas from hg_transfer.pedidos p where p.terminado is null;
+    elsif seccion in ('tandas','historial') then
       select jsonb_agg(to_jsonb(t)-'detalle' order by id desc) into filas from hg_transfer.tandas t
-        where cerrado is null or (cerrado at time zone 'America/Caracas')::date=coalesce(dia,(now() at time zone 'America/Caracas')::date);
+        where (cerrado is null and seccion='tandas') or (cerrado at time zone 'America/Caracas')::date=coalesce(dia,(now() at time zone 'America/Caracas')::date);
     else
       select jsonb_agg(to_jsonb(v) order by v.id desc) into filas from (
-        select mov.*,p.nombre solicitante,p.encargado,p.nota,p.ajustes->mov.linea ajuste,p.productos->mov.linea solicitado,
+        select mov.*,p.nombre solicitante,p.solicitante pasillero_id,p.preparador almacen_id,p.directo,
+          p.encargado,p.nota,p.nota_entrega,p.ajustes->mov.linea ajuste,p.productos->mov.linea solicitado,
           o.tanda tanda_original,o.neto disponible,lt.estado estado_original,lt.posline referencia,
+          doc.posline,doc.responsable operador,doc.estado estado_documento,
           (select jsonb_agg(c.reempaque) from hg_transfer.consumos c where c.salida=mov.id) resguardos
         from hg_transfer.movimientos mov join hg_transfer.pedidos p on p.id=mov.pedido
         left join hg_transfer.movimientos o on o.id=mov.origen
         left join hg_transfer.tandas lt on lt.id=o.tanda
+        left join hg_transfer.tandas doc on doc.id=mov.tanda
         where case seccion
           when 'pendientes' then mov.neto>0 and mov.tanda is null
           when 'reempaques' then mov.origen is not null and (mov.decision is null or mov.saldo>0 or (mov.creado at time zone 'America/Caracas')::date=dia)
@@ -144,10 +157,31 @@ begin
           else false end
       ) v;
     end if;
-    return jsonb_build_object('filas',coalesce(filas,'[]'),'config',(select to_jsonb(r) from hg_transfer.responsables r));
+    return jsonb_build_object('filas',coalesce(filas,'[]'),
+      'jornada',case when seccion='movimientos' then (
+        select coalesce(jsonb_agg(to_jsonb(j) order by j.creado desc,j.pedido desc),'[]') from (
+          select p.id pedido,p.nombre solicitante,p.solicitante pasillero_id,p.preparador almacen_id,p.encargado,
+            p.creado,p.estado,p.directo,p.productos,p.cantidades,p.ajustes,p.por_unidades,p.nota,p.nota_entrega,
+            coalesce(p.terminado,p.iniciado) actividad,
+            (p.creado at time zone 'America/Caracas')::date=dia enviado_hoy,
+            (coalesce(p.terminado,p.iniciado) at time zone 'America/Caracas')::date=dia almacen_hoy
+          from hg_transfer.pedidos p where (p.creado at time zone 'America/Caracas')::date=dia
+            or (coalesce(p.terminado,p.iniciado) at time zone 'America/Caracas')::date=dia
+        ) j) end,
+      'activas',case when seccion='pendientes' then (
+        select jsonb_agg(to_jsonb(t)-'detalle' order by id desc) from hg_transfer.tandas t where cerrado is null) end,
+      'devoluciones',case when seccion='movimientos' and yo.sistemas then (
+        select count(*) from hg_transfer.movimientos where origen is not null and decision is null) end,
+      'config',case when yo.sistemas then (select to_jsonb(r) from hg_transfer.responsables r) end);
   end if;
   if accion='ver_tanda' then
-    return (select to_jsonb(t)||jsonb_build_object('eventos',(select jsonb_agg(to_jsonb(b) order by momento) from hg_transfer.bitacora b where b.tanda=t.id))
+    return (select to_jsonb(t)||jsonb_build_object('eventos',(select jsonb_agg(to_jsonb(b) order by momento) from hg_transfer.bitacora b where b.tanda=t.id),
+      'origenes',(select jsonb_object_agg(mov.id,jsonb_build_object('solicitante',p.nombre,'encargado',p.encargado,
+        'pasillero_id',p.solicitante,'almacen_id',p.preparador,'directo',p.directo,
+        'creado',mov.creado,'nota',p.nota,'nota_entrega',p.nota_entrega,'ajuste',p.ajustes->mov.linea,'solicitado',p.productos->mov.linea,'de_piso',mov.de_piso,
+        'resguardos',(select jsonb_agg(c.reempaque) from hg_transfer.consumos c where c.salida=mov.id)))
+        from jsonb_array_elements(t.detalle) g cross join lateral jsonb_array_elements(g->'movimientos') x
+        join hg_transfer.movimientos mov on mov.id=(x->>'id')::bigint join hg_transfer.pedidos p on p.id=mov.pedido))
       from hg_transfer.tandas t where id=(d->>'id')::bigint);
   end if;
   if accion='devolver' and yo.preparar then
@@ -191,9 +225,12 @@ begin
       from hg_transfer.movimientos where seleccion ? id::text group by codigo
     ) g;
     if exists(select from jsonb_array_elements(detalle) e where e->>'factor' is null) then raise exception 'factor';end if;
-    select * into config from hg_transfer.responsables;
+    if not (d ? 'almacen' or d ? 'piso') then
+      select r.almacen,r.piso into deposito,piso from hg_transfer.responsables r;
+    end if;
+    if coalesce(length(deposito),0) not between 1 and 120 or coalesce(length(piso),0) not between 1 and 120 then raise exception 'responsables';end if;
     insert into hg_transfer.tandas(inversa,operador,responsable,envia,recibe,detalle) values(sentido,yo.id,yo.nombre,
-      case when sentido then config.piso else config.almacen end,case when sentido then config.almacen else config.piso end,detalle) returning * into lote;
+      case when sentido then piso else deposito end,case when sentido then deposito else piso end,detalle) returning * into lote;
     update hg_transfer.movimientos set tanda=lote.id where seleccion ? id::text;
   else
     select * into lote from hg_transfer.tandas where id=(d->>'id')::bigint and cerrado is null for update;
@@ -207,12 +244,16 @@ begin
       lote.estado:='liquidada';lote.cerrado:=now();
     elsif accion='paso' and (d->>'paso')::int between 0 and jsonb_array_length(lote.detalle)-1 then
       lote.paso:=(d->>'paso')::int;
+      if d->>'marcado' is not null then
+        lote.marcados:=array_remove(lote.marcados,lote.paso);
+        if (d->>'marcado')::boolean then lote.marcados:=array_append(lote.marcados,lote.paso);end if;
+      end if;
     elsif accion='anular' and length(trim(d->>'motivo')) between 1 and 500 then
       lote.estado:='anulada';lote.cerrado:=now();
       update hg_transfer.movimientos set tanda=null where tanda=lote.id;
     else raise exception 'estado'; end if;
     update hg_transfer.tandas set estado=lote.estado,posline=lote.posline,operador=lote.operador,responsable=lote.responsable,
-      cerrado=lote.cerrado,paso=lote.paso,revision=revision+1 where id=lote.id returning * into lote;
+      cerrado=lote.cerrado,paso=lote.paso,marcados=lote.marcados,revision=revision+1 where id=lote.id returning * into lote;
   end if;
   if accion<>'paso' then insert into hg_transfer.bitacora values(lote.id,accion,yo.id,yo.nombre,now(),left(d->>'motivo',500)); end if;
   return to_jsonb(lote);
@@ -288,7 +329,8 @@ begin
     end loop;
     items:=productos_normalizados;
     insert into hg_transfer.pedidos(clave,solicitante,nombre,productos,nota,directo,por_unidades)
-      values((datos->>'clave')::uuid,yo.id,case when directo then left(trim(datos->>'solicitado'),120) else yo.nombre end,items,left(datos->>'nota',500),directo,true)
+      values((datos->>'clave')::uuid,yo.id,case when directo then left(trim(datos->>'solicitado'),120) else yo.nombre end,items,
+        case when yo.perfil<>'pasillero' then left(datos->>'nota',500) end,directo,true)
       on conflict do nothing returning * into pedido;
     if not found then
       select * into pedido from hg_transfer.pedidos where solicitante=yo.id and clave=(datos->>'clave')::uuid;
@@ -312,6 +354,8 @@ begin
     elsif accion='cancelar' and (yo.supervisar or (pedido.solicitante=yo.id and pedido.estado='pendiente')) then
       pedido.estado:='cancelado';
     elsif accion='entregar' and yo.preparar and pedido.preparador=yo.id and pedido.estado='preparando' then
+      pedido.nota_entrega:=nullif(btrim(datos->>'nota_entrega',E' \t\n\r'),'');
+      if length(pedido.nota_entrega)>500 then raise exception 'nota_entrega';end if;
       pedido.ajustes:=datos->'ajustes';
       if coalesce(jsonb_typeof(pedido.ajustes),'null')='null' then
         if jsonb_array_length(cant)<>jsonb_array_length(pedido.productos) then raise exception 'cantidades'; end if;
@@ -330,7 +374,7 @@ begin
     else
       pedido.terminado:=now(); pedido.cerrado_por:=yo.id;
     end if;
-    update hg_transfer.pedidos set estado=pedido.estado,preparador=pedido.preparador,encargado=pedido.encargado,
+    update hg_transfer.pedidos set estado=pedido.estado,preparador=pedido.preparador,encargado=pedido.encargado,nota_entrega=pedido.nota_entrega,
       iniciado=pedido.iniciado,terminado=pedido.terminado,cerrado_por=pedido.cerrado_por,cantidades=pedido.cantidades,ajustes=pedido.ajustes,
       revision=revision+1 where id=pedido.id returning * into pedido;
   end if;

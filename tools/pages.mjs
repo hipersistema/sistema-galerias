@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 // Lista explícita: nunca publicar los servicios Node, sus credenciales o sus registros.
 const archivos = [
   'icons/Excel 50.png', 'icons/Excel 100.png',
-  'alarmas.js',
+  'alarmas.js', 'carrito.js',
   'pedidos.html', 'pedidos.css', 'pedidos.js', 'pedidos-export.js',
   'manifest.webmanifest', 'sw.js', 'pwa.js', 'avisos.js', 'offline.html', 'instalar.html', 'instalar.js',
   'galerias-180.png', 'galerias-192.png', 'galerias-512.png',

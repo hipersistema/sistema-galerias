@@ -37,7 +37,7 @@ historial_descuentos_*.xlsx
 ~$*.xlsx
 /cloudflared.exe
 .sql
-notificaciones_push.sql
-imagenes referencia
-tests
-tools
+/notificaciones_push.sql
+/imagenes referencia/
+/test-results/
+/playwright-report/

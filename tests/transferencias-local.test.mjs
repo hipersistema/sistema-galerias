@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {iniciar} from './transferencias-local.mjs';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const local=await iniciar(0);
+const browser=await chromium.launch();
+try{
+  const page=await browser.newPage({viewport:{width:1366,height:768}});
+  page.setDefaultTimeout(6000);
+  page.on('dialog',d=>d.accept());
+  const errores=[];
+  page.on('pageerror',e=>errores.push(e.message));
+  let liberar;
+  const esperar=new Promise(resolve=>{liberar=resolve;});
+  await page.route('**/*',async route=>{
+    const req=route.request();
+    if(new URL(req.url()).origin!==local.url){errores.push(req.url());return route.abort();}
+    if(req.method()==='POST'&&req.postDataJSON().args?.accion==='panel')await esperar;
+    return route.continue();
+  });
+  await page.goto(local.url);
+  const pasillo=page.frameLocator('#pasillero'),almacen=page.frameLocator('#almacen'),sistemas=page.frameLocator('#sistemas');
+  const modal=sistemas.locator('#hgTransferDialog');
+  const boton=(vista,accion)=>vista.locator(`[data-tr="${accion}"]`).click();
+  const total=async n=>sistemas.locator('#trTotal span').filter({hasText:`Cantidad de unidades: ${n}`}).waitFor();
+  await modal.locator('.trSheet .cab').waitFor();
+  const medidas=()=>modal.evaluate(d=>[d.offsetWidth,d.offsetHeight,d.querySelector('.trSheet').offsetHeight]);
+  const inicio=await medidas();
+  assert(inicio[1]>350&&inicio[2]>180);
+  assert.equal(await modal.locator('.trTabs button').count(),4);
+  assert.equal(await modal.getAttribute('aria-busy'),'true');
+  liberar();
+  await total(0);
+  assert.deepEqual(await medidas(),inicio);
+  assert(await modal.evaluate(d=>d.scrollHeight<=d.clientHeight&&d.querySelector('.trSheet').scrollWidth<=d.querySelector('.trSheet').clientWidth));
+  if(process.env.TR_CAPTURAS)await page.screenshot({path:`${process.env.TR_CAPTURAS}/prueba-local.png`});
+  const agregar=async(codigo,nombre)=>{
+    await pasillo.locator('#cartCode:visible').waitFor();
+    await page.click(`[data-codigo="${codigo}"]`);
+    await pasillo.locator('#cartList').getByText(nombre).waitFor();
+  };
+  const enviar=async()=>{
+    await pasillo.locator('#cartSend').click();
+    await pasillo.locator('[data-mode="transferencia"]').click();
+    await pasillo.locator('#cartSubmit').click();
+    await pasillo.locator('#cartReceipt').waitFor();
+    await boton(almacen,'lista');
+    await almacen.locator('[data-tr^="tomar:"]').first().click();
+  };
+  const entregar=async()=>{
+    await boton(almacen,'entregar');
+    await almacen.locator('#hgTransferInfo').getByText(/Entregado/).waitFor();
+    await boton(sistemas,'op-actualizar');
+  };
+  await agregar('005050','PEPSI 1.5 L');
+  await agregar('005043','GOLDEN 1.5 L');
+  await pasillo.locator('.basket-item').filter({hasText:'PEPSI'}).locator('[data-step="1"]').click();
+  await enviar();
+  await boton(sistemas,'panel:solicitudes');
+  await total(18);
+  await boton(sistemas,'panel:pendientes');await total(0);
+  await almacen.locator('[data-tr^="editar:"]').filter({hasText:'GOLDEN'}).click();
+  await boton(almacen,'unidad:unidad');
+  await almacen.locator('#trCantidad').fill('4');
+  await almacen.locator('#trMotivo').selectOption('insuficiente');
+  await boton(almacen,'guardar');
+  await entregar();await total(16);
+  await page.selectOption('#persona','maria');
+  await pasillo.locator('#meName').filter({hasText:'María'}).waitFor({state:'attached'});
+  await agregar('005050','PEPSI 1.5 L');
+  await enviar();await entregar();await total(22);
+  await boton(sistemas,'op-registrar');
+  await sistemas.locator('#trAlmacen').fill('Almacén local');
+  await sistemas.locator('#trResponsablePiso').fill('Piso local');
+  await boton(sistemas,'op-crear_tanda');
+  await sistemas.locator('#trPosline').waitFor();
+  await agregar('005059','AGUA MINERAL');
+  await enviar();
+  await boton(almacen,'entregar');
+  await almacen.locator('#hgTransferInfo').getByText(/Entregado/).waitFor();
+  await total(22);
+  await sistemas.locator('#trPosline').fill('75100');
+  await boton(sistemas,'op-proceso');await boton(sistemas,'op-liquidar');
+  await sistemas.getByText(/Liquidada · Sistemas/).waitFor();
+  await boton(sistemas,'panel:pendientes');await total(1);
+  await boton(sistemas,'panel:historial');await sistemas.getByText(/Posline #75100/).first().waitFor();
+  await Promise.all([page.waitForEvent('load'),page.click('#reset')]);
+  await total(0);
+  assert.deepEqual(errores,[]);
+  console.log('Interfaz estable durante la consulta. Pedro y María: 16 + 6, cierre de 22, 1 pendiente, historial y reinicio OK.');
+}finally{
+  await browser.close();
+  await local.cerrar();
+}

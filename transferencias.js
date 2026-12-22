@@ -16,6 +16,8 @@
     #tab-transfer .hg-center-actions,#tab-transfer #hgTransferDialog.cola .hg-center-head{display:none}
     #tab-transfer #trVista .foot{bottom:calc(62px + env(safe-area-inset-bottom));background:var(--bg)}
     #hgTransferDialog.amplio{width:min(970px,calc(100% - 16px))}
+    #hgTransferDialog.amplio:has(#trPanelTabla){height:min(92dvh,calc(clamp(210px,45dvh,470px) + 250px));scrollbar-gutter:stable}
+    @media(max-width:680px){#hgTransferDialog.amplio:has(#trPanelTabla){height:92dvh}}
     #trVista summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600;color:var(--ac)}
     #trVista [hidden]{display:none!important}
     #trVista .ajuste{display:grid;gap:12px}
@@ -24,15 +26,14 @@
     #trVista .registro{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;border-top:1px solid var(--line);padding:10px 0;align-items:center}
     #trVista .registro button{width:auto}
     #trVista .registro label{display:flex;gap:10px;align-items:center;cursor:pointer;min-height:44px}
-    #trVista .posline input[type=checkbox]{flex:none;width:20px;height:20px;min-height:20px;accent-color:var(--ac);cursor:pointer}
-    #trVista .posline label.row{flex-wrap:nowrap;min-height:44px;cursor:pointer}
+    #trVista :is(.posline,.trSubmit) input[type=checkbox]{flex:none;width:19px;height:19px;min-height:19px;accent-color:var(--ac);cursor:pointer;margin:0;padding:0}
     #trVista .registro strong{font-variant-numeric:tabular-nums}
     #trVista .numero{font-size:28px;line-height:1.2;font-variant-numeric:tabular-nums}
     #trVista .codigo{font-family:var(--mono);color:var(--ac)}
-    #trVista .posline{display:grid;grid-template-columns:1.3fr 3fr 1fr 1fr 1fr;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+    #trVista .posline{display:grid;grid-template-columns:minmax(120px,1.45fr) 3.5fr 1fr 1fr 1fr;gap:10px;align-items:center;padding:0 10px;border-bottom:1px solid var(--line);font-size:15px;font-variant-numeric:tabular-nums}
     #trVista .posline>*{min-width:0}
     #trVista .posline>:nth-child(n+3){text-align:right}
-    @media(max-width:680px){#trVista .posline{grid-template-columns:repeat(3,1fr)}#trVista .posline>:nth-child(2){grid-column:span 2}#trVista .posline>:nth-child(n+3){text-align:left}#trVista .posline.cab{display:none}}
+    @media(max-width:680px){#trVista .posline{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px 2px 8px}#trVista .posline>:nth-child(2){grid-column:span 2}#trVista .posline>:nth-child(n+3){text-align:center}#trVista .posline.cab{padding:0 2px}#trVista .posline.cab small{display:none}#trVista .posline details[open]{grid-column:1/-1}}
     @media(min-width:681px){#trVista .posline .movil{display:none}}
     #hgTransferDialog{width:min(560px,calc(100% - 16px));max-height:92dvh;padding:0 16px 16px;border-radius:var(--r);font-size:16px;line-height:1.45;overflow-wrap:anywhere;overscroll-behavior:contain;scroll-padding:72px 0}
     #hgTransferDialog .hg-center-head{position:sticky;top:0;z-index:2;background:var(--card);padding:10px 0;margin:0}
@@ -40,9 +41,13 @@
     #hgTransferClose{font-size:24px}
     #hgTransferInfo{margin:0 0 12px;color:var(--ac);font-weight:600}
     #hgTransferInfo:empty{display:none}
+    #hgTransferDialog[aria-busy=true] #hgTransferTitle::after{content:'';position:absolute;width:14px;height:14px;margin:5px 0 0 10px;border:2px solid var(--line);border-top-color:var(--ac);border-radius:50%;animation:trEspera .8s linear .4s infinite;opacity:0}
+    @keyframes trEspera{from{opacity:1;transform:rotate(0)}to{opacity:1;transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){#hgTransferDialog[aria-busy=true] #hgTransferTitle::after{animation:none;opacity:1}}
     #hgTransferInfo.error,#trVista .error{color:var(--bad)}
     #trVista{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-    #trVista :is(input,select,button){position:static;width:100%;min-width:0;min-height:46px;padding:10px 12px;border:1px solid var(--mut);border-radius:10px;background:var(--card);font:inherit;color:inherit}
+    #trVista :is(input,select,button,textarea){position:static;width:100%;min-width:0;min-height:46px;padding:10px 12px;border:1px solid var(--mut);border-radius:10px;background:var(--card);font:inherit;color:inherit}
+    #trVista #trNotaEntrega{resize:vertical;line-height:1.4}
     #trVista button{cursor:pointer;border-color:transparent;background:var(--fill);font-weight:600}
     #trVista .primary{color:white;background:#146331}
     #trVista .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:0;padding:0;font-size:16px}
@@ -64,6 +69,119 @@
     #trVista .step input{text-align:center;font-weight:bold}
     #trVista .step button{flex:0 0 46px;font-size:20px;padding:6px}
     @media(max-width:400px){#hgTransferDialog{padding-inline:12px}#trVista button{padding-inline:9px}}
+    #trVista .trTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+    #trVista .trTabs button{padding:6px 1px;border-width:0 0 2px}
+    #trVista .tabs button:has(svg){display:flex;align-items:center;justify-content:center;gap:7px}
+    #trVista .tabs svg{width:20px;height:20px;flex:none}
+    #trVista .row .trSearch{display:flex;align-items:center;gap:6px;min-width:0;flex:none}
+    #trVista .row .trSearch.abierto{flex:1 1 255px}
+    #trVista :is(#trLupa,#trCalendario){display:grid;place-items:center;min-width:44px;width:44px;min-height:44px;flex:none;padding:0;color:var(--ac)}
+    #trVista :is(#trLupa,#trCalendario):is([aria-expanded=true],.filtrado){background:#146331;color:#88ff80}
+    #trVista .trSearch #trFiltro{width:100%;flex:1 1 auto;min-width:0}
+    #trVista .trSubmit:has(.trSearch:not(.abierto)) .trSearch{margin-left:auto}
+    @media(max-width:680px){#trVista .trTabs button:has(svg){gap:4px;font-size:13px}#trVista .tabs svg{width:17px;height:17px}}
+    #trVista .trTools{justify-content:flex-end}
+    #trVista .trTools .trPeople{margin-right:auto;flex:none}
+    #trVista .trTools .trDate{display:flex;align-items:center;gap:6px;flex:none}
+    #trVista .trTools input[type=date],#trVista .trTools button{flex:none;width:auto;min-height:44px}
+    @media(max-width:740px){#trVista .trTools:has(.abierto,#trFecha:not([hidden])) .trPeople{flex-basis:100%}}
+    @media(max-width:500px){
+      #trVista .trTools .trPeople{flex-basis:100%}
+      #trVista .trTools .trPeople button{flex:1}
+      #trVista .trTools>button{flex:1}
+      #trVista .trTools .trDate:has(#trFecha:not([hidden])){flex-basis:100%}
+      #trVista .trDate #trFecha{flex:1;min-width:0}
+    }
+    #trVista .trScroll{max-height:46dvh;overflow:auto;overscroll-behavior:contain;scroll-padding-top:48px}
+    #trVista #trRows .posline:nth-child(even):not(.transcrito),#trDetalleEmpleado tbody tr:nth-child(even){background:color-mix(in srgb,var(--fill) 50%,var(--card))}
+    #trVista .trPeople{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+    #trVista .trPeople button{width:auto;min-height:44px;font-size:15px}
+    #trVista .trPeople [aria-pressed=true]{background:var(--ac);color:white}
+    #trVista .trCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    #trVista .trPerson{display:grid;gap:4px;align-content:start;text-align:left;background:var(--card);padding:14px 16px;border:1px solid var(--line);font-size:15px;font-weight:400;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+    #trVista .trPerson:hover{background:var(--fill);box-shadow:none;border-color:var(--ac)}
+    #trVista .trPerson strong{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:17px}
+    #trVista .trPerson strong::after{content:'';width:8px;height:8px;flex:none;border-right:2px solid var(--ac);border-top:2px solid var(--ac);transform:rotate(45deg)}
+    #trVista .trPerson b{color:var(--ac);font-size:19px}
+    #trVista .trPerson small{padding-top:7px;margin-top:3px;border-top:1px solid var(--line)}
+    #trDetalleEmpleado{margin:auto;width:min(700px,calc(100% - 20px));max-height:90dvh;border:1px solid var(--line);padding:16px;color:var(--tx);background:var(--card);border-radius:14px;overscroll-behavior:contain}
+    #trDetalleEmpleado::backdrop{background:#08140e88}
+    #trDetalleEmpleado[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:10px}
+    #trDetalleEmpleado header{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;padding:0;position:static}
+    #trDetalleEmpleado h2{font:700 19px/1.3 var(--sans);margin:0}
+    #trDetalleEmpleado header button{font-size:24px;padding:0}
+    #trDetalleEmpleado .tabs{display:grid;grid-template-columns:1fr 1fr;gap:0}
+    #trDetalleEmpleado .trDetalleLista{overflow:auto;overscroll-behavior:contain;max-height:56dvh;font-size:15px}
+    #trDetalleEmpleado section+section{margin-top:20px}
+    #trDetalleEmpleado section>strong{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 12px}
+    #trDetalleEmpleado .trEstadoDia{color:var(--mut);font-size:14px;white-space:nowrap}
+    #trDetalleEmpleado table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;margin-top:6px;text-align:right}
+    #trDetalleEmpleado th{background:var(--ac2);position:sticky;top:0;font-size:14px}
+    #trDetalleEmpleado :is(th,td){padding:8px;border-bottom:1px solid var(--line)}
+    #trDetalleEmpleado :is(th,td):first-child{text-align:left;width:60%;overflow-wrap:anywhere}
+    #trDetalleEmpleado footer{text-align:right;font-weight:600;font-size:15px}
+    @media(max-width:900px){#trVista .trCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:680px){
+      #trVista .trCards{grid-template-columns:minmax(0,1fr);gap:8px}
+      #trDetalleEmpleado{padding:10px}
+      #trDetalleEmpleado :is(th,td){padding:7px 3px;font-size:13px}
+      #trDetalleEmpleado th{white-space:nowrap}
+      #trDetalleEmpleado .tabs button{padding:6px 2px}
+      #trVista .trPeople button{font-size:14px;padding:6px}
+    }
+    #trVista .posline.cab{position:sticky;top:0;background:var(--fill);z-index:1}
+    #trVista .posline.cab>*{font-size:14px;font-weight:600;color:var(--tx)}
+    #trVista .trCode,#trVista .trSubmit label{display:flex;align-items:center;gap:8px;min-height:44px}
+    #trVista .trLink{min-height:44px;text-align:left;padding:4px 0;background:transparent;color:var(--ac);border:0;border-radius:0;font-size:15px;width:auto}
+    #trVista .trLink:hover{text-decoration:underline;box-shadow:none}
+    #trVista .posline summary{color:var(--tx);font-weight:500}
+    #trVista .posline summary::marker{color:var(--mut);font-size:12px}
+    #trVista .posline.transcrito{background:var(--ac2)}
+    #trVista .posline.transcrito summary{text-decoration:line-through}
+    #trVista .trSource{border-top:1px solid var(--line);padding:6px 0}
+    #trVista .trTotals{justify-content:space-between;font-size:15px;font-variant-numeric:tabular-nums}
+    #trVista .trTotals button,#trVista .trSubmit label{flex:none}
+    #trVista #trPosline{width:100%}
+    @media(max-width:400px){#trVista .trTabs button{font-size:13px}#trVista .trCode{gap:4px}#trVista .trCode .codigo{font-size:13px}#trVista .trTools button{font-size:14px}#trVista .trSubmit button{font-size:14px;padding:8px}}
+    #trVista #trPanelTabla{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+    #trVista .trSheet{height:clamp(210px,45dvh,470px);max-height:none;border:1px solid var(--line);background:var(--card);scrollbar-gutter:stable}
+    #trVista .trSheet .posline{min-width:696px;grid-template-columns:1.5fr 3.1fr 1.6fr 1fr 1fr;gap:8px;padding:0 10px;font-size:14px}
+    #trVista .trSheet.trOrders .posline{min-width:848px;grid-template-columns:1.45fr 2.35fr 1.35fr 1.55fr .9fr .9fr 1.12fr}
+    #trVista .trOrders .posline>:nth-child(3),#trVista .trOrders .posline>:last-child{text-align:left}
+    #trVista .trOrders .posline>:nth-child(7){padding-left:12px}
+    #trVista .trTabs button:hover{box-shadow:none;background:var(--fill)}
+    #trVista .trSheet .posline.cab{background:var(--ac2);min-height:36px}
+    #trVista .trSheet .posline.cab small{display:block}
+    #trVista .trSheet .posline .movil{display:none}
+    #trVista .trSheet .posline>:nth-child(2){grid-column:auto}
+    #trVista .trSheet .posline strong{text-align:right;font-weight:500}
+    #trVista .trSheet .posline .error{grid-column:1/-1}
+    #trVista .trSheet .posline:has(input[data-grupo]:not(:checked)){color:var(--mut)}
+    #trVista .trSheet .posline:not(.cab):hover{background:var(--fill)}
+    #trVista .trTotals b{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;padding:6px 0}
+    #trVista .trSubmit{border-top:1px solid var(--line);padding-top:12px}
+    #trVista .trSubmit button{flex:0 1 auto;font-size:15px;min-height:42px}
+    #trVista .trSubmit button:disabled{cursor:default}
+    @media(min-width:560px) and (max-width:815px){
+      #trVista .trSheet:not(.trOrders) .posline{min-width:0;grid-template-columns:1.18fr 1.65fr 1.1fr .8fr .85fr;gap:6px;padding-inline:6px}
+      #trVista .trSheet:not(.trOrders) .posline.cab>*{font-size:13px}
+      #trVista .trSheet:not(.trOrders) .trCode{gap:4px}
+      #trVista .trSubmit .trSearch.abierto{flex-basis:65%}
+      #trVista .trSubmit button{flex:1 1 auto;font-size:14px}
+    }
+    @media(min-width:560px) and (max-height:600px){
+      #trVista #trPanelTabla .trSheet{height:max(120px,calc(92dvh - 288px));min-height:0}
+      #trVista #trPanelTabla{gap:6px}
+      #trVista .trSubmit{padding-top:6px}
+    }
+    @media(min-width:681px) and (pointer:fine){
+      #trVista .trSheet :is(.trCode,.trLink,summary){min-height:34px;padding-block:6px;font-size:14px}
+    }
+    @media(max-width:540px){
+      #trVista .trTabs{grid-template-columns:repeat(2,1fr)}
+      #trVista .trSubmit button{flex:1 1 auto;font-size:14px}
+      #trVista .trSheet{height:36dvh;min-height:190px}
+    }
   `;
   document.head.append(css);
   const unidades = {empaque:['empaques','包'],unidad:['unidades','件'],caja:['cajas','箱'],bulto:['bultos','大包'],display:['displays','展示盒'],paquete:['paquetes','包']};
@@ -110,13 +228,13 @@
     const vigente=()=>user?.id===uid && sesionActual===api;
     const key=`hg.transfer.${uid}`;
     let permisos, borrador=leer(key,null), pedido, cantidades, producto, indice, enDespacho=false;
-    let ajustes=[],saldos={},filtro='pendiente',panel;
+    let ajustes=[],saldos={},filtro='pendiente',panel,notaEntrega='';
     let historial=false, filas=[], pagina='cola', ocupado=false, timer, version=0;
     const api={uid,abrir,visible:false,preparar:false,limpiar};
     const listo=Promise.resolve(perfilTransfer).then(p=>{
       if(!vigente()||p?.id!==uid)return;
       permisos=p;
-      api.visible=!p.preparar&&(p.solicitar||p.supervisar);
+      api.visible=!p.preparar&&(p.administrador||p.supervisar);
       api.preparar=p.preparar;
       entrada.hidden=!api.visible;
       $('pushFilaTransferencias').hidden=!p.preparar;
@@ -127,7 +245,8 @@
     function limpiar(){
       ++version;clearInterval(timer);
       if(lectorExterno)stopCam();
-      vista.replaceChildren();mensaje();ocupado=false;vista.inert=false;$('hgTransferClose').disabled=false;
+      $('trDetalleEmpleado')?.close();
+      vista.replaceChildren();mensaje();ocupado=false;vista.inert=false;dlg.removeAttribute('aria-busy');$('hgTransferClose').disabled=false;
     }
     dlg.onclose=()=>{if(!dlg.open)limpiar();};
     dlg.oncancel=e=>{if(ocupado||permisos.preparar)e.preventDefault();};
@@ -138,18 +257,22 @@
       if(dlg.open){if(pagina==='cola'&&!ocupado)ejecutar(()=>lista());return;}
       await stopCam();
       if(!vigente()||dlg.open)return;
+      if(permisos.administrador){
+        pagina='panel';
+        panel.prepararConsolidado();
+      }
       if(api.preparar)dlg.show();else dlg.showModal();
       historial=false;
-      ejecutar(()=>permisos.administrador?abrirPanel(permisos.sistemas?'pendientes':'movimientos'):lista());
+      ejecutar(()=>permisos.administrador?panel.abrir('pendientes',true):lista(),permisos.administrador);
       timer=setInterval(()=>{
-        if(!document.hidden&&!ocupado&&((pagina==='cola'&&!historial)||api.preparar))refrescar();
+        if(!document.hidden&&!ocupado&&((pagina==='cola'&&!historial)||api.preparar||pagina==='panel'))refrescar();
       },12000);
     }
-    async function ejecutar(fn){
+    async function ejecutar(fn,lectura=false){
       if(ocupado||!vigente()||!dlg.open)return;
       const v=++version;
-      ocupado=true;falloLocal=false;mensaje(t('loading'));
-      $('hgTransferClose').disabled=true;
+      ocupado=true;falloLocal=false;mensaje();dlg.setAttribute('aria-busy','true');
+      $('hgTransferClose').disabled=!lectura;
       vista.inert=true;
       try{
         const avisoFinal=await fn();
@@ -165,13 +288,14 @@
         mensaje(e.local || errores[e.message] || (e.code==='23505'?texto('Ese registro ya existe. Actualiza la lista.','记录已存在。'):conflicto?texto('Los datos cambiaron. Actualiza la lista.','数据已变更，请刷新。'):texto('No se pudo completar la operación. Intenta de nuevo.','操作失败，请重试。')),true);
         dlg.scrollTop=0;
       }finally{
-        if(vigente()&&v===version){ocupado=false;vista.inert=false;$('hgTransferClose').disabled=false;}
+        if(vigente()&&v===version){ocupado=false;vista.inert=false;dlg.removeAttribute('aria-busy');$('hgTransferClose').disabled=false;}
       }
     }
     const comprobar=v=>{if(!vigente()||v!==version||!dlg.open)throw Error('sesión');};
     async function refrescar(){
       const v=version;
       try{
+        if(pagina==='panel'&&!api.preparar){await panel.refrescar();return;}
         const nuevas=await llamar('cola');comprobar(v);
         contador(nuevas);
         if(pagina!=='cola'||historial||!$('trLista'))return;
@@ -208,7 +332,7 @@
         const extra=permisos.preparar?`${boton('crear',borrador?.productos.length?texto('Continuar despacho','继续发货'):texto('Despacho directo','直接发货'))}${boton('panel:devolver',texto('Registrar reempaque','登记退货'))}${boton('panel:reempaques',texto('En resguardo','暂存商品'))}`:'';
         pantalla(texto('Transferencias','调拨申请'),`<div class="row">
           ${!historial&&permisos.solicitar?boton('crear',borrador?.productos.length?texto('Continuar pedido','继续申请'):texto('Nueva solicitud','新申请'),'primary'):''}
-          ${permisos.administrador||permisos.perfil==='supervisor'?boton('panel:movimientos',texto('Movimientos','流转记录')):''}</div>
+          ${permisos.administrador?boton('panel:solicitudes',texto('Volver a solicitudes','返回申请')):''}</div>
           <div id="trLista"></div><div class="row">${boton('lista',texto('Actualizar','刷新'))}${boton('historia',historial?texto('Activas','当前订单'):texto('Historial','历史'))}</div>
           ${extra?`<details><summary>${texto('Otras operaciones','其他操作')}</summary><div class="ajuste">${extra}</div></details>`:''}`);
       }
@@ -237,7 +361,7 @@
         ${permisos.preparar?`<label>${texto('Solicitado por','申请人')}<input id="trSolicitado" maxlength="120" value="${esc(borrador.solicitado)}"></label>`:''}
         ${camara()}<form id="trBuscar"><label>${t('manual')}<span class="row"><input id="trCodigo" required maxlength="100" autocomplete="off"><button>${t('go')}</button></span></label></form>
         <div>${borrador.productos.map((p,i)=>linea(p,i,total(p),true)).join('')}</div>
-        <details ${borrador.nota?'open':''}><summary>${texto('Observación','备注')}</summary><input id="trNota" aria-label="${texto('Observación','备注')}" maxlength="500" value="${esc(borrador.nota)}"></details>
+        ${borrador.nota?`<label>${texto('Observación del borrador','草稿备注')}<input id="trNota" maxlength="500" value="${esc(borrador.nota)}"></label>`:''}
         ${borrador.productos.length?principal('enviar',permisos.preparar?texto('Revisar despacho','核对发货'):texto('Enviar al almacén','发送至仓库')):''}`);
       for(const [id,k] of [['trNota','nota'],['trSolicitado','solicitado']])if($(id))$(id).oninput=e=>{borrador[k]=e.target.value;guardar(key,borrador);};
     }
@@ -291,7 +415,7 @@
         }
         if(piso>n||$('trPiso')&&!$('trPiso').checkValidity())throw Error('saldo');
         cantidades[indice]=n;ajustes[indice]=ajuste;
-        guardar(claveEntrega(),{cantidades,ajustes});detalle();return;
+        guardarEntrega();detalle();return;
       }
       const items=borrador.productos.slice();
       if(indice>=0)items.splice(indice,1);
@@ -326,12 +450,14 @@
       editar({codigo:c,nombre:r.datos.nombre,unidad:u,factor,cantidad:1},-1);
     }
     const claveEntrega=()=>`${key}.entrega.${pedido.id}.${pedido.revision}`;
+    const guardarEntrega=()=>guardar(claveEntrega(),{cantidades,ajustes,notaEntrega});
     async function mostrar(p){
       const v=version;
       saldos=permisos.preparar&&!p.terminado?await llamar('saldos'):{};comprobar(v);
       pedido=p;
       enDespacho=permisos.preparar&&p.preparador===uid&&p.estado==='preparando';
       const copia=enDespacho&&leer(claveEntrega(),null);
+      notaEntrega=copia?.notaEntrega||'';
       cantidades=p.cantidades||copia?.cantidades||p.productos.map(total);
       ajustes=p.ajustes||copia?.ajustes||p.productos.map(()=>({}));
       detalle();
@@ -345,19 +471,28 @@
         ${!p.terminado&&permisos.supervisar?boton('personal',texto('Asignar','分配')):''}</div>
         ${camara()}<div><b>${esc(p.nombre)}</b><small>${estado(p.estado)} ${esc(p.encargado)} · ${fecha(p.creado)}</small>
         ${p.nota?`<p>${esc(p.nota)}</p>`:''}
+        ${p.nota_entrega?`<p>${texto('Observaciones de Almacén','仓库备注')}: ${esc(p.nota_entrega)}</p>`:''}
         ${p.iniciado?`<small>${texto('Inicio','开始')}: ${fecha(p.iniciado)}</small>`:''}
         ${p.terminado?`<small>${texto('Cierre','结束')}: ${fecha(p.terminado)}</small>`:''}</div>
         ${enDespacho?`<small>${texto('Toca un producto solo si cambia la cantidad.','仅在数量有变化时点选商品。')}</small>`:''}
         <div>${p.productos.map((x,i)=>linea(x,i,cantidades[i],enDespacho)).join('')}</div>
         ${cancelar?boton('cancelar',texto('Cancelar solicitud','取消申请'),'error'):''}
+        ${enDespacho?`<label>${texto('Observaciones (opcional)','备注（选填）')}<textarea id="trNotaEntrega" maxlength="500" rows="2">${esc(notaEntrega)}</textarea></label>`:''}
         ${enDespacho?principal('entregar',cantidades.some(Boolean)?texto('Confirmar entrega','确认交付'):texto('Confirmar sin existencia','确认无库存')):
           pendiente&&permisos.preparar?principal('tomar:'+p.id,texto('Tomar pedido','接单')):''}`);
+      if(enDespacho)$('trNotaEntrega').oninput=e=>{notaEntrega=e.target.value;guardarEntrega();};
     }
     async function accion(a,arg){
       const v=version;
       if(a==='panel')return abrirPanel(arg);
       if(a==='filtro'){filtro=arg;$('trLista').innerHTML=contenido();return;}
       if(a==='crear'){
+        if(!permisos.preparar){
+          dlg.close();
+          selectTab('cart');
+          setCartPanel(null);
+          return;
+        }
         for(const p of borrador?.productos||[]){
           if(p.unidad!=='unidad'&&!p.factor){
             const r=await llamar('factor',{codigo:p.codigo});comprobar(v);
@@ -397,7 +532,8 @@
       }
       if(a==='cancelar'&&!confirm(texto('¿Cancelar esta solicitud?','取消此申请？')))return;
       if(['entregar','asignar','cancelar'].includes(a)){
-        const r=await llamar(a,{id:pedido.id,revision:pedido.revision,usuario:arg,cantidades,ajustes});comprobar(v);
+        const r=await llamar(a,{id:pedido.id,revision:pedido.revision,usuario:arg,cantidades,ajustes,
+          ...(a==='entregar'?{nota_entrega:notaEntrega.trim()||null}:{})});comprobar(v);
         guardar(claveEntrega(),null);
         await lista();return `#${r.id} · ${estado(r.estado)} ${r.encargado||''}`;
       }
@@ -406,7 +542,7 @@
     vista.onclick=e=>{
       const control=e.target.closest('[data-tr]');if(!control||ocupado)return;
       const [a,arg]=control.dataset.tr.split(':');
-      if(a.startsWith('op-'))return ejecutar(()=>panel.accion(a.slice(3),arg));
+      if(a.startsWith('op-'))return ejecutar(()=>panel.accion(a.slice(3),arg,control));
       if(['unidad','menos','masUno'].includes(a)){accion(a,arg);return;}
       if(a==='cam'){
         if(lectorExterno){stopCam();return;}

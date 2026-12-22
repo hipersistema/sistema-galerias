@@ -42,7 +42,7 @@ test('Pages genera versión coherente y publica sólo recursos de la web',async 
     assert.deepEqual(JSON.parse(await readFile(join(destino,'version.json'))),{sha:nueva,numero:42});
     const html=await readFile(join(destino,'consulta.html'),'utf8');
     assert(html.includes(`name="hg-version" content="${nueva}" data-build="42"`));
-    for(const js of ['version-manager','egress-monitor','consulta-datos','rol-cache','habladores','impresion-admin','transferencias-panel','transferencias']){
+    for(const js of ['version-manager','egress-monitor','consulta-datos','rol-cache','habladores','impresion-admin','transferencias-panel','transferencias','carrito']){
         assert(html.includes(`src="${js}.js?v=${nueva}"`));
         new vm.Script(await readFile(join(destino,js+'.js'),'utf8'));
     }
