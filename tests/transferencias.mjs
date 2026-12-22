@@ -612,6 +612,14 @@ try{
   await b.waitForSelector('.trEstados .lucide-groceries');
   await b.waitForSelector('.trEstados .lucide-clock');
   await b.waitForSelector('[data-tr="historia"] .lucide-clock');
+  assert.equal(await b.getByRole('button',{name:'Historial',exact:true}).innerText(),'');
+  const comprobarAcciones=async()=>assert(await b.locator('.trAcciones').evaluate(fila=>{
+    const [a,h]=Array.from(fila.children,e=>e.getBoundingClientRect());
+    const contenedor=fila.getBoundingClientRect();
+    return [a,h].every(r=>r.width===48&&r.height===48)&&h.left-a.right===8&&
+      Math.abs(a.left+h.right-contenedor.left-contenedor.right)<1;
+  }));
+  await comprobarAcciones();
   await ancho(b);
   await click(b,'filtro:pendiente');
   await click(b,'tomar:'+pedidoCancelar.id);
@@ -639,6 +647,8 @@ try{
   assert.equal((await db.query('select id from hg_transfer.movimientos where pedido=$1',[curso.id])).rows.length,0);
   await assert.rejects(rpc(uno,'entregar',{...curso,cantidades:[3],ajustes:[{}]}),/actualizado/);
   await click(b,'historia');
+  await b.getByRole('button',{name:'Volver a solicitudes activas'}).waitFor();
+  await comprobarAcciones();
   await click(b,'ver:'+curso.id);
   assert((await b.innerText('#trVista')).includes('Motivo de cancelación: '+motivo));
   assert(!await b.isVisible('[data-tr="cancelar"]'));

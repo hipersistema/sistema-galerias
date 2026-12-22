@@ -52,8 +52,8 @@
     #trVista .primary{color:white;background:#146331}
     #trVista .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:0;padding:0;font-size:16px}
     #trVista .row>*{width:auto;flex:1 1 auto}
-    #trVista .row.trAcciones button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px}
-    #trVista .trAcciones [data-tr="lista"]{flex:0 0 48px;padding:0}
+    #trVista .row.trAcciones{justify-content:center;gap:8px}
+    #trVista .row.trAcciones button{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;padding:0;box-sizing:border-box}
     #trVista .trAcciones svg,#trVista .trEstados svg{width:24px;height:24px;flex:none}
     #trVista .row.trEstados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
     #trVista .trEstados button:has(svg){gap:5px;padding-inline:2px;height:100%;overflow-wrap:anywhere}
@@ -199,6 +199,7 @@
     entregado:texto('Entregado','已交付'),agotado:texto('Sin existencia','无库存'),cancelado:texto('Cancelado','已取消')})[e];
   const boton = (accion, label, clase='') => `<button type="button" data-tr="${accion}" class="${clase}">${label}</button>`;
   const iconosCola={
+    'arrow-left':'<path d="M19 12H5m7 7-7-7 7-7"/>',
     'refresh-cw':'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
     clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
     groceries:'<path d="M10 15h4"/><path d="M19.424 11.095a2.5 2.5 0 0 0 .471-2.309 2 2 0 0 0 .424-3.286 2 2 0 0 0-2.143-3.322 2 2 0 0 0-.676.502 2 2 0 0 0-3.287.424 2.5 2.5 0 0 0-3.189 2.06A3 3 0 0 0 12 11l4-4"/><path d="M4 12.006A1 1 0 0 1 4.994 11H19a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M7 11a4 4 0 0 1-4-4V5a1 1 0 0 1 1-1h2a4 4 0 0 1 3.584 2.222"/>'
@@ -352,7 +353,8 @@
           ${permisos.administrador?boton('panel:solicitudes',texto('Volver a solicitudes','返回申请')):''}</div>
           <div id="trLista"></div><div class="row trAcciones">
             <button type="button" data-tr="lista" aria-label="${texto('Actualizar','刷新')}">${iconoCola('refresh-cw')}</button>
-            ${boton('historia',historial?texto('Activas','当前订单'):iconoCola('clock')+texto('Historial','历史'))}</div>`);
+            <button type="button" data-tr="historia" aria-label="${historial?texto('Volver a solicitudes activas','返回当前订单'):texto('Historial','历史')}">${iconoCola(historial?'arrow-left':'clock')}</button>
+          </div>`);
       }
       const nuevas=await llamar(historial?'historial':'cola',mas?{antes:filas.at(-1).terminado}:{});
       comprobar(v);
