@@ -186,7 +186,8 @@ test('Push: recupera sólo las preferencias de la misma cuenta y respeta el opt-
 
 test('Push: almacén distingue la aceptación del proveedor de la entrega de su prueba',async()=>{
     const elementos={}, timers=[];
-    const $=id=>elementos[id]??={dataset:{},classList:{toggle(){}}};
+    const $=id=>elementos[id]??={dataset:{},setAttribute(){},removeAttribute(){},
+        classList:{toggle(clase,activo){this[clase]=activo;}}};
     let mensaje,registro,renovada=false,resultado='aceptado';
     const sub={endpoint:'local',toJSON:()=>({endpoint:'local'})};
     const navigator={serviceWorker:{
@@ -196,18 +197,27 @@ test('Push: almacén distingue la aceptación del proveedor de la entrega de su 
     const window={Notification:{permission:'granted'},PushManager:{},hgPushDispositivo:{
         listo:async()=>{},guardar(){},suscribir:async(_reg,_clave,renovar)=>{renovada=renovar;return sub;}
     }};
-    let numero=0;
+    let numero=0,activo=false;
     const sb={rpc:async(_,args)=>{
         if(args.accion==='resultado')return {data:{resultado}};
         registro=args;
-        return {data:{clave:'YQ',activo:true,tareas:true,transferencias:true,
+        return {data:{clave:'YQ',activo,tareas:true,transferencias:true,
             prueba:args.accion==='prueba'?String(++numero):null}};
     }};
     vm.runInNewContext(await readFile('avisos.js','utf8'),{window,navigator,sb,URL,$,t:x=>x,
         location:{href:'https://test.local/'},user:{id:'uno'},epoch:1,isAdmin:false,
         esAlmacen:()=>true,canTasks:()=>true,setTimeout:fn=>timers.push(fn)});
     const avanzar=async()=>{timers.shift()();await new Promise(resolve=>setImmediate(resolve));};
+    await new Promise(resolve=>setImmediate(resolve));
+    assert($('cuentaNav').classList.pushPendiente);
+    activo=true;
     await window.hgAvisos.cargar();
+    assert(!$('cuentaNav').classList.pushPendiente);
+    window.Notification.permission='denied';
+    await window.hgAvisos.revisar();
+    assert($('cuentaNav').classList.pushPendiente);
+    window.Notification.permission='granted';
+    await window.hgAvisos.revisar();
     assert($('pushTareas').checked && $('pushTransferencias').checked);
     $('pushTareas').checked=false;
     await $('pushTareas').onchange();
@@ -228,6 +238,7 @@ test('Push: almacén distingue la aceptación del proveedor de la entrega de su 
     assert.equal($('pushEstado').textContent,'pushRenewed');
     await $('pushPrueba').onclick();
     window.hgAvisos.limpiar();
+    assert(!$('cuentaNav').classList.pushPendiente);
     await avanzar();
     assert.equal(registro.accion,'prueba');
 });

@@ -220,6 +220,29 @@ try{
   const comprobarTotal=async(page,uds,articulos,marca)=>assert.deepEqual(await page.locator('#trTotal span').allTextContents(),
     [`Cantidad de unidades: ${uds}`,`Total artículos: ${articulos}`,...(marca?[marca]:[])]);
   const almacenista=await cuenta(nuevo,375);
+  await almacenista.emulateMedia({reducedMotion:'reduce'});
+  await almacenista.evaluate(async()=>{
+    const sub={endpoint:'local',toJSON:()=>({endpoint:'local'})};
+    const reg={pushManager:{getSubscription:async()=>null,subscribe:async()=>sub}};
+    navigator.serviceWorker.getRegistration=async()=>reg;
+    let permiso='default';
+    Object.defineProperty(Notification,'permission',{get:()=>permiso});
+    Notification.requestPermission=async()=>permiso='granted';
+    const original=sb.rpc;
+    sb.rpc=async(nombre,args)=>nombre==='hg_push_dispositivo'
+      ? {data:{...args,clave:'YQ',activo:args.accion==='guardar'}}
+      : original(nombre,args);
+    await window.hgAvisos.revisar();
+  });
+  await almacenista.waitForSelector('#cuentaNav .pushBell');
+  assert.equal(await almacenista.locator('.pushBell').evaluate(e=>getComputedStyle(e).animationName),'none');
+  assert(!await almacenista.isVisible('#cuentaNav .perfilIcono'));
+  await almacenista.click('#cuentaNav .pushBell');
+  await almacenista.waitForSelector('#pushPanel:focus');
+  assert.equal(await almacenista.evaluate(()=>Notification.permission),'default');
+  await almacenista.click('#pushCambiar');
+  await almacenista.waitForSelector('#cuentaNav .perfilIcono');
+  assert(!await almacenista.isVisible('#cuentaNav .pushBell'));
   await almacenista.close();
   await gestion.click('#huCerrar');
   await gestion.click('[data-hg-users]');
@@ -615,14 +638,23 @@ try{
   assert.equal(await b.getByRole('button',{name:'Historial',exact:true}).innerText(),'');
   const comprobarAcciones=async()=>assert(await b.locator('.trAcciones').evaluate(fila=>{
     const [a,h]=Array.from(fila.children,e=>e.getBoundingClientRect());
-    const contenedor=fila.getBoundingClientRect();
+    const menu=document.querySelector('#app > nav').getBoundingClientRect();
     return [a,h].every(r=>r.width===48&&r.height===48)&&h.left-a.right===8&&
-      Math.abs(a.left+h.right-contenedor.left-contenedor.right)<1;
+      a.left===16&&Math.abs(menu.top-a.bottom-14)<1;
   }));
   await comprobarAcciones();
+  await b.setViewportSize({width:640,height:375});
+  await comprobarAcciones();
+  await b.setViewportSize({width:320,height:640});
   await ancho(b);
   await click(b,'filtro:pendiente');
   await click(b,'tomar:'+pedidoCancelar.id);
+  await b.waitForSelector('.trVolver svg.lucide-arrow-left');
+  assert.equal(await b.locator('.trVolver').innerText(),'');
+  await b.getByRole('button',{name:'Comprobar',exact:true}).locator('svg.lucide-scan').waitFor();
+  assert((await b.innerText('#trVista')).includes('Toca el producto para ajustar la cantidad'));
+  assert(await b.locator('[data-tr="entregar"] + [data-tr="cancelar"]').isVisible());
+  await ancho(b);
   const curso=await rpc(uno,'detalle',pedidoCancelar);
   for(const motivo of [undefined,null,'',' \t\n ',{},'x'.repeat(501)])
     await assert.rejects(rpc(uno,'cancelar',{...curso,motivo}),/motivo_cancelacion/);

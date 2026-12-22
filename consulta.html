@@ -461,6 +461,16 @@
         nav { z-index:20; justify-content:center; background:var(--card); }
         nav button {flex:1 1 0;max-width:200px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:60px;padding:8px 2px 6px;border-top:3px solid transparent;}
         nav button.on {background:var(--ac2);border-top-color:var(--ac);}
+        #cuentaNav .pushBell,#cuentaNav.pushPendiente .perfilIcono{display:none}
+        #cuentaNav.pushPendiente .pushBell{display:block;color:var(--ac);opacity:.8;transform-origin:50% 15%}
+        @media(prefers-reduced-motion:no-preference){
+            #cuentaNav.pushPendiente:not(.on) .pushBell{animation:avisoCampana 1.5s ease-in-out 2}
+        }
+        @keyframes avisoCampana{
+            0%,32%,100%{transform:rotate(0)}
+            6%,18%{transform:rotate(-13deg)}
+            12%,24%{transform:rotate(13deg)}
+        }
         main { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
         @media (hover: hover) { .btn:hover { opacity: .88; } .hist-i:hover, nav button:hover { background: var(--fill); } }
         @media (max-width: 480px) {
@@ -1134,8 +1144,8 @@
                     <div class="row"><span data-i18n="role"></span><span id="meRole"></span></div>
                     <a class="btn ghost" id="instalarApp" href="instalar.html" data-i18n="installApp" hidden></a>
                 </div>
-                <div id="pushPanel" class="card" hidden>
-                    <h2 data-i18n="pushTitle"></h2>
+                <div id="pushPanel" class="card" hidden tabindex="-1" aria-labelledby="pushTitulo">
+                    <h2 id="pushTitulo" data-i18n="pushTitle"></h2>
                     <p id="pushEstado" role="status"></p>
                     <div id="pushOpciones" hidden>
                         <label id="pushFilaImpresion" hidden><input type="checkbox" id="pushImpresion"><span data-i18n="pushPrint"></span></label>
@@ -1188,7 +1198,11 @@
             </button>
             <button data-tab="tasks" aria-pressed="false" aria-controls="tab-tasks" class="hide"><span class="task-icon-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 11l2 2 4-4M9 17h6"/></svg><span id="taskBadge" aria-hidden="true"></span></span><span data-i18n="tTasks"></span></button>
             <button data-tab="transfer" aria-pressed="false" aria-controls="tab-transfer" class="hide"><span class="task-icon-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18m-5-5 5 5-5 5M21 16H3m5-5-5 5 5 5"/></svg><span id="trBadge"></span></span><span data-i18n="tTransfer"></span></button>
-            <button data-tab="me" aria-pressed="false" aria-controls="tab-me"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-9 16-9 16 0"/></svg><span data-i18n="tMe"></span></button>
+            <button id="cuentaNav" data-tab="me" aria-pressed="false" aria-controls="tab-me">
+                <svg class="icon perfilIcono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-9 16-9 16 0"/></svg>
+                <svg class="icon pushBell" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 5-2 6-2 8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1c0-2-2-3-2-8M10 21a2 2 0 0 0 4 0"/></svg>
+                <span data-i18n="tMe"></span>
+            </button>
         </nav>
     </section>
 
@@ -1302,6 +1316,7 @@
         Object.assign(T.zh, {"rSup": "主管", "rRec": "收货", "personName": "姓名", "roleError": "无法验证用户资料，请重试。", "denied": "您的角色无权查询。", "tCart": "购物车", "tTasks": "任务", "printTitle": "价格不一致？保存商品以便重新打印", "printDesc": "将此商品加入购物车，然后申请打印价签。", "printAdd": "+ 购物车", "searchName": "按名称搜索", "backTop": "返回顶部", "products": "商品", "copies": "份数", "refresh": "刷新", "emptyCart": "清空购物车", "notes": "备注", "sendCart": "申请打印", "sent": "已发送申请", "recentLookups": "最近查询", "recentRequests": "最近申请", "recentRequestsHint": "这里显示你最近提交的打印申请。", "addCart": "加入购物车", "added": "商品已加入购物车。", "remove": "删除", "save": "保存", "cancel": "取消", "confirmEmpty": "清空个人购物车？", "confirmSend": "将本批次发送给系统管理员？", "sendOk": "申请已发送。", "sendUnknown": "无法确认发送结果，请先查看申请记录。", "emptyList": "暂无记录。", "newTask": "新任务", "archive": "历史", "recent": "近期", "assigned": "指派给", "taskTitle": "标题", "description": "说明", "type": "类型", "priority": "优先级", "product": "商品", "parent": "主任务（可选）", "none": "无", "notifications": "通知", "markRead": "标为已读", "start": "开始", "report": "提交报告", "verify": "验收", "correct": "退回", "cancelTask": "取消任务", "comment": "评论或原因", "history": "查看历史", "noRecipients": "暂无可指派人员", "saved": "已保存。", "pendiente": "待处理", "recibida": "已接收", "en_impresion": "打印中", "impresa": "已打印", "cancelada": "已取消", "en_proceso": "进行中", "por_verificar": "待验收", "completada": "已完成", "reposicion": "补货", "verificacion_precio": "核价", "conteo_fisico": "实物盘点", "vencimiento": "保质期", "ubicacion": "位置", "etiquetado": "标签", "general": "一般", "baja": "低", "normal": "普通", "alta": "高", "urgente": "紧急", "mine": "指派给我", "createdMine": "我创建的", "overdue": "超时", "deadline": "期限", "commentRequired": "请输入评论或原因。", "confirmAction": "确认此操作？", "profileMissing": "账号无资料：仅可查询。", "searchMin": "请输入至少两个字符。", "unread": "未读", "stockOut": "缺货", "stockNoSales": "无销量", "stockEnough": "充足", "stockLow": "偏低", "stockCritical": "严重不足"});
         T.es.saveCopiesHint='Guarda las cantidades modificadas antes de enviar.'; T.zh.saveCopiesHint='发送前请保存修改后的份数。';
         Object.assign(T.es,{
+            pushChoose:'Selecciona qué notificaciones quieres recibir.',
             pushReceived:'Este dispositivo recibió la prueba.',
             pushAccepted:'El proveedor aceptó el envío. Esperando confirmación del dispositivo.',
             pushNoReceipt:'El proveedor aceptó el envío. El dispositivo aún no confirmó la recepción.',
@@ -1315,6 +1330,7 @@
             pushExpired:'La suscripción caducó. Vuelve a activar las notificaciones.'
         });
         Object.assign(T.zh,{
+            pushChoose:'请选择要接收的通知。',
             pushReceived:'此设备已收到测试通知。',pushAccepted:'推送服务已接受请求，正在等待设备确认。',
             pushNoReceipt:'推送服务已接受请求，设备尚未确认收到。',pushUnknown:'无法确认测试结果。',
             pushNetwork:'服务器无法连接通知服务。',pushAuth:'通知服务拒绝了服务器凭据。',
@@ -1402,6 +1418,7 @@
             $('lErr').textContent=''; applyLang(); startFeatures();
             window.hgTransfer?.sesion(u);
             if(esAlmacen())selectTab('transfer');
+            window.hgAvisos?.revisar();
             window.hgAvisos?.abrirPendiente();
         }
         const loginDomain='@hipermarket.com';
@@ -1476,7 +1493,15 @@
             }
             applyLang(); if(n==='cart'){ loadCart(); loadSent(); } if(n==='tasks'){loadTasks();loadNotices();} else syncTaskAlert(); window.scrollTo(0,0);
         }
-        document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>selectTab(b.dataset.tab));
+        document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+            const avisar=b.id==='cuentaNav'&&b.classList.contains('pushPendiente');
+            selectTab(b.dataset.tab);
+            if(avisar)requestAnimationFrame(()=>{
+                if(activeTab!=='me')return;
+                $('pushPanel').focus({preventScroll:true});
+                $('pushPanel').scrollIntoView({block:'center'});
+            });
+        });
 
         /* ---------- Sonido "pick" (sin archivos) ---------- */
         let actx = null;

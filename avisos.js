@@ -4,6 +4,7 @@
     const tareas = $('pushTareas'), impresion = $('pushImpresion'), prueba = $('pushPrueba');
     const dispositivo = window.hgPushDispositivo;
     const transferencias = $('pushTransferencias');
+    const cuenta = $('cuentaNav');
     let estado, registro, suscripcion, ocupado = false;
     let seguimiento, ultimaPrueba;
     let pendiente = new URL(location.href).searchParams.get('aviso');
@@ -59,10 +60,23 @@
         } catch {}
     }
     $('pushDiagnostico').ontoggle = diagnostico;
+    function indicarPendiente(pendiente) {
+        cuenta.classList.toggle('pushPendiente',pendiente);
+        if (pendiente) cuenta.setAttribute('aria-describedby','pushEstado');
+        else cuenta.removeAttribute('aria-describedby');
+    }
+    function revisar() {
+        if (!user || ocupado || seguimiento || !(canTasks() || esAlmacen() || isAdmin)) return;
+        return ejecutar('estado');
+    }
     function mostrar(mensaje) {
         if ($('pushDiagnostico').open) diagnostico();
-        const activo = !!estado?.activo;
+        const activo = !!estado?.activo && window.Notification?.permission === 'granted';
         const denegado = window.Notification?.permission === 'denied';
+        const disponible = (canTasks() || esAlmacen() || isAdmin) && !!estado?.clave;
+        const habilitado = activo && ((canTasks() && estado.tareas) || (isAdmin && estado.impresion) ||
+            (esAlmacen() && estado.transferencias));
+        indicarPendiente(disponible && !habilitado);
         opciones.hidden = !activo || denegado;
         tareas.checked = activo && canTasks() && estado.tareas;
         impresion.checked = activo && isAdmin && estado.impresion;
@@ -74,7 +88,8 @@
         cambiar.classList.toggle('ghost', activo);
         prueba.classList.toggle('ghost', !activo);
         texto(cambiar, !estado ? 'pushRetry' : activo ? 'pushOff' : 'pushOn');
-        texto($('pushEstado'), denegado ? 'pushDenied' : mensaje || (activo ? 'pushActive' : 'pushInactive'));
+        texto($('pushEstado'), denegado ? 'pushDenied' : mensaje ||
+            (activo && disponible && !habilitado ? 'pushChoose' : activo ? 'pushActive' : 'pushInactive'));
         for (const el of [cambiar, tareas, impresion, prueba]) el.disabled = ocupado;
     }
     async function seguirPrueba(id) {
@@ -115,7 +130,7 @@
         panel.hidden = false;
         if (!dispositivo || !window.PushManager || !window.Notification) return mostrar('pushUnsupported');
         const inicio = epoch;
-        const activar = accion === 'guardar' && !estado?.activo;
+        const activar = accion === 'guardar' && (!estado?.activo || window.Notification.permission !== 'granted');
         const preferencias = {
             tareas: canTasks() && (activar || tareas.checked),
             impresion: isAdmin && (activar || impresion.checked),
@@ -172,12 +187,13 @@
             }
         }
     }
-    cambiar.onclick = () => ejecutar(!estado ? 'estado' : estado.activo ? 'borrar' : 'guardar');
+    cambiar.onclick = () => ejecutar(!estado ? 'estado' : estado.activo && window.Notification.permission === 'granted' ? 'borrar' : 'guardar');
     tareas.onchange = impresion.onchange = transferencias.onchange = () => ejecutar('guardar');
     prueba.onclick = () => ejecutar('prueba');
     window.hgAvisos = {
-        abrirPendiente, cargar: () => ejecutar('estado'),
+        abrirPendiente, revisar, cargar: () => ejecutar('estado'),
         limpiar() {
+            indicarPendiente(false);
             seguimiento = ultimaPrueba = null;
             estado = registro = suscripcion = pendiente = null;
             ocupado = false;
@@ -185,5 +201,6 @@
             panel.hidden = opciones.hidden = cambiar.hidden = true;
         }
     };
+    if (user) revisar();
     abrirPendiente();
 })();

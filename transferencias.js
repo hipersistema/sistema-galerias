@@ -52,7 +52,15 @@
     #trVista .primary{color:white;background:#146331}
     #trVista .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:0;padding:0;font-size:16px}
     #trVista .row>*{width:auto;flex:1 1 auto}
-    #trVista .row.trAcciones{justify-content:center;gap:8px}
+    #trVista .row.trAcciones{justify-content:flex-start;gap:8px}
+    #tab-transfer #trVista .trAcciones{position:fixed;left:16px;bottom:calc(var(--trNav, 61px + env(safe-area-inset-bottom)) + 14px);z-index:8}
+    #tab-transfer #trVista .trAcciones button{background:var(--card);border:1px solid var(--line);box-shadow:0 2px 6px #0002}
+    #tab-transfer #trVista .trAcciones button:active{background:var(--fill)}
+    #trVista .row .trVolver{flex:0 0 48px;width:48px;padding:0;display:grid;place-items:center;min-height:48px}
+    #trVista .row .trComprobar{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding-inline:8px}
+    #trVista .trComprobar svg{flex:none}
+    #trVista .trCierre{display:grid;gap:6px}
+    #trVista .trCierre .error{background:transparent}
     #trVista .row.trAcciones button{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;padding:0;box-sizing:border-box}
     #trVista .trAcciones svg,#trVista .trEstados svg{width:24px;height:24px;flex:none}
     #trVista .row.trEstados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
@@ -198,15 +206,20 @@
   const estado = e => ({pendiente:texto('Pendiente','待处理'),preparando:texto('En preparación','备货中'),
     entregado:texto('Entregado','已交付'),agotado:texto('Sin existencia','无库存'),cancelado:texto('Cancelado','已取消')})[e];
   const boton = (accion, label, clase='') => `<button type="button" data-tr="${accion}" class="${clase}">${label}</button>`;
+  const menuInferior=document.querySelector('#app > nav');
+  if(menuInferior&&window.ResizeObserver)new ResizeObserver(()=>{
+    $('tab-transfer').style.setProperty('--trNav',menuInferior.offsetHeight+'px');
+  }).observe(menuInferior);
   const iconosCola={
-    'arrow-left':'<path d="M19 12H5m7 7-7-7 7-7"/>',
+    'arrow-left':'<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+    scan:'<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>',
     'refresh-cw':'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
     clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
     groceries:'<path d="M10 15h4"/><path d="M19.424 11.095a2.5 2.5 0 0 0 .471-2.309 2 2 0 0 0 .424-3.286 2 2 0 0 0-2.143-3.322 2 2 0 0 0-.676.502 2 2 0 0 0-3.287.424 2.5 2.5 0 0 0-3.189 2.06A3 3 0 0 0 12 11l4-4"/><path d="M4 12.006A1 1 0 0 1 4.994 11H19a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M7 11a4 4 0 0 1-4-4V5a1 1 0 0 1 1-1h2a4 4 0 0 1 3.584 2.222"/>'
   };
   const iconoCola=nombre=>`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#32d627" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-${nombre} preview-icon" aria-hidden="true">${iconosCola[nombre]}</svg>`;
   const principal = (accion,label) => `<div class="foot">${boton(accion,label,'primary')}</div>`;
-  const volver = () => boton('volver',texto('Volver','返回'));
+  const volver = () => `<button type="button" data-tr="volver" class="trVolver" aria-label="${texto('Volver','返回')}">${iconoCola('arrow-left')}</button>`;
   const fecha = valor => new Date(valor).toLocaleString(texto('es-VE','zh-CN'),{dateStyle:'short',timeStyle:'short'});
   const leer = (key,def) => {try{return JSON.parse(localStorage.getItem(key)) ?? def;}catch{return def;}};
   function guardar(key,value){
@@ -487,19 +500,21 @@
       const pendiente=p.estado==='pendiente';
       const cancelar=!p.terminado&&(enDespacho||permisos.supervisar||(pendiente&&p.solicitante===uid));
       pantalla(`${texto('Solicitud','申请')} #${p.id}`,`
-        <div class="row">${volver()}${enDespacho?boton('cam',texto('Verificar código','扫码核对')):''}
+        <div class="row">${volver()}${enDespacho?boton('cam',iconoCola('scan')+texto('Comprobar','扫码核对'),'trComprobar'):''}
         ${!p.terminado&&permisos.supervisar?boton('personal',texto('Asignar','分配')):''}</div>
         ${camara()}<div><b>${esc(p.nombre)}</b><small>${estado(p.estado)} ${esc(p.encargado)} · ${fecha(p.creado)}</small>
         ${p.nota?`<p>${esc(p.nota)}</p>`:''}
         ${p.nota_entrega?`<p class="trMotivoTexto">${p.estado==='cancelado'?texto('Motivo de cancelación','取消原因'):texto('Observaciones de Almacén','仓库备注')}: ${esc(p.nota_entrega)}</p>`:''}
         ${p.iniciado?`<small>${texto('Inicio','开始')}: ${fecha(p.iniciado)}</small>`:''}
         ${p.terminado?`<small>${texto('Cierre','结束')}: ${fecha(p.terminado)}</small>`:''}</div>
-        ${enDespacho?`<small>${texto('Toca un producto solo si cambia la cantidad.','仅在数量有变化时点选商品。')}</small>`:''}
+        ${enDespacho?`<small>${texto('Toca el producto para ajustar la cantidad','点按商品调整数量')}</small>`:''}
         <div>${p.productos.map((x,i)=>linea(x,i,cantidades[i],enDespacho)).join('')}</div>
-        ${cancelar?boton('cancelar',pendiente?texto('Cancelar solicitud','取消申请'):texto('Cancelar pedido','取消订单'),'error'):''}
         ${enDespacho?`<label>${texto('Observaciones (opcional)','备注（选填）')}<textarea id="trNotaEntrega" maxlength="500" rows="2" placeholder="${texto('Ej.: Entregué 6 unidades de un reempaque.','例如：从重新包装的商品中交付了6件。')}">${esc(notaEntrega)}</textarea></label>`:''}
-        ${enDespacho?principal('entregar',cantidades.some(Boolean)?texto('Confirmar entrega','确认交付'):texto('Confirmar sin existencia','确认无库存')):
-          pendiente&&permisos.preparar?principal('tomar:'+p.id,texto('Tomar pedido','接单')):''}`);
+        ${enDespacho?`<div class="trCierre">
+          ${boton('entregar',cantidades.some(Boolean)?texto('Confirmar entrega','确认交付'):texto('Confirmar sin existencia','确认无库存'),'primary')}
+          ${boton('cancelar',texto('Cancelar pedido','取消订单'),'error')}</div>`:
+          (cancelar?boton('cancelar',pendiente?texto('Cancelar solicitud','取消申请'):texto('Cancelar pedido','取消订单'),'error'):'')+
+          (pendiente&&permisos.preparar?principal('tomar:'+p.id,texto('Tomar pedido','接单')):'')}`);
       if(enDespacho)$('trNotaEntrega').oninput=e=>{notaEntrega=e.target.value;guardarEntrega();};
     }
     async function accion(a,arg){
