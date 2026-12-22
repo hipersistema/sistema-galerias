@@ -149,7 +149,7 @@ begin
   if tipo='transferencia' then
     if exists(select from hg_transfer.pedidos where solicitante=uid and clave=clave_envio) then raise exception 'duplicado';end if;
     select jsonb_agg(jsonb_build_object('codigo',a.codigo_producto,'nombre',a.nombre_producto,'cantidad',a.cantidad,
-      'unidad',a.unidad,'factor',a.factor_empaque) order by a.agregado_en,a.id) into lista
+      'unidad',a.unidad,'factor',a.factor_empaque,'codigo_barras',nullif(trim(a.codigo_barras),a.codigo_producto)) order by a.agregado_en,a.id) into lista
     from public.impresion_carrito a where a.usuario_id=uid and a.id=any(ids);
     resultado:=public.hg_transferencias('enviar',jsonb_build_object('clave',clave_envio,'productos',lista,'nota',nota));
     ref:=resultado->>'id';

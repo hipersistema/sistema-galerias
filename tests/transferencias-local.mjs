@@ -142,6 +142,9 @@ export async function iniciar(puerto=4178){
         }
       }else if(req.method==='GET'){
         if(pathname==='/')return enviar(await archivo('tests/transferencias-local.html'),'text/html');
+        if(/^\/icons\/Excel%20(50|100)\.png$/.test(pathname)){
+          return enviar(await readFile(new URL('..'+pathname,import.meta.url)),'image/png');
+        }
         if(pathname==='/logo-habladores.png'||pathname==='/favicon.ico'){
           return enviar(await readFile(new URL('../logo-habladores.png',import.meta.url)),'image/png');
         }

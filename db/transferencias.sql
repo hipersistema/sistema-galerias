@@ -259,6 +259,20 @@ begin
   return to_jsonb(lote);
 end $$;
 
+create or replace function hg_transfer.productos_con_barras(productos jsonb) returns jsonb
+language sql stable set search_path='' as $$
+  select jsonb_agg(x || jsonb_build_object('codigo_barras',coalesce(
+    nullif(nullif(trim(x->>'codigo_barras'),''),x->>'codigo'),
+    (select trim(barra) from hg_pedidos.datos cat
+     cross join lateral jsonb_array_elements_text(case when jsonb_typeof(cat.dato->'barras')='array'
+       then cat.dato->'barras' else '[]'::jsonb end) with ordinality b(barra,pos)
+     where cat.fuente='catalogo' and cat.id=x->>'codigo' and trim(barra) not in ('',x->>'codigo')
+     order by pos limit 1)
+  )) order by i)
+  from jsonb_array_elements(productos) with ordinality a(x,i);
+$$;
+revoke all on function hg_transfer.productos_con_barras(jsonb) from public,anon,authenticated;
+
 create or replace function public.hg_transferencias(accion text, datos jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
@@ -343,7 +357,10 @@ begin
   else
     select * into pedido from hg_transfer.pedidos where id=(datos->>'id')::bigint and (almacen or solicitante=yo.id) for update;
     if not found then raise exception 'acceso'; end if;
-    if accion='detalle' then return to_jsonb(pedido); end if;
+    if accion='detalle' then
+      pedido.productos:=hg_transfer.productos_con_barras(pedido.productos);
+      return to_jsonb(pedido);
+    end if;
     if pedido.terminado is not null or pedido.revision is distinct from (datos->>'revision')::int then raise exception 'actualizado'; end if;
     if accion='tomar' and yo.preparar and pedido.estado='pendiente' then
       destino:=yo;
@@ -391,6 +408,9 @@ begin
     begin
       perform hg_push.enviar(aviso,pedido.id||':'||pedido.revision);
     exception when others then raise warning 'Aviso de transferencia: %',sqlstate; end;
+  end if;
+  if accion in ('tomar','directo') then
+    pedido.productos:=hg_transfer.productos_con_barras(pedido.productos);
   end if;
   return to_jsonb(pedido);
 end $$;

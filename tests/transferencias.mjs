@@ -197,6 +197,7 @@ try{
     await page.route('**/*',route=>{
       const u=new URL(route.request().url());
       if(u.hostname==='cdn.jsdelivr.net'&&u.pathname.endsWith('/exceljs.min.js'))return route.fulfill({path:require.resolve('exceljs/dist/exceljs.min.js')});
+      if(u.host==='tienda.test'&&/^\/icons\/Excel%20(50|100)\.png$/.test(u.pathname))return route.fulfill({path:decodeURIComponent(u.pathname.slice(1))});
       if(u.host!=='tienda.test'||!/^\/[a-z-]+\.(js|html)$/.test(u.pathname))return route.abort();
       return route.fulfill({path:u.pathname.slice(1)});
     });
@@ -399,6 +400,22 @@ try{
   assert(await monitor.evaluate(({uid,id})=>JSON.parse(localStorage.getItem('hg_transfer_vistas:'+uid)).includes(id),{uid:admin,id:fila.id}));
   await comprobarTotal(monitor,12,1);
   await click(b,'tomar:'+fila.id);await ancho(b);
+  assert.equal(await b.locator('[data-tr="editar:0"] span small').first().innerText(),'7591031003250 · × 6');
+  assert(await b.locator('.trComprobar').evaluate(el=>el.offsetWidth<el.parentElement.clientWidth/2));
+  await click(b,'editar:0');
+  await b.getByText('7591031003250',{exact:true}).waitFor();
+  assert.equal(await b.getByRole('button',{name:'Sin existencia',exact:true}).count(),0);
+  await b.fill('#trCantidad','0');
+  assert.equal(await b.inputValue('#trMotivo'),'agotado');
+  await click(b,'masUno');
+  assert.equal(await b.inputValue('#trMotivo'),'');
+  await click(b,'menos');
+  assert.equal(await b.inputValue('#trMotivo'),'agotado');
+  await click(b,'guardar');
+  await b.locator('[data-tr="editar:0"]').getByText('Sin existencia').waitFor();
+  await click(b,'editar:0');
+  await b.fill('#trCantidad','2');
+  await click(b,'guardar');
   await monitor.evaluate(()=>window.tickPanel());
   await monitor.locator('.trOrders').getByText('Preparando',{exact:true}).waitFor();
   assert.equal(await monitor.textContent('#trSolicitudesCount'),'1');
@@ -430,6 +447,16 @@ try{
   await c.waitForSelector('[data-grupo]');await ancho(c);
   assert.deepEqual(await c.locator('.trTabs button').allTextContents(),['Artículos','Solicitudes','Por empleados','Historial']);
   assert.equal(await c.locator('.trTabs button svg').count(),4);
+  const recargar=c.getByRole('button',{name:'Actualizar',exact:true});
+  const exportarExcel=c.getByRole('button',{name:'Exportar a Excel',exact:true});
+  assert.equal(await recargar.innerText(),'');
+  assert.equal(await exportarExcel.innerText(),'');
+  await recargar.locator('svg.lucide-refresh-cw').waitFor();
+  await exportarExcel.locator('img').evaluate(img=>img.decode());
+  for(const boton of [recargar,exportarExcel]){
+    const {width,height}=await boton.boundingBox();
+    assert.deepEqual([width,height],[48,48]);
+  }
   assert.equal(await c.locator('#trAlmacen').count(),0);
   await click(c,'op-orden:nombre');await click(c,'op-orden:codigo');
   await c.uncheck('#trTodos');assert.equal(await c.isDisabled('[data-tr="op-registrar"]'),true);
@@ -634,7 +661,7 @@ try{
   await actualizar.locator('svg.lucide-refresh-cw').click();
   await b.waitForSelector('.trEstados .lucide-groceries');
   await b.waitForSelector('.trEstados .lucide-clock');
-  await b.waitForSelector('[data-tr="historia"] .lucide-clock');
+  await b.waitForSelector('[data-tr="historia"] .lucide-calendar-clock');
   assert.equal(await b.getByRole('button',{name:'Historial',exact:true}).innerText(),'');
   const comprobarAcciones=async()=>assert(await b.locator('.trAcciones').evaluate(fila=>{
     const [a,h]=Array.from(fila.children,e=>e.getBoundingClientRect());
@@ -649,6 +676,7 @@ try{
   await ancho(b);
   await click(b,'filtro:pendiente');
   await click(b,'tomar:'+pedidoCancelar.id);
+  await b.getByText('Sin código de barras',{exact:true}).waitFor();
   await b.waitForSelector('.trVolver svg.lucide-arrow-left');
   assert.equal(await b.locator('.trVolver').innerText(),'');
   await b.getByRole('button',{name:'Comprobar',exact:true}).locator('svg.lucide-scan').waitFor();

@@ -57,11 +57,12 @@
     #tab-transfer #trVista .trAcciones button{background:var(--card);border:1px solid var(--line);box-shadow:0 2px 6px #0002}
     #tab-transfer #trVista .trAcciones button:active{background:var(--fill)}
     #trVista .row .trVolver{flex:0 0 48px;width:48px;padding:0;display:grid;place-items:center;min-height:48px}
-    #trVista .row .trComprobar{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding-inline:8px}
+    #trVista .row .trComprobar{display:flex;align-items:center;flex:0 0 auto;gap:6px;min-height:48px;padding-inline:10px}
     #trVista .trComprobar svg{flex:none}
     #trVista .trCierre{display:grid;gap:6px}
     #trVista .trCierre .error{background:transparent}
-    #trVista .row.trAcciones button{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;padding:0;box-sizing:border-box}
+    #trVista .row.trAcciones button,#trVista .row button.trIconoAccion{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;padding:0;box-sizing:border-box}
+    #trVista button.trIconoAccion:disabled{opacity:.5}
     #trVista .trAcciones svg,#trVista .trEstados svg{width:24px;height:24px;flex:none}
     #trVista .row.trEstados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
     #trVista .trEstados button:has(svg){gap:5px;padding-inline:2px;height:100%;overflow-wrap:anywhere}
@@ -211,6 +212,7 @@
     $('tab-transfer').style.setProperty('--trNav',menuInferior.offsetHeight+'px');
   }).observe(menuInferior);
   const iconosCola={
+    'calendar-clock':'<path d="M16 2v3"/><path d="M17 15.5v1.7l1 .625"/><path d="M21 8.936V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.935"/><path d="M3 9h9.873"/><path d="M8 2v3"/><circle cx="17" cy="17" r="5"/>',
     'arrow-left':'<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
     scan:'<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>',
     'refresh-cw':'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
@@ -218,6 +220,8 @@
     groceries:'<path d="M10 15h4"/><path d="M19.424 11.095a2.5 2.5 0 0 0 .471-2.309 2 2 0 0 0 .424-3.286 2 2 0 0 0-2.143-3.322 2 2 0 0 0-.676.502 2 2 0 0 0-3.287.424 2.5 2.5 0 0 0-3.189 2.06A3 3 0 0 0 12 11l4-4"/><path d="M4 12.006A1 1 0 0 1 4.994 11H19a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M7 11a4 4 0 0 1-4-4V5a1 1 0 0 1 1-1h2a4 4 0 0 1 3.584 2.222"/>'
   };
   const iconoCola=nombre=>`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#32d627" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-${nombre} preview-icon" aria-hidden="true">${iconosCola[nombre]}</svg>`;
+  const botonIcono=(accion,nombre,icono)=>`<button type="button" class="trIconoAccion" data-tr="${accion}" aria-label="${nombre}" title="${nombre}">${icono}</button>`;
+  const actualizar=accion=>botonIcono(accion,texto('Actualizar','刷新'),iconoCola('refresh-cw'));
   const principal = (accion,label) => `<div class="foot">${boton(accion,label,'primary')}</div>`;
   const volver = () => `<button type="button" data-tr="volver" class="trVolver" aria-label="${texto('Volver','返回')}">${iconoCola('arrow-left')}</button>`;
   const fecha = valor => new Date(valor).toLocaleString(texto('es-VE','zh-CN'),{dateStyle:'short',timeStyle:'short'});
@@ -266,7 +270,7 @@
       api.preparar=p.preparar;
       entrada.hidden=!api.visible;
       $('pushFilaTransferencias').hidden=!p.preparar;
-      panel=window.hgPanelTransfer({permisos,uid,texto,boton,principal,fecha,pantalla,vista,llamar,ejecutar,lista,validar:()=>{const v=version;return ()=>comprobar(v);}});
+      panel=window.hgPanelTransfer({permisos,uid,texto,boton,botonIcono,actualizar,principal,fecha,pantalla,vista,llamar,ejecutar,lista,validar:()=>{const v=version;return ()=>comprobar(v);}});
       if(p.preparar)queueMicrotask(()=>abrir(false));
     }).catch(e=>console.warn('Transferencias:',e.message));
 
@@ -365,8 +369,8 @@
           ${!historial&&permisos.solicitar?boton('crear',borrador?.productos.length?texto('Continuar pedido','继续申请'):texto('Nueva solicitud','新申请'),'primary'):''}
           ${permisos.administrador?boton('panel:solicitudes',texto('Volver a solicitudes','返回申请')):''}</div>
           <div id="trLista"></div><div class="row trAcciones">
-            <button type="button" data-tr="lista" aria-label="${texto('Actualizar','刷新')}">${iconoCola('refresh-cw')}</button>
-            <button type="button" data-tr="historia" aria-label="${historial?texto('Volver a solicitudes activas','返回当前订单'):texto('Historial','历史')}">${iconoCola(historial?'arrow-left':'clock')}</button>
+            ${actualizar('lista')}
+            <button type="button" data-tr="historia" aria-label="${historial?texto('Volver a solicitudes activas','返回当前订单'):texto('Historial','历史')}">${iconoCola(historial?'arrow-left':'calendar-clock')}</button>
           </div>`);
       }
       const nuevas=await llamar(historial?'historial':'cola',mas?{antes:filas.at(-1).terminado}:{});
@@ -375,10 +379,14 @@
       if(!historial){contador(filas);if(!filas.some(p=>p.estado===filtro)&&filas.length)filtro=filas[0].estado;}
       $('trLista').innerHTML=contenido()+(historial&&nuevas.length===40?boton('mas',texto('Ver anteriores','更早记录')):'');
     }
+    function barraProducto(p){
+      const barra=String(p.codigo_barras??'').trim();
+      return barra&&barra!==String(p.codigo)?esc(barra):texto('Sin código de barras','无条码');
+    }
     function linea(p,i,cantidad,editable){
       const falta=cantidad!==total(p),a=pagina==='detalle'?ajustes[i]:null;
       const solicitud=`${p.cantidad} ${unidad(p.unidad,p.cantidad)}`;
-      const label=`<span>${esc(p.nombre)}<small>${esc(p.codigo)}${p.factor>1?' · × '+Number(p.factor):''}</small>
+      const label=`<span>${esc(p.nombre)}<small>${barraProducto(p)}${p.factor>1?' · × '+Number(p.factor):''}</small>
         ${a?.motivo?`<small>${texto(...motivos[a.motivo])} ${esc(a.nota)}</small>`:''}
         ${a?.piso?`<small>${texto('De piso','卖场暂存')}: ${Number(a.piso)}</small>`:''}
         ${editable&&enDespacho&&saldos[p.codigo]?`<small class="late">${texto('En resguardo','暂存')}: ${Number(saldos[p.codigo])} ${texto('uds.','件')}</small>`:''}</span>
@@ -405,20 +413,30 @@
       const cantidad=enDespacho?cantidades[i]/(empaques?p.factor:1):p.cantidad;
       const max=enDespacho?total(p):99999;
       pantalla(enDespacho?texto('Cantidad a entregar','交付数量'):texto('Producto','商品'),`
-        <div><strong>${esc(p.nombre)}</strong><small>${esc(p.codigo)}</small></div>
+        <div><strong>${esc(p.nombre)}</strong><small>${barraProducto(p)}</small></div>
         ${enDespacho?`<span>${texto('Solicitado','申请')}: ${p.cantidad} ${unidad(p.unidad,p.cantidad)}</span>`:''}
         ${p.factor>1?`<div class="row units">${boton('unidad:empaque',texto('Empaque','包')+' × '+Number(p.factor))}${boton('unidad:unidad',texto('Unidad','单件'))}</div>`:`<small>${texto('Unidades','单件')}</small>`}
         <div><label for="trCantidad">${texto('Cantidad','数量')}</label><span class="row step">${boton('menos','−')}
           <input id="trCantidad" type="number" inputmode="numeric" min="${enDespacho?0:1}" max="${max}" required value="${cantidad}">${boton('masUno','+')}</span></div>
         <output id="trTotal"></output>
-        ${enDespacho?`${boton('cero',texto('Sin existencia','无库存'))}
-          <div id="trDiferencia" class="ajuste"><label>${texto('Motivo del faltante','缺货原因')}
+        ${enDespacho?`<div id="trDiferencia" class="ajuste"><label>${texto('Motivo del faltante','缺货原因')}
           <select id="trMotivo"><option value="">${texto('Seleccionar','请选择')}</option>${Object.entries(motivos).map(([k,m])=>`<option value="${k}" ${a.motivo===k?'selected':''}>${texto(...m)}</option>`).join('')}</select></label>
           <label>${texto('Observación','备注')}<input maxlength="500" id="trObservacion" placeholder="${texto('Ej.: Solo quedaban 15 unidades en depósito.','例如：仓库只剩15件。')}" value="${esc(a.nota)}"></label></div>
           ${saldos[p.codigo]?`<label>${texto('Unidades tomadas del resguardo de piso','使用卖场暂存数量')} (${saldos[p.codigo]})<input type="number" id="trPiso" min="0" max="${saldos[p.codigo]}" value="${Number(a.piso||0)}"></label>`:''}`:i>=0?boton('quitar',texto('Quitar producto','删除商品'),'error'):''}
         <div class="row">${volver()}${boton('guardar',i<0?texto('Agregar','添加'):texto('Guardar','保存'),'primary')}</div>`);
-      $('trCantidad').oninput=recalcular;
+      $('trCantidad').oninput=actualizarCantidad;
       marcarUnidad(empaques?'empaque':'unidad');
+    }
+    function actualizarCantidad(){
+      const n=recalcular();
+      if(!enDespacho)return;
+      const motivo=$('trMotivo');
+      if(n===0){
+        motivo.value='agotado';
+        if($('trPiso'))$('trPiso').value=0;
+      }else if(n>0&&motivo.value==='agotado'){
+        motivo.value='';
+      }
     }
     function recalcular(){
       const f=producto.unidad==='unidad'?1:producto.factor;
@@ -554,9 +572,8 @@
       if(a==='cerrar')return dlg.close();
       if(a==='editar')return editar((enDespacho?pedido:borrador).productos[arg],Number(arg));
       if(a==='unidad')return marcarUnidad(arg);
-      if(a==='menos'||a==='masUno'){if(a==='menos')$('trCantidad').stepDown();else $('trCantidad').stepUp();recalcular();return;}
-      if(a==='cero'){$('trCantidad').value='0';$('trMotivo').value='agotado';if($('trPiso'))$('trPiso').value=0;}
-      if(['guardar','quitar','cero'].includes(a))return modificar(a==='quitar');
+      if(a==='menos'||a==='masUno'){if(a==='menos')$('trCantidad').stepDown();else $('trCantidad').stepUp();actualizarCantidad();return;}
+      if(a==='guardar'||a==='quitar')return modificar(a==='quitar');
       if(a==='ver'||a==='tomar'){
         const p=pedido||filas.find(x=>x.id===Number(arg));
         const r=await llamar(a==='ver'?'detalle':a,{id:p.id,revision:p.revision});comprobar(v);return mostrar(r);

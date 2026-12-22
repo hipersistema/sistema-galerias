@@ -1,7 +1,9 @@
 'use strict';
-window.hgPanelTransfer = function({permisos,uid,texto:L,boton,principal,fecha,pantalla,vista,llamar,ejecutar,validar}) {
+window.hgPanelTransfer = function({permisos,uid,texto:L,boton,botonIcono,actualizar,principal,fecha,pantalla,vista,llamar,ejecutar,validar}) {
   const sistemas=permisos.sistemas;
   const b=(a,label,clase)=>boton('op-'+a,label,clase);
+  const botonExcel=()=>botonIcono('op-exportar',L('Exportar a Excel','导出 Excel'),
+    '<img src="icons/Excel%2050.png" srcset="icons/Excel%20100.png 2x" width="20" height="20" alt="">');
   const nombres={pendientes:['Artículos','商品'],solicitudes:['Solicitudes','申请'],movimientos:['Por empleados','按员工'],historial:['Historial','历史'],reempaques:['Devoluciones','退回'],devolver:['Registrar reempaque','登记退货']};
   const trazos={
     calendario:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18"/>',
@@ -44,7 +46,7 @@ window.hgPanelTransfer = function({permisos,uid,texto:L,boton,principal,fecha,pa
     return `<div class="trDate"><button type="button" id="trCalendario" class="${dia===hoy()?'':'filtrado'}" title="${titulo}" aria-label="${titulo}" aria-controls="trFecha" aria-expanded="false">${icono('calendario')}</button>
       <input hidden type="date" aria-label="${L('Fecha','日期')}" value="${dia}" id="trFecha"></div>`;
   }
-  const acciones=()=>`<div class="row trTools">${seccion==='movimientos'?selectorEmpleado():''}${selectorFecha()}${buscador()}${b('actualizar',L('Actualizar','刷新'))}</div>`;
+  const acciones=()=>`<div class="row trTools">${seccion==='movimientos'?selectorEmpleado():''}${selectorFecha()}${buscador()}${actualizar('op-actualizar')}</div>`;
   function motivoAjuste(ajuste){
     const motivos={insuficiente:L('Existencia insuficiente','库存不足'),agotado:L('Sin existencia','无库存'),no_localizado:L('No localizado','未找到'),averiado:L('Mercancía averiada','商品损坏'),otro:L('Otro motivo','其他原因')};
     return [motivos[ajuste.motivo],ajuste.nota].filter(Boolean).join(' · ');
@@ -92,7 +94,7 @@ window.hgPanelTransfer = function({permisos,uid,texto:L,boton,principal,fecha,pa
         ${[f,pedidos?g.cantidad:g.total/f,g.total].map((n,j)=>`<strong><small class="movil">${camposTabla[j+2]}</small>${j===0&&g.factor?`<span>${n} - ${L('Unidad','件')}</span>`:n==null||(!g.factor&&!pedidos&&j<2)?'?':n}</strong>`).join('')}
         ${pedidos?`<span>${g.estado==='pendiente'?L('Pendiente','待处理'):L('Preparando','备货中')}</span>`:''}
         ${!g.factor?`<small class="error">${L('Verificar equivalencia','需核对规格')}</small>`:''}</div>`;
-    }).join('')+`</div></div><div class="row trTotals"><b id="trTotal" aria-live="polite"></b>${lote?b('exportar',L('Excel','Excel'),'trLink'):''}</div>`;
+    }).join('')+`</div></div><div class="row trTotals"><b id="trTotal" aria-live="polite"></b>${lote?botonExcel():''}</div>`;
   }
   const visibles=()=>[...vista.querySelectorAll('[data-index]:not([hidden])')];
   const elegidos=()=>visibles().filter(row=>!row.querySelector('[data-grupo]')||row.querySelector('[data-grupo]:checked'));
@@ -133,7 +135,7 @@ window.hgPanelTransfer = function({permisos,uid,texto:L,boton,principal,fecha,pa
         const factor=x.unidad==='unidad'?1:x.factor;
         return {...p,codigo:x.codigo,nombre:x.nombre,cantidad:x.cantidad,factor,total:factor?factor*x.cantidad:null,movimientos:[p]};
       }));
-      return `<div id="trResultados">${tabla()}</div><div class="row trSubmit">${buscador()}${b('actualizar',L('Actualizar','刷新'))}${boton('lista',L('Gestionar solicitudes','管理申请'))}</div>`;
+      return `<div id="trResultados">${tabla()}</div><div class="row trSubmit">${buscador()}${actualizar('op-actualizar')}${boton('lista',L('Gestionar solicitudes','管理申请'))}</div>`;
     }
     const hayInversas=filas.some(m=>m.origen),haySalidas=filas.some(m=>!m.origen);
     if(!hayInversas||!haySalidas)inversa=hayInversas;
@@ -141,7 +143,7 @@ window.hgPanelTransfer = function({permisos,uid,texto:L,boton,principal,fecha,pa
     return (hayInversas?`<div class="row"><strong>${ruta(inversa)}</strong>${haySalidas?b('sentido',ruta(!inversa)):''}</div>`:'')+
       `<div id="trResultados">${tabla()}</div><div class="row trSubmit">
         ${sistemas?`<label><input type="checkbox" id="trTodos" checked>${L('Todos','全选')}</label>`:''}
-        ${buscador()}${b('actualizar',L('Actualizar','刷新'))}${b('exportar',L('Exportar Excel','导出 Excel'))}
+        ${buscador()}${actualizar('op-actualizar')}${botonExcel()}
         ${sistemas?b('registrar',L('Registrar transferencia','登记调拨'),'primary'):''}</div>`+
       (activas.length?`<section><strong>${L('En curso','处理中')}</strong>${activas.map(documento).join('')}</section>`:'');
   }
