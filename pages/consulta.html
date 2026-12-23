@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="hg-version" content="local" data-build="0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Consulta de productos | Galerías</title>
+    <meta name="theme-color" content="#f3f6f4">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="assets/icons/pwa/galerias-180.png">
+    <script defer src="assets/js/pwa/pwa.js"></script>
+    <meta name="color-scheme" content="light">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Consulta">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/css/pages/consulta.css">
+    <link rel="stylesheet" href="assets/css/pages/consulta/elementos.css">
+</head>
+
+<body>
+    <script src="assets/js/pages/consulta/tema.js"></script>
+
+    <!-- LOGIN -->
+    <section id="login" class="hide">
+        <div class="login-tools"><img class="brand-logo" width="146" height="55" src="assets/images/logos/logo-habladores.png" alt="Galería Hipermarket"><button class="btn ghost sm" data-click="toggleLang" data-i18n="langBtn"></button></div>
+        <form class="login-card" id="loginForm">
+        <h2 data-i18n="title"></h2>
+        <p class="intro" data-i18n="loginIntro"></p>
+        <label class="field-label" for="lEmail" data-i18n="email"></label>
+        <div class="login-email"><input id="lEmail" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" data-i18n-ph="emailUser" aria-describedby="loginDomain" required><span class="login-domain" id="loginDomain">@hipermarket.com</span></div>
+        <label class="field-label" for="lPass" data-i18n="pass"></label>
+        <div class="login-password"><input id="lPass" type="password" autocomplete="current-password" data-i18n-ph="pass" required><button type="button" id="passwordToggle" aria-pressed="false" aria-controls="lPass"><svg id="passwordEye" class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg id="passwordEyeOff" class="icon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9 5.5a11 11 0 0 1 3-.5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.8M6.3 6.3C3.5 8.6 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4.2-.9"/></svg></button></div>
+        <label class="login-remember"><input type="checkbox" id="lRemember"><span data-i18n="rememberMe"></span></label>
+        <div class="err" id="lErr" role="alert"></div>
+        <button class="btn" type="submit" id="lBtn" data-i18n="login"></button>
+        </form>
+    </section>
+
+    <!-- APP -->
+    <section id="app" class="hide">
+        <div id="cartToast" role="status" aria-live="polite" aria-atomic="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span id="cartToastText"></span></div>
+        <header>
+            <div><div class="marca-version"><img class="brand-logo" width="96" height="36" src="assets/images/logos/logo-habladores.png" alt="Galería Hipermarket"><small id="versionConsulta" data-i18n="moduleVersion">Versión 1.5</small></div><h1 id="pageTitle"></h1></div>
+            <div class="header-tools">
+                <button class="btn ghost sm" data-click="toggleLang-2" data-i18n="langBtn"></button>
+                <span class="tag" id="roleTag"></span>
+                <button type="button" id="btnTheme" aria-label="Cambiar entre tema claro y oscuro">
+                    <svg class="i-moon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                    </svg>
+                    <svg class="i-sun" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"/>
+                        <path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+        <main>
+            <div id="tab-scan">
+                <div class="scan-work">
+                <div id="scanCameraHome"><section class="card scanner" id="sharedScanner">
+                <div class="cam" id="cameraFrame">
+                    <video id="video" width="640" height="360" playsinline muted></video>
+                    <div class="camera-hint"><strong data-i18n="cameraHint"></strong><small>EAN · UPC · CODE 128</small></div>
+                    <span class="corner tl" aria-hidden="true"></span><span class="corner tr" aria-hidden="true"></span>
+                    <span class="corner bl" aria-hidden="true"></span><span class="corner br" aria-hidden="true"></span>
+                    <div class="line hide" id="camLine"></div>
+                    <div class="camera-loading" id="cameraLoading" hidden role="status">
+                        <span class="camera-loading-ring"></span><span data-i18n="loading"></span>
+                    </div>
+                </div>
+                <button class="btn scan-button" id="camBtn" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4M8 20H4v-4M4 12h16"/></svg><span id="camBtnText" data-i18n="startCam"></span></button>
+                </section></div>
+                <div class="status" id="status" role="status" aria-live="polite"></div>
+                <div class="scan-tools">
+                    <button class="btn ghost" type="button" aria-expanded="false" aria-controls="codePanel" data-i18n="lookupTitle"></button>
+                    <button class="btn ghost" type="button" aria-expanded="false" aria-controls="namePanel" data-i18n="byName"></button>
+                    <button class="btn ghost" type="button" aria-expanded="false" aria-controls="historyPanel" data-i18n="recentLookups"></button>
+                </div>
+                <section class="card scan-panel" id="namePanel" hidden>
+                    <label class="scan-sr" for="productName" data-i18n="searchName"></label>
+                    <input id="productName" type="search" autocomplete="off" enterkeyhint="search" data-i18n-ph="searchName" aria-controls="nameResults" aria-describedby="nameStatus">
+                    <div id="nameStatus" role="status"></div>
+                    <div id="nameResults"></div>
+                </section>
+                <section class="card lookup scan-panel" id="codePanel" hidden>
+                <label class="field-label" for="manual" data-i18n="manual"></label>
+                <div class="manual">
+                    <input id="manual" inputmode="numeric" autocomplete="off">
+                    <button class="btn" id="goBtn" data-i18n="go"></button>
+                </div>
+                </section>
+                <section class="scan-panel" id="historyPanel" hidden>
+                <p class="intro" data-i18n="historyHint"></p>
+                <div class="card" id="histBox"></div></section>
+                </div>
+                <div id="ficha" aria-live="polite" aria-atomic="true"></div>
+                <button class="btn" type="button" id="topBtn" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg><span class="scan-sr" data-i18n="backTop"></span></button>
+            </div>
+            <div id="tab-cart" class="hide">
+                <div class="scan-work">
+                <div id="cartCameraHome"></div>
+                <div id="cartReceipt" hidden><span role="status"></span><button type="button" data-i18n="reuseCart"></button></div>
+                <div id="cartMsg" class="feature-msg" role="status"></div>
+                <div class="scan-tools cart-tools">
+                    <button class="btn ghost" type="button" aria-expanded="false" aria-controls="cartCodePanel" data-i18n="lookupTitle"></button>
+                    <button class="btn ghost" type="button" aria-expanded="false" aria-controls="namePanel" data-i18n="byName"></button>
+                    <button class="btn ghost" type="button" aria-expanded="false" aria-controls="sentPanel" data-i18n="myOrders"></button>
+                </div>
+                <section class="card lookup scan-panel" id="cartCodePanel" hidden>
+                    <label class="field-label" for="cartCode" data-i18n="manual"></label>
+                    <div class="manual"><input id="cartCode" inputmode="numeric" autocomplete="off"><button class="btn" id="cartGo" data-i18n="addCart"></button></div>
+                </section>
+                <section class="scan-panel" id="sentPanel" hidden>
+                    <select id="cartHistoryFilter" class="cart-field" aria-label="Solicitudes / 申请">
+                        <option value="" data-i18n="allOrders"></option>
+                        <option value="impresion" data-i18n="cartPrint"></option>
+                        <option value="transferencia" data-i18n="cartTransfer"></option>
+                    </select>
+                    <div id="sentList"></div>
+                    <div class="history-pages" id="sentPages" hidden></div>
+                </section>
+                <div id="cartScanStatus" class="status" role="status" aria-live="polite"></div>
+                <p id="cartEmptyState" hidden data-i18n="cartEmptyHint"></p>
+                </div>
+                <button id="cartRecover" class="btn ghost" type="button" hidden data-i18n="recoverDraft"></button>
+                <div id="cartCurrent" hidden>
+                <div id="cartList"></div>
+                <div class="cart-actions"><button type="button" class="btn outline-danger" id="cartEmpty" data-i18n="emptyCart"></button><button type="button" class="btn" id="cartSend" data-i18n="sendCart"></button></div></div>
+                <button class="btn" type="button" id="cartTopBtn" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg><span class="scan-sr" data-i18n="backTop"></span></button>
+            </div>
+            <div id="tab-transfer" class="hide"></div>
+            <div id="tab-tasks" class="hide">
+                <div id="taskMsg" class="feature-msg" role="status"></div>
+                <div class="task-toolbar hide" id="taskToolbar">
+                    <button id="taskNew" class="btn hide" type="button" aria-haspopup="dialog" aria-controls="taskDialog">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon lucide lucide-file-pen" aria-hidden="true"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
+                        <span data-i18n="newTask"></span>
+                    </button>
+                </div>
+                <dialog id="taskDialog" aria-labelledby="taskDialogTitle">
+                <div class="task-dialog-head">
+                    <h2 id="taskDialogTitle" data-i18n="newTask"></h2>
+                    <button type="button" id="taskDismiss" aria-label="Cerrar">×</button>
+                </div>
+                <form id="taskForm" class="feature-form">
+                    <fieldset id="taskFields">
+                        <label id="taskRecipientsLabel" data-i18n="assigned"></label>
+                        <div id="taskSelected" aria-live="polite"></div>
+                        <details id="taskRecipients"><summary aria-labelledby="taskRecipientsLabel taskPeopleSummary"><span id="taskPeopleSummary"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div id="taskPeopleList" role="group" aria-labelledby="taskRecipientsLabel"></div></details>
+                        <label for="taskTitle" data-i18n="taskTitle"></label><input id="taskTitle" data-i18n-ph="taskTitleHint" required>
+                        <label for="taskDescription" data-i18n="description"></label><textarea id="taskDescription" data-i18n-ph="taskDescriptionHint" rows="3"></textarea>
+                        <div class="task-pair">
+                            <div><label for="taskType" data-i18n="activityType"></label><select id="taskType" required></select></div>
+                            <div><label for="taskPriority" data-i18n="priority"></label><select id="taskPriority"></select></div>
+                        </div>
+                        <div class="task-pair">
+                            <div><label for="taskCode" data-i18n="optionalCode"></label><input id="taskCode" data-i18n-ph="taskCodeHint"></div>
+                            <div><label for="taskProduct" data-i18n="optionalProduct"></label><input id="taskProduct" data-i18n-ph="taskProductHint"></div>
+                        </div>
+                        <p id="taskFormError" role="alert"></p>
+                        <div class="feature-actions"><button class="btn ghost" type="button" id="taskFormClose" data-i18n="cancel"></button><button class="btn" type="submit" data-i18n="assignTask"></button></div>
+                    </fieldset>
+                </form>
+                </dialog>
+                <div class="task-tabs" role="group" aria-label="Tareas / 任务"><button type="button" id="taskPending" class="task-tab" aria-pressed="true"><svg class="icon task-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-i18n="pendingTasks"></span><span class="count" id="pendingCount">0</span></button><button type="button" id="taskCompleted" class="task-tab" aria-pressed="false"><svg class="icon task-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 4 18 8-18 8 3-8-3-8Zm3 8h15"/></svg><span data-i18n="finishedTasks"></span><span class="count" id="completedCount">0</span></button></div>
+                <button type="button" id="taskAllCompleted" class="btn ghost sm hide" data-i18n="allCompleted"></button>
+                <div id="taskNamesMsg" class="feature-msg bad" role="status"></div><div id="taskList"></div>
+                <div class="history-pages" id="taskPages" hidden></div>
+            </div>
+
+            <div id="tab-me" class="hide">
+                <div class="card">
+                    <div class="profile-heading"><div class="profile-avatar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-9 16-9 16 0"/></svg></div><h2 data-i18n="tMe"></h2></div>
+                    <div class="row"><span data-i18n="personName"></span><span id="meName"></span></div>
+                    <div class="row"><span data-i18n="account"></span><span id="meEmail"></span></div>
+                    <div class="row"><span data-i18n="role"></span><span id="meRole"></span></div>
+                    <a class="btn ghost" id="instalarApp" href="instalar.html" data-i18n="installApp" hidden></a>
+                </div>
+                <div id="pushPanel" class="card" hidden tabindex="-1" aria-labelledby="pushTitulo">
+                    <h2 id="pushTitulo" data-i18n="pushTitle"></h2>
+                    <p id="pushEstado" role="status"></p>
+                    <div id="pushOpciones" hidden>
+                        <label id="pushFilaImpresion" hidden><input type="checkbox" id="pushImpresion"><span data-i18n="pushPrint"></span></label>
+                        <label id="pushFilaTareas" hidden><input type="checkbox" id="pushTareas"><span data-i18n="pushTasks"></span></label>
+                        <label id="pushFilaTransferencias" hidden><input type="checkbox" id="pushTransferencias"><span data-i18n="pushTransferencias"></span></label>
+                        <button class="btn ghost" id="pushPrueba" type="button" data-i18n="pushTest"></button>
+                    </div>
+                    <button class="btn" id="pushCambiar" type="button" hidden></button>
+                    <label for="volumenAlarma"><span data-i18n="alarmVolume"></span><output id="valorVolumen" for="volumenAlarma"></output></label>
+                    <input type="range" id="volumenAlarma" min="0" max="100" value="85" step="5">
+                    <button class="btn ghost" id="probarAlarma" type="button" data-i18n="alarmTest"></button>
+                    <details id="pushDiagnostico">
+                        <summary data-i18n="pushInfo"></summary>
+                        <dl>
+                            <dt data-i18n="pushPermission"></dt><dd id="pushPermiso"></dd>
+                            <dt data-i18n="pushBrowser"></dt><dd id="pushLocal"></dd>
+                            <dt data-i18n="pushServer"></dt><dd id="pushRemoto"></dd>
+                            <dt data-i18n="pushLast"></dt><dd id="pushUltimo"></dd>
+                            <dt data-i18n="pushDelay"></dt><dd id="pushDemora"></dd>
+                        </dl>
+                    </details>
+                </div>
+                <details id="hgDiagnostico" class="card" hidden>
+                    <summary>Diagnóstico local</summary>
+                    <p id="hgResumen"></p>
+                    <table><thead><tr><th id="hgArea"></th><th id="hgPeticiones"></th><th>KiB</th></tr></thead>
+                        <tbody id="hgMediciones"></tbody></table>
+                    <p id="hgNota"></p>
+                </details>
+                <div class="card account-actions">
+                    <button class="btn ghost" data-layout="btn" data-click="toggleLang-3" data-i18n="langBtn"></button>
+                    <button class="btn" data-layout="btn" id="outBtn" data-i18n="logout"></button>
+                </div>
+            </div>
+        </main>
+        <nav aria-label="Navegación / 导航">
+            <button data-tab="scan" class="on" aria-pressed="true" aria-controls="tab-scan"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4M8 20H4v-4M4 12h16"/></svg><span data-i18n="tScan"></span></button>
+            <button data-tab="cart" aria-pressed="false" aria-controls="tab-cart" class="hide">
+                <span class="cart-icon-wrap">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M16 5h6"/><path d="M19 2v6"/>
+                        <path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18"/>
+                        <path d="M4.564 5H12"/>
+                        <path d="M6.25 14h12.712a2 2 0 0 0 1.991-1.57l.172-1.041"/>
+                        <circle cx="18" cy="20" r="2"/><circle cx="8" cy="20" r="2"/>
+                    </svg>
+                    <span id="cartBadge" aria-hidden="true"></span>
+                </span>
+                <span data-i18n="tCart"></span>
+            </button>
+            <button data-tab="tasks" aria-pressed="false" aria-controls="tab-tasks" class="hide"><span class="task-icon-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 11l2 2 4-4M9 17h6"/></svg><span id="taskBadge" aria-hidden="true"></span></span><span data-i18n="tTasks"></span></button>
+            <button data-tab="transfer" aria-pressed="false" aria-controls="tab-transfer" class="hide"><span class="task-icon-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18m-5-5 5 5-5 5M21 16H3m5-5-5 5 5 5"/></svg><span id="trBadge"></span></span><span data-i18n="tTransfer"></span></button>
+            <button id="cuentaNav" data-tab="me" aria-pressed="false" aria-controls="tab-me">
+                <svg class="icon perfilIcono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-9 16-9 16 0"/></svg>
+                <svg class="icon pushBell" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 5-2 6-2 8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1c0-2-2-3-2-8M10 21a2 2 0 0 0 4 0"/></svg>
+                <span data-i18n="tMe"></span>
+            </button>
+        </nav>
+    </section>
+
+    <dialog id="cartConfirm" aria-labelledby="cartConfirmTitle">
+        <div class="cart-heading"><h2 id="cartConfirmTitle" tabindex="-1"></h2><button type="button" id="cartClose" data-i18n="cancel"></button></div>
+        <div id="cartReview"></div>
+        <div id="cartReviewError" role="alert"></div>
+        <div id="cartBottom"></div>
+    </dialog>
+
+    <dialog id="taskDetail" aria-labelledby="taskDetailRef taskDetailTitle">
+        <div class="task-dialog-head">
+            <h2 id="taskDetailRef"></h2>
+            <button type="button" id="taskDetailClose" autofocus>×</button>
+        </div>
+        <div id="taskDetailContent" class="feature-form"></div>
+    </dialog>
+    <dialog id="taskConfirm" aria-labelledby="taskConfirmTitle" aria-describedby="taskConfirmText taskConfirmName">
+        <div class="confirm-content"><h2 id="taskConfirmTitle"></h2><p id="taskConfirmText"></p><p id="taskConfirmName"></p>
+            <div id="taskConfirmReasonWrap" class="hide"><label for="taskConfirmReason" id="taskConfirmReasonLabel"></label><textarea id="taskConfirmReason" rows="3" aria-describedby="taskConfirmReasonError"></textarea><p id="taskConfirmReasonError" role="alert"></p></div>
+        </div>
+        <div class="confirm-actions"><button type="button" class="btn ghost" id="taskConfirmNo" data-i18n="cancel" autofocus></button><button type="button" class="btn" id="taskConfirmYes"></button></div>
+    </dialog>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+    <script src="assets/js/cache/rol-cache.js"></script>
+    <script src="assets/js/services/egress-monitor.js"></script>
+    <script src="assets/js/services/consulta-datos.js"></script>
+    <script src="assets/js/pages/consulta/principal.js"></script>
+    <script src="assets/js/modules/carrito/carrito.js"></script>
+    <script src="assets/js/pages/consulta/inicio.js"></script>
+    <script src="assets/js/modules/impresion/habladores.js?v=etiqueta80x40-1"></script>
+    <script src="assets/js/modules/notificaciones/alarmas.js"></script>
+    <script src="assets/js/modules/impresion/impresion-admin.js?v=limpia24"></script>
+    <script src="assets/js/modules/transferencias/transferencias-panel.js"></script>
+    <script src="assets/js/modules/transferencias/transferencias.js"></script>
+    <script defer src="assets/js/services/avisos.js"></script>
+    <script src="assets/js/core/version-manager.js"></script>
+    <script src="assets/js/pages/consulta/eventos.js"></script>
+</body>
+
+</html>

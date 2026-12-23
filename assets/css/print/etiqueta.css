@@ -1,0 +1,6 @@
+.ticket-bottom,.label-bottom{grid-template-columns:35mm 37mm!important;grid-template-rows:5mm 11mm;text-align:center}
+  .ticket-caption,.label-caption{grid-area:1/1;align-self:center!important;padding:0!important}
+  .ticket-price,.label-price{grid-area:2/1;align-self:center!important;padding:0!important}
+  .ticket-meta,.label-meta{grid-area:1/2/3/3;grid-template-rows:7mm 4mm 5mm!important;align-items:center!important;font-size:2.8mm!important}
+  .ticket-meta span,.label-meta span{justify-self:end;margin-right:4mm;align-self:center!important}
+  .ticket .rif,.label-rif{width:37mm;text-align:center}

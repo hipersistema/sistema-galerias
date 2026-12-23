@@ -1,0 +1,107 @@
+#hgPrintCount[hidden]{display:none!important}
+  #hgPrintCount{position:absolute;right:-3px;top:-3px;background:#dc2626;color:white;border-radius:999px;min-width:19px;height:19px;padding:0 4px;display:grid;place-items:center;font:700 11px Inter,system-ui,sans-serif;border:2px solid var(--surface,var(--card));box-sizing:content-box}
+  .hg-transfer-count:not(:empty){display:inline-grid;place-items:center;flex:none;min-width:19px;height:19px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#15803d;color:#fff;font:700 11px/1 system-ui,sans-serif}
+  #hgTransferCount:not(:empty){position:absolute;right:-3px;top:-3px;min-width:23px;height:23px;border:2px solid var(--surface,var(--card))}
+  .hg-transfer-count:empty{display:none}
+  .hg-center-icons #hgTickets.attention{color:#dc2626} #hgTickets.attention svg{animation:hgPrintShake 1.3s ease-in-out infinite;transform-origin:50% 10%}
+  @keyframes hgPrintShake{0%,55%,100%{transform:none}10%,30%{transform:rotate(-16deg)}20%,40%{transform:rotate(16deg)}}
+  #hgPrintDialog{width:min(980px,calc(100% - 32px));height:min(760px,88dvh);max-height:88dvh;overflow:hidden;border:1px solid var(--line);border-radius:20px;padding:0;background:var(--surface,var(--card));color:var(--tx);box-shadow:0 24px 80px #0006;font-family:inherit;flex-direction:column} #hgPrintDialog[open]{display:flex} #hgPrintDialog #hpList{flex:1;min-height:0}
+  #hgPrintDialog::backdrop{background:#08140e99;backdrop-filter:blur(4px)}
+  #hgPrintDialog h2{font-size:21px;margin:0;letter-spacing:-.025em} #hgPrintDialog h3{font-size:16px;margin:0}
+  #hgPrintDialog .hp-head,#hgPrintDialog .hp-actions,#hgPrintDialog .hp-line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  #hgPrintDialog .hp-head{padding:18px 20px 10px} #hgPrintDialog .hp-intro{padding:0 20px 14px;margin:0!important} #hgPrintDialog .hp-sub{color:var(--mu,var(--mut));font-size:13px;line-height:1.5;margin:7px 0}
+  #hgPrintDialog .hp-state{font-size:12px;font-weight:700;color:var(--g5,var(--ac))} body.dark-mode #hgPrintDialog .hp-state{color:#86efac}
+  #hgPrintDialog .hp-new .hp-state{color:#b45309} body.dark-mode #hgPrintDialog .hp-new .hp-state{color:#fbbf24}
+  #hgPrintDialog button{font:600 14px Inter,system-ui,sans-serif;cursor:pointer;border:0;border-radius:10px;padding:11px 14px;min-height:44px;background:var(--soft,var(--fill));color:var(--tx)} #hgPrintDialog button.hp-primary{background:#16763b;color:white} #hgPrintDialog button[hidden]{display:none!important} #hgPrintDialog button:disabled{opacity:.5;cursor:not-allowed}
+  #hgPrintDialog button:focus-visible,#hgPrintDialog input:focus-visible,#hgPrintDialog textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--g5,var(--ac)) 40%,transparent);outline-offset:2px}
+  #hgPrintDialog .hp-statusbar{min-height:0;margin:0;padding:9px 20px;border-block:1px solid var(--line);background:var(--soft,var(--fill))} #hgPrintDialog .hp-statusbar:empty{display:none}
+  #hgPrintDialog .hp-tabs{display:flex;align-items:center;gap:4px;padding:0 20px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin} #hgPrintDialog .hp-tab{flex:none;border-radius:10px 10px 0 0;background:transparent;color:var(--mu,var(--mut));padding:10px 12px;border-bottom:3px solid transparent} #hgPrintDialog .hp-tab[aria-selected="true"]{color:var(--tx);border-bottom-color:var(--g5,var(--ac));background:var(--soft,var(--fill))} #hgPrintDialog .hp-tab-count{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:4px;padding:0 6px;border-radius:999px;background:var(--soft,var(--fill));font-size:12px} #hgPrintDialog .hp-tab[aria-selected="true"] .hp-tab-count{background:var(--surface,var(--card))}
+  #hgPrintDialog .hp-workspace{display:grid;grid-template-columns:310px minmax(0,1fr);height:100%;min-height:0} #hgPrintDialog .hp-queue{overflow:auto;border-right:1px solid var(--line);padding:12px} #hgPrintDialog .hp-detail-pane{overflow:auto;padding:20px;scroll-padding-bottom:90px} #hgPrintDialog .hp-queue-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 10px} #hgPrintDialog .hp-queue-head button{min-height:36px;padding:7px 9px;font-size:12px}
+  #hgPrintDialog .hp-request{display:block;width:100%;text-align:left;border:1px solid transparent;border-radius:13px;padding:12px;margin:0 0 8px;background:transparent} #hgPrintDialog .hp-request:hover{background:var(--soft,var(--fill))} #hgPrintDialog .hp-request[aria-current="true"]{border-color:color-mix(in srgb,var(--g5,var(--ac)) 45%,var(--line));background:var(--soft,var(--fill))} #hgPrintDialog .hp-request.hp-new{border-left:4px solid #d97706} #hgPrintDialog .hp-request-top{display:flex;align-items:center;justify-content:space-between;gap:8px} #hgPrintDialog .hp-request-meta{display:block;margin-top:5px;color:var(--mu,var(--mut));font-size:12px;line-height:1.4;overflow-wrap:anywhere} #hgPrintDialog .hp-request-summary{display:block;margin-top:8px;font-size:13px;font-weight:600}
+  #hgPrintDialog .hp-empty{display:grid;place-items:center;align-content:center;min-height:220px;padding:24px;text-align:center;color:var(--mu,var(--mut))} #hgPrintDialog .hp-empty svg{width:40px;height:40px;margin-bottom:10px;opacity:.55;fill:none;stroke:currentColor;stroke-width:1.5}
+  #hgPrintDialog .hp-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line)} #hgPrintDialog .hp-detail-head h3{font-size:19px} #hgPrintDialog .hp-detail{padding-top:14px} #hgPrintDialog .hp-mobile-back{display:none}
+  #hgPrintDialog .hp-state{display:inline-flex;align-items:center;border-radius:999px;padding:4px 8px;background:color-mix(in srgb,var(--g5,var(--ac)) 12%,transparent);white-space:nowrap} #hgPrintDialog .hp-new .hp-state{background:#fef3c7} body.dark-mode #hgPrintDialog .hp-new .hp-state{background:#4a2c0a}
+  #hgPrintDialog .hp-detail-summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0} #hgPrintDialog .hp-summary-pill{padding:7px 10px;border-radius:10px;background:var(--soft,var(--fill));font-size:13px} #hgPrintDialog .hp-summary-pill b{font-variant-numeric:tabular-nums}
+  #hgPrintDialog .hp-product{border-bottom:1px solid var(--line);padding:8px 0;font-size:14px} #hgPrintDialog .hp-error{color:#b91c1c;font-weight:600} body.dark-mode #hgPrintDialog .hp-error{color:#fca5a5}
+  #hgPrintDialog .hp-review-table{width:100%;border-collapse:collapse;table-layout:fixed;margin:8px 0;font-size:13px}
+  #hgPrintDialog .hp-review-table th{color:var(--mu,var(--mut));font-weight:600;text-align:left;padding:8px 3px}
+  #hgPrintDialog .hp-review-table td{padding:10px 3px;border-bottom:1px solid var(--line);vertical-align:middle;overflow-wrap:anywhere}
+  #hgPrintDialog .hp-review-table th:nth-child(2),#hgPrintDialog .hp-review-table td:nth-child(2){width:76px;text-align:right}
+  #hgPrintDialog .hp-review-table th:last-child,#hgPrintDialog .hp-review-table td:last-child{width:98px;text-align:center}
+  #hgPrintDialog .hp-qty{display:inline-flex;align-items:center;width:80px;min-height:44px;border:1px solid #d6ddd8;border-radius:999px;background:white;color:#10201a;padding:2px 4px 2px 8px}
+  #hgPrintDialog .hp-qty input{appearance:textfield;-moz-appearance:textfield;width:38px;min-width:0;min-height:0;border:0!important;background:white!important;color:#10201a!important;font:700 15px/1.2 inherit;font-size:15px;font-weight:700;padding:4px;text-align:center;box-shadow:none}
+  #hgPrintDialog .hp-qty input::-webkit-inner-spin-button,#hgPrintDialog .hp-qty input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  #hgPrintDialog .hp-arrows{display:flex;flex-direction:column;flex:1}
+  #hgPrintDialog .hp-arrows button{padding:0;min-height:22px;line-height:1;border:0;border-radius:6px;background:white;color:#52655a;font-size:12px}
+  #hgPrintDialog .hp-review-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;bottom:-20px;margin:16px -20px -20px;padding:12px 20px;background:var(--surface,var(--card));border-top:1px solid var(--line)}
+  #hgPrintDialog button.hp-reject{color:#b42318;border:1px solid #b42318;background:transparent} body.dark-mode #hgPrintDialog button.hp-reject{color:#fca5a5;border-color:#fca5a5}
+  #hgPrintDialog .hp-mix{display:flex;align-items:center;gap:7px;font-size:13px;margin:10px 0} #hgPrintDialog .hp-mix input{width:18px;height:18px;min-height:0;accent-color:#237a38;padding:0}
+  #hgPrintDialog .hp-reason{width:100%;min-height:44px;resize:vertical;border:1px solid var(--line);background:var(--surface,var(--card));color:var(--tx);border-radius:10px;padding:10px;font:inherit}
+  #hgPrintDialog .hp-review-note{font-size:13px;color:var(--mu,var(--mut));margin:8px 0}
+  @media(max-width:700px){#hgPrintDialog{width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}#hgPrintDialog .hp-head{padding:12px 14px 7px}#hgPrintDialog .hp-intro{padding:0 14px 10px}#hgPrintDialog .hp-tabs{padding:0 10px}#hgPrintDialog .hp-statusbar{padding:8px 14px}#hgPrintDialog .hp-workspace{display:block;height:100%}#hgPrintDialog .hp-queue,#hgPrintDialog .hp-detail-pane{height:100%;border:0;padding:12px 14px}#hgPrintDialog .hp-workspace.has-selection .hp-queue,#hgPrintDialog .hp-workspace:not(.has-selection) .hp-detail-pane{display:none}#hgPrintDialog .hp-mobile-back{display:inline-flex;align-items:center;min-height:38px;padding:7px 10px;margin-bottom:12px}#hgPrintDialog .hp-review-table,#hgPrintDialog .hp-review-table tbody,#hgPrintDialog .hp-review-table tr,#hgPrintDialog .hp-review-table td{display:block;width:100%!important;text-align:left!important}#hgPrintDialog .hp-review-table thead{display:none}#hgPrintDialog .hp-review-table tr{padding:10px 0;border-bottom:1px solid var(--line)}#hgPrintDialog .hp-review-table td{padding:3px 0;border:0}#hgPrintDialog .hp-review-table td:nth-child(2)::before{content:attr(data-label) ': ';color:var(--mu,var(--mut));font-weight:400}#hgPrintDialog .hp-review-table td:last-child{display:flex;align-items:center;justify-content:space-between;gap:12px}#hgPrintDialog .hp-review-table td:last-child::before{content:attr(data-label);color:var(--mu,var(--mut));font-weight:600}#hgPrintDialog .hp-review-actions{bottom:-12px;margin:16px -14px -12px;padding:10px 14px}#hgPrintDialog .hp-review-actions button{flex:1 1 150px}#hgPrintDialog .hp-detail-pane{scroll-padding-bottom:110px}}
+  @media(prefers-reduced-motion:reduce){#hgTickets.attention svg{animation:none}}
+  
+
+    .hg-center-icons{display:flex;align-items:center;gap:3px;flex:none}
+    .hg-center-icons .hg-center-button{position:relative;display:grid;place-items:center;flex:none;width:40px;height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--tx);cursor:pointer}
+    .hg-center-icons .hg-center-button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+    .hg-center-icons [hidden]{display:none!important}
+    .hg-center-icons .hg-center-button:hover{background:var(--soft,var(--fill))}
+    #hgTransferDialog{width:min(480px,calc(100% - 24px));max-height:85dvh;overflow:auto;border:1px solid var(--line);border-radius:20px;padding:20px;background:var(--surface,var(--card));color:var(--tx);box-shadow:0 20px 70px #0005;font-family:inherit}
+    #hgTransferDialog::backdrop{background:#08140e99;backdrop-filter:blur(4px)}
+    .hg-center-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+    .hg-center-head h2{margin:0;font-size:20px;letter-spacing:-.025em}
+    .hg-center-actions{display:flex;align-items:center;gap:6px;flex:none}
+    .hg-center-actions button,#hgPrintDialog #hpClose{display:grid;place-items:center;width:40px;height:44px;min-height:44px;border:0;padding:0;border-radius:12px;background:var(--soft,var(--fill));color:var(--tx);cursor:pointer}
+    .hg-center-actions svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .hg-center-muted{font-size:13px;line-height:1.5;color:var(--mu,var(--mut))}
+    #hgPrintDialog #hpStatus:empty,#hgPrintDialog #hpIntro:empty{display:none}
+    #hgPrintDialog .hp-head{flex-wrap:nowrap;align-items:center}
+    #hgPrintDialog .hp-head h2{min-width:0;font-size:clamp(16px,4.7vw,21px)}
+    #hgPrintDialog .hp-head .hp-actions{flex-wrap:nowrap;gap:5px;flex:none}
+    @media(max-width:480px){#app .hg-center-icons{gap:0}#app .hg-center-icons .hg-center-button{width:32px;height:44px}#app .hg-center-icons .hg-center-button svg{width:20px;height:20px}}
+    @media(max-width:360px){#app .hg-center-icons .hg-center-button{width:27px}#app .hg-center-icons .hg-center-button svg{width:18px;height:18px}}
+    #hgPrintDialog .hp-queue .hp-empty svg{display:none}
+    @media(max-width:700px){
+      #hgPrintDialog,#hgTransferDialog.amplio[open],#hgTransferDialog.amplio[open]:has(#trPanelTabla){
+        margin:0;inset:0;box-sizing:border-box;width:100%;max-width:100%;height:100dvh;max-height:100dvh;
+        border:0;border-radius:0;scrollbar-gutter:auto;
+        padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom);
+        padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)
+      }
+      body:has(:is(#hgPrintDialog,#hgTransferDialog.amplio):modal){overflow:hidden}
+      #hgTransferDialog.amplio[open],#hgTransferDialog.amplio[open]:has(#trPanelTabla){padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+      #hgPrintDialog .hp-head{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;padding:8px 16px 12px}
+      #hgPrintDialog .hp-head h2{font-size:20px;line-height:1.25}
+      #hgPrintDialog .hp-head .hp-actions{display:contents}
+      #hgPrintDialog #hpClose,#hgTransferDialog #hgTransferClose{width:44px;height:44px;font-size:24px}
+      #hgPrintDialog #hpClose{grid-area:1/2}
+      #hgPrintDialog #hpCreate{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;font-size:15px}
+      #hgPrintDialog #hpCreate::before{content:"";width:16px;height:16px;background:linear-gradient(currentColor 0 0) center/100% 2px no-repeat,linear-gradient(currentColor 0 0) center/2px 100% no-repeat}
+      #hgPrintDialog #hpIntro,#hgPrintDialog .hp-queue-head h3,#hgPrintDialog .hp-queue-head:has([data-ack][hidden]){display:none}
+      #hgPrintDialog #hpTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0 8px;flex-shrink:0}
+      #hgPrintDialog #hpTabs .hp-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:6px 2px;font-size:clamp(13px,3.6vw,15px);line-height:1.25;white-space:normal;background:transparent}
+      #hgPrintDialog #hpTabs .hp-tab[aria-selected=true]{color:var(--g5,var(--ac))}
+      #hgPrintDialog #hpTabs .hp-tab-count{margin:0;font-variant-numeric:tabular-nums;background:var(--soft,var(--fill))}
+      #hgPrintDialog #hpTabs [aria-selected=true] .hp-tab-count{color:white;background:#146331}
+      #hgPrintDialog #hpList{overflow:auto}
+      #hgPrintDialog .hp-queue,#hgPrintDialog .hp-detail-pane{box-sizing:border-box;padding:14px 16px;overflow-wrap:anywhere;overscroll-behavior:contain}
+      #hgPrintDialog .hp-queue .hp-empty{min-height:100%;padding:16px 0 10dvh;box-sizing:border-box}
+      #hgPrintDialog .hp-queue .hp-empty svg{display:block;width:36px;height:36px}
+      #hgPrintDialog .hp-empty p{margin:0;line-height:1.5}
+      #hgPrintDialog .hp-request{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px 0;margin:0}
+      #hgPrintDialog .hp-request-meta{font-size:14px}
+      #hgPrintDialog .hp-request-summary{font-size:14px;margin-top:5px}
+      #hgPrintDialog .hp-queue-head button,#hgPrintDialog .hp-mobile-back{min-height:44px;font-size:14px}
+      #hgPrintDialog .hp-review-actions{margin-inline:-16px;padding-inline:16px}
+      #hgPrintDialog .hp-detail-head,#hgPrintDialog .hp-request-top{flex-wrap:wrap}
+      #hgPrintDialog:has(.has-selection) #hpCreate,#hgPrintDialog #hpCreate[hidden]{display:none}
+    }
+    @media(max-width:700px) and (max-height:500px){
+      #hgPrintDialog .hp-head{grid-template-columns:minmax(0,1fr) auto 44px;padding-block:4px}
+      #hgPrintDialog #hpCreate{grid-area:1/2;font-size:14px;min-height:44px}
+      #hgPrintDialog #hpClose{grid-column:3}
+      #hgPrintDialog #hpTabs .hp-tab{flex-direction:row}
+    }
+
+[data-layout="impresion-admin-control"] { width:100%;margin-bottom:10px; }

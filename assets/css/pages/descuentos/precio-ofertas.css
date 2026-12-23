@@ -1,0 +1,66 @@
+        /* PARCHE-PRECIO-AUTOMATICO-OFERTAS */
+        .lin .l-info {
+            grid-column: 1/-1;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px 18px;
+            margin-top: -4px;
+            padding: 8px 12px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--gbg);
+            font-size: .8rem;
+            color: var(--text)
+        }
+
+        .lin .l-info.manual {
+            background: var(--amberbg)
+        }
+
+        .lin .l-info.sin {
+            background: var(--bg)
+        }
+
+        .lin .l-info[hidden] {
+            display: none !important
+        }
+
+        .l-info .hgi-tag {
+            font-weight: 800;
+            color: var(--title)
+        }
+
+        .l-info .hgi-ok {
+            font-weight: 800;
+            color: var(--g);
+            background: var(--card);
+            border: 1px solid var(--g);
+            border-radius: 99px;
+            padding: 1px 9px;
+            font-size: .72rem
+        }
+
+        .l-info b {
+            font-weight: 800
+        }
+
+        .l-info .hgi-links {
+            margin-left: auto;
+            display: flex;
+            gap: 14px
+        }
+
+        .l-info .hgi-a {
+            border: 0;
+            background: none;
+            padding: 0;
+            color: var(--g);
+            font: 600 .78rem 'Inter', sans-serif;
+            text-decoration: underline;
+            cursor: pointer
+        }
+
+        .l-info .hgi-a:hover {
+            color: var(--gd)
+        }

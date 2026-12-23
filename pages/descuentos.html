@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pase de Salida - Empleados</title>
+    <meta name="theme-color" content="#f3f6f4">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="assets/icons/pwa/galerias-180.png">
+    <script defer src="assets/js/pwa/pwa.js"></script>
+    <script src="assets/js/pages/descuentos/tema.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="assets/js/core/conexion.js"></script>
+    <script src="assets/js/cache/rol-cache.js?v=roles3"></script>
+    <script src="assets/js/modules/administracion/usuarios-admin.js?v=roles3"></script>
+    <link rel="stylesheet" href="assets/css/pages/descuentos/principal.css">
+    <link rel="stylesheet" href="assets/css/pages/descuentos/tablas.css">
+    <link rel="stylesheet" href="assets/css/pages/descuentos/cuentas.css">
+    <link rel="stylesheet" href="assets/css/pages/descuentos/asignacion.css">
+    <link rel="stylesheet" href="assets/css/pages/descuentos/formularios.css">
+    <link rel="stylesheet" href="assets/css/pages/descuentos/empleados.css">
+    <link rel="stylesheet" href="assets/css/pages/descuentos/historial.css">
+    <!-- HG-HEADER-DESCUENTOS -->
+    <link rel="stylesheet" href="assets/css/pages/descuentos/ofertas.css">
+    <!-- /HG-HEADER-DESCUENTOS -->
+    <link id="rh-rediseno-css" rel="stylesheet" href="assets/css/pages/descuentos/rh-rediseno.css">
+
+    <link rel="stylesheet" href="assets/css/pages/descuentos/elementos.css">
+</head>
+
+<body>
+    <div class="app" id="app">
+        <aside class="sidebar" id="sidebar">
+            <svg class="side-leaf" viewBox="0 0 200 360" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M-10 360C20 240 90 150 210 90 200 210 140 310-10 360Z" fill="#0d5340" opacity=".6" />
+                <path d="M-10 360C40 280 110 235 210 215 185 305 110 350-10 360Z" fill="#116a4f" opacity=".5" />
+            </svg>
+            <a class="side-logo" href="index.html" title="Volver al inicio"><img src="assets/images/logos/logo.png"
+                    alt="Galería Hipermarket" data-error="error"></a>
+            <nav class="tabs">
+                <a class="nav-i" href="index.html" data-click="navegarSuave"><svg
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+                        <path
+                            d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                    </svg><span class="lbl">Inicio</span></a>
+                <button class="tab active" data-tab="asignacion"><svg class="ic " viewBox="0 0 24 24" width="20"
+                        height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path
+                            d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+                        <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
+                    </svg><span class="tl">Asignación</span></button>
+                <button class="tab" data-tab="empleados"><svg class="ic " viewBox="0 0 24 24" width="20" height="20"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg><span class="tl">Empleados</span><span class="tn" id="countEmpleados">0</span></button>
+                <button class="tab" data-tab="articulos"><svg class="ic " viewBox="0 0 24 24" width="20" height="20"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 3v18h18" />
+                        <path d="M18 17V9" />
+                        <path d="M13 17V5" />
+                        <path d="M8 17v-3" />
+                    </svg><span class="tl">Artículos</span><span class="tn" id="countArticulos">0</span></button>
+                <button class="tab" data-tab="ofertas"><svg class="ic " viewBox="0 0 24 24" width="20" height="20"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path
+                            d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" />
+                        <path d="m15 9-6 6" />
+                        <path d="M9 9h.01" />
+                        <path d="M15 15h.01" />
+                    </svg><span class="tl">Ofertas</span><span class="tn" id="countOfertas">0</span></button>
+                <button class="tab" id="tabRrhh" data-tab="rrhh"><svg class="ic " viewBox="0 0 24 24" width="20"
+                        height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
+                        <path d="M12 18V6" />
+                    </svg><span class="tl">RRHH DESC</span></button>
+            </nav>
+            <div class="side-bottom">
+                <div class="user" id="userMenu">
+                    <div id="userAuthContainer"></div>
+                    <div class="umenu" id="userDropdown" role="menu" hidden>
+                        <div class="uhead">
+                            <div class="av lg"><span id="umAvatar">U</span><i class="on"></i></div>
+                            <div><strong id="umNombre">Usuario</strong><small id="umEmail"></small></div>
+                        </div>
+                        <div class="usep"></div>
+                        <button type="button" class="uitem danger" data-click="ejecutarLogout" role="menuitem">⎋ Cerrar
+                            sesión</button>
+                    </div>
+                </div>
+                <button type="button" class="side-link" data-click="ejecutarLogout-2"><svg class="ic " viewBox="0 0 24 24"
+                        width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" x2="9" y1="12" y2="12" />
+                    </svg><span class="tl">Cerrar sesión</span></button>
+            </div>
+        </aside>
+        <div class="shell">
+            <header>
+                <div class="brand">
+                    <button type="button" class="icon-btn" id="btnSide" aria-label="Contraer barra lateral"
+                        aria-expanded="true" data-click="toggleSidebar"><svg class="ic " viewBox="0 0 24 24" width="24"
+                            height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                            stroke-linejoin="round" aria-hidden="true">
+                            <line x1="4" x2="20" y1="12" y2="12" />
+                            <line x1="4" x2="20" y1="6" y2="6" />
+                            <line x1="4" x2="20" y1="18" y2="18" />
+                        </svg></button>
+                    <h1>Descuentos a Empleados</h1>
+                </div>
+                <div class="hright">
+                    <button type="button" class="lang-btn" data-no-i18n data-click="cambiarIdioma" title="Idioma / 语言"
+                        aria-label="Idioma / 语言"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <circle cx="12" cy="12" r="10" />
+                                <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                                <path d="M2 12h20" />
+                            </svg></span><b>中文</b></button>
+                    <span class="sep"></span>
+                    <span class="topdate"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <path d="M8 2v4" />
+                            <path d="M16 2v4" />
+                            <rect width="18" height="18" x="3" y="4" rx="2" />
+                            <path d="M3 10h18" />
+                        </svg><span id="topDate"></span></span>
+                    <span class="sep"></span>
+                    <button type="button" class="icon-btn" id="btnTheme" aria-label="Cambiar entre tema claro y oscuro">
+                        <svg class="ic i-moon"
+                            viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                        </svg><svg class="ic i-sun" viewBox="0 0 24 24" width="22" height="22" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <circle cx="12" cy="12" r="4" />
+                            <path d="M12 2v2" />
+                            <path d="M12 20v2" />
+                            <path d="m4.93 4.93 1.41 1.41" />
+                            <path d="m17.66 17.66 1.41 1.41" />
+                            <path d="M2 12h2" />
+                            <path d="M20 12h2" />
+                            <path d="m6.34 17.66-1.41 1.41" />
+                            <path d="m19.07 4.93-1.41 1.41" />
+                        </svg></button>
+                </div>
+            </header>
+
+            <main>
+                <!-- Contadores usados por el JS (ocultos: esta pantalla no es un dashboard) -->
+                <section class="stats-off" hidden aria-hidden="true">
+                    <b id="stPend">0</b><b id="stPar">0</b><b id="stLiq">0</b><b id="stCobrar">$0.00</b>
+                </section>
+
+                <!-- ASIGNACIÓN -->
+                <div id="tab-asignacion" class="panel active">
+                    <section class="ph-asig">
+                        <div class="ph-ico"><svg class="ic " viewBox="0 0 24 24" width="34" height="34" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <path
+                                    d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+                                <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
+                            </svg></div>
+                        <div class="ph-txt">
+                            <h2>Asignación de Descuentos</h2>
+                            <p>Aplica descuentos y registra deudas por trabajador.</p>
+                        </div>
+                        <button type="button" class="btn btn-new" id="btnNuevaAsig"
+                            ><svg class="ic " viewBox="0 0 24 24" width="22" height="22"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" aria-hidden="true">
+                                <path d="M5 12h14" />
+                                <path d="M12 5v14" />
+                            </svg>Nueva Asignación</button>
+                    </section>
+
+                    <h3 class="sec-title">Estado de cuentas por trabajador</h3>
+
+                    <div class="card filt">
+                        <div class="srch"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <circle cx="11" cy="11" r="8" />
+                                <path d="m21 21-4.3-4.3" />
+                            </svg><input type="text" id="inputFiltroEstado" placeholder="Buscar por cédula o nombre..."
+                                 autocomplete="off"
+                                aria-label="Buscar por cédula o nombre"></div>
+                        <div class="dr"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <path d="M8 2v4" />
+                                <path d="M16 2v4" />
+                                <rect width="18" height="18" x="3" y="4" rx="2" />
+                                <path d="M3 10h18" />
+                            </svg>
+                            <label for="fechaDesde">Desde</label><input type="date" id="fechaDesde">
+                            <span class="dsep">–</span>
+                            <label for="fechaHasta">Hasta</label><input type="date" id="fechaHasta">
+                        </div>
+                        <button type="button" class="btn btn-dark" data-click="limpiarFiltroFechas"
+                            title="Quitar el filtro de fechas y ver todas las cuentas"><svg class="ic "
+                                viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                                <path d="M3 3v5h5" />
+                            </svg>Ver todo</button>
+                    </div>
+
+                    <div class="card tbar">
+                        <div class="tb-note"><svg class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+                                <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+                                <path d="M10 9H8" />
+                                <path d="M16 13H8" />
+                                <path d="M16 17H8" />
+                            </svg><span>Reportes del período seleccionado</span></div>
+                        <div class="row">
+                            <button type="button" class="btn btn-outg" data-click="imprimirPlanillaHorizontal"><svg
+                                    class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none"
+                                    stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                    stroke-linejoin="round" aria-hidden="true">
+                                    <path
+                                        d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                                    <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" />
+                                    <rect x="6" y="14" width="12" height="8" rx="1" />
+                                </svg>Imprimir Pase de Salida</button>
+                            <button type="button" class="btn btn-excel" id="btnExcelAbonados">
+                                <img src="assets/icons/actions/Excel%2050.png" srcset="assets/icons/actions/Excel%20100.png 2x" width="20" height="20" alt="">
+                                <span aria-live="polite">Exportar a Excel</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card tcard">
+                        <div class="tw">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Cédula</th>
+                                        <th>Empleado</th>
+                                        <th>Deuda total</th>
+                                        <th>Abonado</th>
+                                        <th>Saldo pendiente</th>
+                                        <th>Estado</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaDescuentos"></tbody>
+                            </table>
+                        </div>
+                        <div class="pager" id="pagerCuentas"></div>
+                    </div>
+                </div>
+
+                <!-- EMPLEADOS -->
+                <div id="tab-empleados" class="panel">
+                    <section class="ph-asig">
+                        <div class="ph-ico"><svg class="ic" viewBox="0 0 24 24" width="34" height="34" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                                <circle cx="9" cy="7" r="4" />
+                                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                            </svg></div>
+                        <div class="ph-txt">
+                            <h2>Empleados</h2>
+                            <p>Gestiona el personal de la tienda.</p>
+                        </div>
+                        <div class="emp-actions">
+                        <button type="button" class="btn btn-excel" id="btnExcelEmp">
+                            <img src="assets/icons/actions/Excel%2050.png" srcset="assets/icons/actions/Excel%20100.png 2x" width="24" height="24" alt="">
+                            <span aria-live="polite">Exportar a Excel</span>
+                        </button>
+                        <button type="button" class="btn btn-new" id="btnAddEmpleado" ><svg
+                                class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                                <circle cx="9" cy="7" r="4" />
+                                <line x1="19" x2="19" y1="8" y2="14" />
+                                <line x1="22" x2="16" y1="11" y2="11" />
+                            </svg>Agregar empleado</button>
+                        </div>
+                    </section>
+
+                    <div class="card filt">
+                        <div class="srch"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <circle cx="11" cy="11" r="8" />
+                                <path d="m21 21-4.3-4.3" />
+                            </svg><input type="text" id="filtroEmp" placeholder="Buscar por cédula o nombre..."
+                                 autocomplete="off"
+                                aria-label="Buscar por cédula o nombre"></div>
+                        <select id="filtroCargoEmp" class="sel-cargo" data-no-i18n aria-label="Filtrar por cargo"
+                            >
+                            <option value="">Todos los cargos</option>
+                        </select>
+                        <button type="button" class="btn btn-ghost" id="btnLimpiarEmp"
+                            hidden><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <path d="M18 6 6 18" />
+                                <path d="m6 6 12 12" />
+                            </svg>Limpiar</button>
+                    </div>
+
+                    <h3 class="sec-title">Directorio de empleados <span class="count" id="empCount"></span></h3>
+
+                    <div class="card tcard">
+                        <div class="tw">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>N.º</th>
+                                        <th>Cédula</th>
+                                        <th>Nombre completo</th>
+                                        <th>Cargo / puesto</th>
+                                        <th>Fecha de ingreso</th>
+                                        <th>Tope máximo</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaEmpleados"></tbody>
+                            </table>
+                        </div>
+                        <div class="pager" id="pagerEmp"></div>
+                    </div>
+                </div>
+
+                <!-- ARTÍCULOS -->
+                <div id="tab-articulos" class="panel">
+                    <div class="card">
+                        <div class="shead">
+                            <h3>🛒 Artículos del supermercado</h3>
+                        </div>
+                        <div class="add">
+                            <h4>➕ Agregar producto / dañado / por vencer</h4>
+                            <form id="formAddArticulo"  class="grid">
+                                <div class="f"><label>Código de barras</label><input id="manualArtBarras"></div>
+                                <div class="f"><label>Código interno</label><input id="manualArtInterno"></div>
+                                <div class="f wide"><label>Descripción</label><input id="manualArtDesc" required></div>
+                                <div class="f"><label>Departamento</label><select id="manualArtDpto" data-no-i18n>
+                                        <option>Cocina Gourmet</option>
+                                        <option>Panadería</option>
+                                        <option>Frutería</option>
+                                        <option>Heladería</option>
+                                        <option>General</option>
+                                    </select></div>
+                                <div><button type="submit" class="btn btn-dark">Registrar producto</button></div>
+                            </form>
+                        </div>
+                        <input type="text" id="filtroArt" placeholder="🔍 Buscar artículo o código..."
+                             data-layout="filtroArt">
+                        <div class="tw">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Código de barras</th>
+                                        <th>Código interno</th>
+                                        <th>Descripción</th>
+                                        <th>Departamento</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaArticulosSup"></tbody>
+                            </table>
+                        </div>
+                        <div class="pager" id="pagerArt"></div>
+                    </div>
+                </div>
+
+                <!-- OFERTAS -->
+                <div id="tab-ofertas" class="panel">
+                    <div class="card">
+                        <div class="shead">
+                            <h3>🏷️ Productos en oferta</h3>
+                        </div>
+                        <div class="add">
+                            <h4 id="ofTitulo">➕ Agregar producto en oferta</h4>
+                            <form id="formOferta"  class="grid">
+                                <div class="f wide">
+                                    <label for="ofBuscar">Producto (nombre o código)</label>
+                                    <input id="ofBuscar" autocomplete="off" placeholder="Busca o escanea el producto..."
+                                        required>
+                                    <div id="ofSugerencias" class="ac" hidden></div>
+                                </div>
+                                <div class="f"><label for="ofCodigo">Código de barras</label><input id="ofCodigo"
+                                        autocomplete="off"></div>
+                                <div class="f"><label for="ofStock">Cantidad total</label><input type="number"
+                                        id="ofStock" min="0" step="1" value="0"></div>
+                                <div class="f"><label for="ofPrecio">Precio oferta ($)</label><input type="number"
+                                        id="ofPrecio" min="0" step="0.01" required></div>
+                                <div class="f"><label for="ofDesde">Vigente desde</label><input type="date"
+                                        id="ofDesde"></div>
+                                <div class="f"><label for="ofHasta">Vigente hasta (opcional)</label><input type="date"
+                                        id="ofHasta"></div>
+                                <div class="f wide"><label for="ofNota">Nota (opcional)</label><input id="ofNota"
+                                        autocomplete="off"></div>
+                                <div class="f"><label for="ofImagen">Imagen (opcional)</label><input type="file"
+                                        id="ofImagen" accept="image/*"></div>
+                                <label class="chk" data-layout="chk"><input type="checkbox"
+                                        id="ofAvisar" checked
+                                        data-layout="ofAvisar"> 📣
+                                    Avisar en el grupo</label>
+                                <div class="row">
+                                    <button type="submit" class="btn btn-dark" id="btnOferta">💾 Guardar oferta</button>
+                                    <button type="button" class="btn btn-gray" id="btnOfertaCancel"
+                                         hidden>Cancelar</button>
+                                </div>
+                            </form>
+                        </div>
+                        <input type="text" id="filtroOf" placeholder="🔍 Buscar oferta o código..."
+                             data-layout="filtroArt">
+                        <div class="tw">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Nro</th>
+                                        <th>Código de barras</th>
+                                        <th>Producto</th>
+                                        <th>Cantidad total</th>
+                                        <th>Precio oferta</th>
+                                        <th>Nota</th>
+                                        <th>Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaOfertas"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RRHH DESC -->
+                <div id="tab-rrhh" class="panel">
+                    <!-- RRHH-REDISENO-2026 -->
+                    <section class="ph-asig rh-head">
+                        <div class="ph-ico"><svg class="ic" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg></div>
+                        <div class="ph-txt">
+                            <h2>Descuentos de nómina (RRHH)</h2>
+                            <p>Revisa los importes del corte y procesa los descuentos autorizados.</p>
+                        </div>
+                        <div class="rh-hacts">
+                            <div class="rh-nom">
+                                <label for="selNomina">Nómina:</label>
+                                <svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg>
+                                <select id="selNomina" data-layout="selNomina" data-no-i18n ></select>
+                                <span class="rh-chev"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+                            </div>
+                            <button type="button" class="btn btn-outg rh-rec" id="btnRecibosPanel"
+                                ><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Recibos del día (0)</span></button>
+                        </div>
+                    </section>
+
+                    <div class="rh-info" id="rhInfo">
+                        <svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                        <div id="rrhhInfo" class="rh-infotxt"></div>
+                    </div>
+
+                    <section class="rh-kpis" id="rhKpis"></section>
+
+                    <div class="rh-tabs" role="tablist">
+                        <button type="button" class="rh-tab on" role="tab" aria-selected="true" data-rh="nomina"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg><span>Nómina</span></button>
+                        <button type="button" class="rh-tab" role="tab" aria-selected="false" data-rh="hist"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg><span>Historial de descuentos</span></button>
+                    </div>
+
+                    <!-- Vista NÓMINA -->
+                    <div class="rh-pane" id="rhPaneNomina">
+                        <div class="card filt rh-search">
+                            <div class="srch"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="text" id="filtroRrhh"
+                                    placeholder="Filtrar por cédula o nombre..."
+                                    autocomplete="off" aria-label="Filtrar por cédula o nombre"></div>
+                        </div>
+                        <div class="card tcard rh-card">
+                            <div class="tw">
+                                <table class="rh-t-nom">
+                                    <thead>
+                                        <tr>
+                                            <th>Cédula</th>
+                                            <th>Empleado</th>
+                                            <th>Cargo</th>
+                                            <th>Ítems en corte</th>
+                                            <th>A descontar</th>
+                                            <th>Pasa a próxima quincena</th>
+                                            <th>Acción</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tablaRrhh"></tbody>
+                                </table>
+                            </div>
+                            <div class="pager" id="pagerRrhh"></div>
+                        </div>
+                    </div>
+
+                    <!-- Vista HISTORIAL -->
+                    <div class="rh-pane" id="rhPaneHist" hidden>
+                        <div class="rh-hhead">
+                            <h3>Historial de descuentos</h3>
+                            <p>Consulta los descuentos procesados y administra sus comprobantes.</p>
+                        </div>
+                        <div class="card filt rh-htools">
+                            <div class="srch"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="text" id="filtroHist"
+                                    placeholder="Filtrar por cédula, nombre o usuario..."
+                                    autocomplete="off" aria-label="Filtrar por cédula, nombre o usuario"></div>
+                            <div class="dr"><label for="selHistNomina">Nómina</label>
+                                <select id="selHistNomina" data-no-i18n >
+                                    <option value="">Todas</option>
+                                </select>
+                            </div>
+                            <button type="button" class="btn btn-excel rh-exp" id="btnExcelHistorial">
+                                <img src="assets/icons/actions/Excel%2050.png" srcset="assets/icons/actions/Excel%20100.png 2x" width="20" height="20" alt="">
+                                <span aria-live="polite">Exportar a Excel</span>
+                            </button>
+                        </div>
+                        <div class="card tcard rh-card">
+                            <div class="tw">
+                                <table class="rh-t-hist">
+                                    <thead>
+                                        <tr>
+                                            <th>Fecha y hora</th>
+                                            <th>Empleado</th>
+                                            <th>Monto</th>
+                                            <th>Nómina</th>
+                                            <th>Registrado por</th>
+                                            <th>Estado</th>
+                                            <th>Acción</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tablaHistorial"></tbody>
+                                </table>
+                            </div>
+                            <div class="pager" id="pagerHist"></div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL NUEVA ASIGNACIÓN (el mismo formulario de siempre, ahora en un modal) -->
+    <div id="modalAsignacion" class="modal">
+        <div class="mcard asig-card" role="dialog" aria-modal="true" aria-labelledby="asigTitulo">
+            <div class="asig-head">
+                <div>
+                    <h3 id="asigTitulo">Nueva asignación</h3>
+                    <div class="sub" data-layout="sub">Selecciona al trabajador y añade uno o varios productos.</div>
+                </div>
+                <button type="button" class="icon-btn" data-click="cerrarNuevaAsignacion" aria-label="Cerrar"><svg
+                        class="ic " viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18" />
+                        <path d="m6 6 12 12" />
+                    </svg></button>
+            </div>
+            <form id="formDescuento" >
+                <div class="asig-top">
+                    <div class="f">
+                        <label for="inputBuscadorEmpleado">Empleado (cédula o nombre)</label>
+                        <input type="text" id="inputBuscadorEmpleado" placeholder="Busca al empleado..."
+                            autocomplete="off"  required>
+                        <div id="listaSugerenciasEmpleados" class="ac" hidden></div>
+                        <input type="hidden" id="selectedCedula"><input type="hidden" id="selectedNombreEmpleado">
+                    </div>
+                    <label class="chk"><input type="checkbox" id="chkDesc"
+                            data-layout="ofAvisar"> Aplicar % de
+                        descuento</label>
+                </div>
+                <div class="asig-sec">Productos</div>
+                <div id="lineas"></div>
+                <button type="button" class="btn btn-soft" data-click="agregarLinea"><svg class="ic " viewBox="0 0 24 24"
+                        width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="M12 5v14" />
+                    </svg>Añadir producto</button>
+                <div class="tanda-foot">
+                    <div class="tanda-total"><span>Total de la tanda</span><b id="totalTanda">$0.00</b></div>
+                    <div class="row" data-layout="row">
+                        <button type="button" class="btn btn-gray"
+                            data-click="cerrarNuevaAsignacion-2">Cancelar</button>
+                        <button type="submit" class="btn btn-dark" id="btnAsignar"><svg class="ic " viewBox="0 0 24 24"
+                                width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path
+                                    d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+                                <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" />
+                                <path d="M7 3v4a1 1 0 0 0 1 1h7" />
+                            </svg>Asignar deuda</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL AGREGAR EMPLEADO (el mismo formulario de siempre, ahora en un modal) -->
+    <div id="modalAddEmpleado" class="modal">
+        <div class="mcard emp-card" role="dialog" aria-modal="true" aria-labelledby="addEmpTitulo">
+            <div class="asig-head">
+                <div>
+                    <h3 id="addEmpTitulo">Nuevo empleado</h3>
+                    <div class="sub" data-layout="sub">Registra a un trabajador en el directorio.</div>
+                </div>
+                <button type="button" class="icon-btn" data-click="cerrarAddEmpleado" aria-label="Cerrar"><svg
+                        class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18" />
+                        <path d="m6 6 12 12" />
+                    </svg></button>
+            </div>
+            <form id="formAddEmpleado" >
+                <div class="asig-sec">Información personal</div>
+                <div class="emp-grid">
+                    <div class="f"><label for="manualCedula">Cédula</label><input id="manualCedula" required
+                            autocomplete="off"></div>
+                    <div class="f"><label for="manualNombre">Nombre completo</label><input id="manualNombre" required
+                            autocomplete="off"></div>
+                </div>
+                <div class="asig-sec">Información laboral</div>
+                <div class="emp-grid">
+                    <div class="f"><label for="manualCargo">Cargo / puesto</label><select id="manualCargo"
+                            data-no-i18n></select></div>
+                    <div class="f"><label for="manualFechaIngreso">Fecha de ingreso</label><input type="date"
+                            id="manualFechaIngreso"></div>
+                </div>
+                <div class="acts">
+                    <button type="button" class="btn btn-gray" data-click="cerrarAddEmpleado-2">Cancelar</button>
+                    <button type="submit" class="btn btn-dark"><svg class="ic" viewBox="0 0 24 24" width="18"
+                            height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                            stroke-linejoin="round" aria-hidden="true">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <line x1="19" x2="19" y1="8" y2="14" />
+                            <line x1="22" x2="16" y1="11" y2="11" />
+                        </svg>Registrar empleado</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL FICHA DE EMPLEADO (solo lectura) -->
+    <div id="modalVerEmpleado" class="modal">
+        <div class="mcard emp-card ver-card" role="dialog" aria-modal="true" aria-labelledby="verEmpTitulo">
+            <div class="asig-head">
+                <h3 id="verEmpTitulo" data-layout="sub">Información del trabajador</h3>
+                <button type="button" class="icon-btn" data-click="closeM" aria-label="Cerrar"><svg
+                        class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18" />
+                        <path d="m6 6 12 12" />
+                    </svg></button>
+            </div>
+            <div class="ver-nombre" id="verEmpNombre"></div>
+            <dl class="ver-grid">
+                <div>
+                    <dt><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M16 10h2" />
+                            <path d="M16 14h2" />
+                            <path d="M6.17 15a3 3 0 0 1 5.66 0" />
+                            <circle cx="9" cy="11" r="2" />
+                            <rect x="2" y="5" width="20" height="14" rx="2" />
+                        </svg>Cédula</dt>
+                    <dd id="verEmpCedula"></dd>
+                </div>
+                <div>
+                    <dt><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 12h.01" />
+                            <path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
+                            <path d="M22 13a18.15 18.15 0 0 1-20 0" />
+                            <rect width="20" height="14" x="2" y="6" rx="2" />
+                        </svg>Cargo / puesto</dt>
+                    <dd id="verEmpCargo"></dd>
+                </div>
+                <div>
+                    <dt><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M8 2v4" />
+                            <path d="M16 2v4" />
+                            <rect width="18" height="18" x="3" y="4" rx="2" />
+                            <path d="M3 10h18" />
+                            <path d="M8 14h.01" />
+                            <path d="M12 14h.01" />
+                            <path d="M16 14h.01" />
+                            <path d="M8 18h.01" />
+                            <path d="M12 18h.01" />
+                            <path d="M16 18h.01" />
+                        </svg>Fecha de ingreso</dt>
+                    <dd id="verEmpIngreso"></dd>
+                </div>
+            </dl>
+            <div class="asig-sec">Condiciones de endeudamiento</div>
+            <div class="ver-tope"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                    aria-hidden="true">
+                    <path
+                        d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+                    <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+                </svg><span>Tope máximo permitido</span><b id="verEmpTope"></b></div>
+            <div class="asig-sec">Cuenta del trabajador</div>
+            <div class="ver-fin">
+                <div><small>Total asignado</small><b id="verEmpDeuda">$0.00</b></div>
+                <div><small>Total abonado</small><b id="verEmpAbonado">$0.00</b></div>
+                <div><small>Saldo pendiente</small><b id="verEmpSaldo">$0.00</b></div>
+            </div>
+            <div class="sub" id="verEmpNota" data-layout="verEmpNota"></div>
+            <div class="acts"><button type="button" class="btn btn-gray"
+                    data-click="closeM-2">Cerrar</button></div>
+        </div>
+    </div>
+
+    <!-- MODAL CLAVE -->
+    <div id="modalClave" class="modal">
+        <div class="mcard" data-layout="mcard">
+            <h3>🔒 Autorización gerencial</h3>
+            <div class="sub">Ingresa la clave para autorizar la acción.</div>
+            <label for="inputClaveSeguridad">Clave de autorización</label>
+            <input type="password" id="inputClaveSeguridad" placeholder="••••••••" data-layout="inputClaveSeguridad">
+            <div class="acts">
+                <button class="btn btn-gray" data-click="closeM-3">Cancelar</button>
+                <button class="btn btn-dark" id="btnVerificarClave" >🔓 Verificar y
+                    continuar</button>
+            </div>
+            <label class="remember"><input type="checkbox" id="chkRecordarClave"> Recordar clave de autorización (solo
+                por
+                esta sesión)</label>
+        </div>
+    </div>
+
+    <!-- MODAL DESCUENTO -->
+    <div id="modalDescuento" class="modal">
+        <div class="mcard">
+            <h3>Planificar descuento de quincena</h3>
+            <div id="modalSubInfo" class="sub"></div>
+            <label>📦 Detalle de compras</label>
+            <div id="modalContenedorDetalleItems" class="items" data-layout="inputClaveSeguridad"></div>
+            <div class="three">
+                <div class="f"><label>Deuda ($)</label><input id="modalDeudaTotal" class="ro-g" readonly></div>
+                <div class="f"><label>Abonado ($)</label><input id="modalAbonadoTotal" class="ro-g" readonly></div>
+                <div class="f"><label>Saldo ($)</label><input id="modalSaldoActual" class="ro-y" readonly></div>
+            </div>
+            <div id="divMontoPersonalizado" class="f"><label for="modalMontoPersonalizado">Monto a descontar
+                    ($)</label><input type="number" id="modalMontoPersonalizado" step="0.01" min="0" value="0.00"></div>
+            <div class="acts">
+                <button class="btn btn-out" data-click="eliminarCuentaConsolidada">🗑️ Eliminar cuenta completa</button>
+                <button class="btn btn-gray" data-click="closeM-4">Cancelar</button>
+                <button class="btn btn-dark" id="btnProcesarAbono" >💾 Procesar
+                    descuento</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL RECIBO DE DESCUENTO -->
+    <div id="modalRecibo" class="modal">
+        <div class="mcard" data-layout="mcard-2">
+            <div id="reciboContenido"></div>
+            <div class="acts" data-layout="acts">
+                <button class="btn btn-gray" data-click="closeM-5">Cerrar</button>
+                <button class="btn btn-dark" data-click="imprimirReciboActual">🖨️ Imprimir este recibo</button>
+                <button class="btn btn-amber" id="btnReciboDia" >🖨️ Imprimir todos los
+                    del día (0)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDITAR EMPLEADO -->
+    <div id="modalEditEmpleado" class="modal">
+        <div class="mcard" data-layout="mcard-3">
+            <h3>✏️ Editar empleado</h3>
+            <div class="sub">Cambia el cargo, el nombre o la fecha de ingreso. El tope de endeudamiento se ajusta solo.
+            </div>
+            <div class="f" data-layout="f"><label for="editCedula">Cédula</label><input id="editCedula"
+                    class="ro-g" readonly></div>
+            <div class="f" data-layout="f"><label for="editNombre">Nombre completo</label><input
+                    id="editNombre">
+            </div>
+            <div class="grid">
+                <div class="f"><label for="editCargo">Cargo / puesto</label><select id="editCargo" data-no-i18n
+                        ></select></div>
+                <div class="f"><label for="editFechaIngreso">Fecha de ingreso</label><input type="date"
+                        id="editFechaIngreso" ></div>
+            </div>
+            <div class="sub" id="editTopeInfo" data-layout="editTopeInfo"></div>
+            <div class="acts">
+                <button class="btn btn-gray" data-click="closeM-6">Cancelar</button>
+                <button class="btn btn-dark" id="btnGuardarEmp" >💾 Guardar
+                    cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE SESIÓN -->
+    <div id="loginModal" class="modal" data-layout="loginModal">
+        <div class="login-card" id="loginCard" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+            <button type="button" class="lang-btn login-lang" data-no-i18n data-click="cambiarIdioma-2" title="Idioma / 语言"
+                aria-label="Idioma / 语言"><span aria-hidden="true">🌐</span><b>中文</b></button>
+            <div class="stagger" data-layout="stagger">
+                <div class="login-logo"><img src="assets/images/logos/logo solo g.png" alt=""
+                        data-error="error-2"></div>
+                <h3 id="loginTitle">Acceso al Sistema</h3>
+                <p class="login-sub">Ingresa tus credenciales corporativas para continuar.</p>
+            </div>
+            <form id="loginForm" >
+                <div class="f stagger" data-layout="f-2">
+                    <label for="loginEmail">Correo electrónico</label>
+                    <div class="field">
+                        <svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="5" width="18" height="14" rx="2" />
+                            <path d="m3 7 9 6 9-6" />
+                        </svg>
+                        <input type="email" id="loginEmail" placeholder="usuario@hipermarket.com"
+                            autocomplete="username" required>
+                    </div>
+                </div>
+                <div class="f stagger" data-layout="f-3">
+                    <label for="loginPassword">Contraseña</label>
+                    <div class="field pw">
+                        <svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="4" y="11" width="16" height="10" rx="2" />
+                            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                        </svg>
+                        <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password"
+                            required>
+                        <button type="button" class="pw-toggle" id="pwToggle" aria-label="Mostrar contraseña"
+                            title="Mostrar u ocultar contraseña" >
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="caps-hint" id="capsHint">⚠️ Bloq Mayús está activado</div>
+                </div>
+                <label class="remember stagger" data-layout="remember"><input type="checkbox" id="loginRemember"> Recordar mi
+                    correo</label>
+                <div id="loginError" class="login-error" role="alert" hidden></div>
+                <button type="submit" class="btn btn-login stagger" data-layout="btnSubmitLogin" id="btnSubmitLogin">Ingresar</button>
+            </form>
+            <p class="login-foot stagger" data-layout="login-foot">🔒 Acceso restringido · GALERIA HIPERMARKET 1 C.A.</p>
+        </div>
+    </div>
+
+    <!-- MODAL ANULAR / CORREGIR DESCUENTO -->
+    <div id="modalAnular" class="modal">
+        <div class="mcard" data-layout="mcard-3">
+            <h3 id="anularTitulo">↩️ Anular descuento</h3>
+            <div class="sub" id="anularInfo"></div>
+            <label>📦 Se devolverá a la cuenta</label>
+            <div id="anularDetalle" class="items" data-layout="inputClaveSeguridad"></div>
+            <div class="f">
+                <label for="anularMotivo">Motivo (obligatorio)</label>
+                <input id="anularMotivo" maxlength="200" placeholder="Ej: me equivoqué de monto" autocomplete="off">
+            </div>
+            <div class="acts">
+                <button class="btn btn-gray" data-click="closeM-7">Cancelar</button>
+                <button class="btn btn-out" id="btnConfirmarAnular" >↩️ Anular
+                    descuento</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PRODUCTOS DE LA CUENTA -->
+    <div id="modalProductos" class="modal">
+        <div class="mcard" data-layout="mcard-4">
+            <h3>📦 Productos asignados</h3>
+            <div class="sub" id="prodSub"></div>
+            <div class="items" id="prodLista" data-layout="prodLista"></div>
+            <div class="prod-sum" id="prodResumen"></div>
+            <div class="acts">
+                <button class="btn btn-gray" data-click="closeM-8">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL HISTORIAL DE PRECIOS (PARCHE-PRECIO-AUTOMATICO-OFERTAS) -->
+    <div id="modalHistPrecios" class="modal">
+        <div class="mcard" data-layout="mcard-5" role="dialog" aria-modal="true" aria-labelledby="hpTitulo">
+            <h3 id="hpTitulo">Historial de precios</h3>
+            <div class="sub" id="hpSub"></div>
+            <div class="tw">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Precio anterior</th>
+                            <th>Precio nuevo</th>
+                            <th>Desde</th>
+                            <th>Hasta</th>
+                            <th>Registrado</th>
+                            <th>Usuario</th>
+                        </tr>
+                    </thead>
+                    <tbody id="hpBody"></tbody>
+                </table>
+            </div>
+            <div class="acts"><button type="button" class="btn btn-gray"
+                    data-click="closeM-9">Cerrar</button></div>
+        </div>
+    </div>
+
+    <div id="toasts"></div>
+
+    <!-- PLANTILLA DE IMPRESIÓN -->
+    <div id="print-section">
+        <table class="ptab">
+            <thead>
+                <tr class="hd">
+                    <td colspan="6">
+                        <div class="ph">
+                            <img src="assets/images/logos/logo.png" alt="Logo" data-error="error-3">
+                            <div class="pt">PASE DE SALIDA DE MERCADERÍA PARA PERSONAL<small id="printResumen"></small>
+                            </div>
+                            <div class="pd"><span>FECHA</span><b id="printDateVal">--/--/----</b></div>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th class="tc" data-layout="tc">NRO</th>
+                    <th class="tc" data-layout="tc-2">CÉDULA</th>
+                    <th class="tl" data-layout="tl">NOMBRES Y APELLIDOS</th>
+                    <th class="tc" data-layout="tc-3">CÓDIGO ARTÍCULO</th>
+                    <th class="tl" data-layout="tl-2">DESCRIPCIÓN DEL ARTÍCULO</th>
+                    <th class="tc" data-layout="tc-4">CANTIDAD</th>
+                </tr>
+            </thead>
+            <tbody id="printTableBody"></tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="6">
+                        <div class="pspacer"></div>
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+        <div class="pf">
+            <div class="sig">AUTORIZADO POR (GERENCIA)<small>Nombre y firma</small></div>
+            <div class="sig">REVISADO POR (CONTROL)<small>Nombre y firma</small></div>
+        </div>
+    </div>
+
+    <script src="assets/js/pages/descuentos/principal.js"></script>
+    <script src="assets/js/pages/descuentos/escaner.js"></script>
+    <script src="assets/js/pages/descuentos/sesion.js"></script>
+    <link rel="stylesheet" href="assets/css/pages/descuentos/detalle-cuentas.css">
+    <script src="assets/js/pages/descuentos/cuentas.js"></script>
+    <script src="assets/js/pages/descuentos/ofertas.js"></script>
+    <script src="assets/js/pages/descuentos/stock-ofertas.js"></script>
+    <script src="assets/js/pages/descuentos/imagen-ofertas.js"></script>
+    <script src="assets/js/pages/descuentos/asignacion.js"></script>
+    <link rel="stylesheet" href="assets/css/pages/descuentos/precio-ofertas.css">
+    <script src="assets/js/pages/descuentos/precio-ofertas.js"></script>
+    <link rel="stylesheet" href="assets/css/pages/descuentos/acciones-ofertas.css">
+    <script src="assets/js/pages/descuentos/acciones-ofertas.js"></script>
+    <link rel="stylesheet" href="assets/css/pages/descuentos/modal-ofertas.css">
+    <script src="assets/js/pages/descuentos/modal-ofertas.js"></script>
+    <link rel="stylesheet" href="assets/css/pages/descuentos/ajustes-modal.css">
+    <link rel="stylesheet" href="assets/css/pages/descuentos/botones-modal.css">
+    <script src="assets/js/pages/descuentos/ajuste-modal.js"></script>
+        <script id="rh-rediseno-js" src="assets/js/pages/descuentos/rrhh.js"></script>
+    <script src="assets/js/modules/administracion/editar-productos-cuenta.js"></script>
+    <script src="assets/js/core/sesion-usuario.js"></script>
+    <script src="assets/js/modules/administracion/analisis.js"></script>
+    <script src="assets/js/core/i18n.js"></script>
+    <script id="hg-ajustes-js" src="assets/js/pages/descuentos/ajustes-asignacion.js"></script>
+    <script id="hg-ajustes2-js" src="assets/js/pages/descuentos/detalle-asignacion.js"></script>
+    <script id="hg-empleados-js" src="assets/js/pages/descuentos/empleados.js"></script>
+    <!-- HG-EMPLEADOS-COMPACTO -->
+    <link id="hg-emp-compacto-css" rel="stylesheet" href="assets/css/pages/descuentos/hg-emp-compacto.css">
+    <script id="hg-emp-compacto-js" src="assets/js/pages/descuentos/empleados-compacto.js"></script>
+    <!-- /HG-EMPLEADOS-COMPACTO -->
+    <!-- HG-EMP-PAGINACION -->
+    <link id="hg-emp-pag-css" rel="stylesheet" href="assets/css/pages/descuentos/hg-emp-pag.css">
+    <script id="hg-emp-pag-js" src="assets/js/pages/descuentos/paginacion-empleados.js"></script>
+    <!-- /HG-EMP-PAGINACION -->
+    <!-- HG-ART-REDISENO -->
+    <link id="hg-art-css" rel="stylesheet" href="assets/css/pages/descuentos/hg-art.css">
+    <script id="hg-art-js" src="assets/js/pages/descuentos/articulos.js"></script>
+    <!-- /HG-ART-REDISENO -->
+    <!-- HG-OFERTAS-REDISENO -->
+    <link id="hg-of-css" rel="stylesheet" href="assets/css/pages/descuentos/hg-of.css">
+    <script id="hg-of-js" src="assets/js/pages/descuentos/tabla-ofertas.js"></script>
+    <!-- /HG-OFERTAS-REDISENO -->
+    <link id="hg-of-compacto-css" rel="stylesheet" href="assets/css/pages/descuentos/hg-of-compacto.css">
+    <script id="hg-ofertas-multiprecio-js" src="assets/js/pages/descuentos/multiprecio.js"></script>
+    <script src="assets/js/pages/descuentos/eventos.js"></script>
+</body>
+
+</html>

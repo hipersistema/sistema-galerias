@@ -2,7 +2,9 @@ const base = self.registration.scope;
 const prefijo = `galerias-offline:${base}:`;
 const nombre = prefijo + 'local';
 const aviso = new URL('offline.html', base).href;
-const logo = new URL('galerias-180.png', base).href;
+const logo = new URL('assets/icons/pwa/galerias-180.png', base).href;
+const recursosOffline = [logo, new URL('assets/css/pages/offline.css', base).href,
+    new URL('assets/js/pages/offline/eventos.js', base).href];
 
 const consulta = new URL('consulta.html', base);
 const mensajes = {
@@ -68,7 +70,7 @@ self.addEventListener('notificationclick', evento => {
 
 self.addEventListener('install', evento => {
     evento.waitUntil(caches.open(nombre).then(cache => cache.addAll(
-        [aviso, logo].map(url => new Request(url, { cache: 'reload' }))
+        [aviso, ...recursosOffline].map(url => new Request(url, { cache: 'reload' }))
     )).then(() => self.skipWaiting()));
 });
 
@@ -87,7 +89,7 @@ self.addEventListener('fetch', evento => {
     if (solicitud.mode === 'navigate') {
         evento.respondWith(fetch(solicitud, { cache: 'no-store' }).catch(() =>
             caches.match(aviso, { cacheName: nombre })));
-    } else if (solicitud.url === logo) {
-        evento.respondWith(caches.match(logo, { cacheName: nombre }).then(r => r || fetch(solicitud)));
+    } else if (recursosOffline.includes(solicitud.url)) {
+        evento.respondWith(caches.match(solicitud.url, { cacheName: nombre }).then(r => r || fetch(solicitud)));
     }
 });

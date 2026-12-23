@@ -1,0 +1,5 @@
+        /* REDISENO-COLORES */
+        /* Cifras de las tarjetas con el mismo color que el ícono/tarjeta */
+        .dash-card .value {
+            color: var(--c)
+        }

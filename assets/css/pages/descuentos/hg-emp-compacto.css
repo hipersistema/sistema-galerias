@@ -1,0 +1,17 @@
+        [data-hg-oculto] {
+            display: none !important
+        }
+
+        .hg-col-off {
+            display: none !important
+        }
+
+        .hg-emp-tabla {
+            width: 100% !important;
+            min-width: 0 !important;
+            table-layout: auto
+        }
+
+        .hg-emp-tabla td:last-child {
+            white-space: nowrap
+        }

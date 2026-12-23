@@ -1,0 +1,10 @@
+        /* PARCHE-TARJETAS-RRHH */
+        #tab-rrhh .stat em.rh-sub {
+            display: block;
+            font-style: normal;
+            font-size: .74rem;
+            font-weight: 600;
+            color: var(--muted);
+            line-height: 1.25;
+            margin-top: 3px
+        }

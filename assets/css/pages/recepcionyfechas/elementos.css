@@ -1,0 +1,20 @@
+[data-layout="excelFileInput"] { display:none; }
+[data-layout="btnEliminarForm"] { display:none; margin-left:auto; }
+#btnRevisarLote[hidden] { display: none; }
+#btnModalRevisar[hidden] { display: none; }
+[data-layout="strong"] { color:var(--ok) }
+[data-layout="strong-2"] { color:var(--warn) }
+[data-layout="strong-3"] { color:var(--red-text) }
+[data-layout="modal-info-item"] { grid-column: span 2; }
+[data-layout="modalClaveSeguridad"] { z-index: 1100; }
+[data-layout="modal-card"] { max-width: 400px; }
+[data-layout="p"] { margin-top:0; font-size:0.9rem; font-weight:600; }
+[data-layout="form-group"] { margin-bottom: 20px; }
+
+[data-layout="recepcionyfechas-cargando"] { width:46px;margin:0 auto; }
+
+[data-layout="recepcionyfechas-ventana"] { max-width:430px; }
+
+[data-layout="recepcionyfechas-campo"] { margin-bottom:20px; }
+
+[data-layout="recepcionyfechas-destino"] { min-height:38px;padding:8px 11px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--text); }

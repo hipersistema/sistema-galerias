@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Escandallos y Costos - GALERIA HIPERMARKET 1 C.A</title>
+  <meta name="theme-color" content="#f3f6f4">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/pwa/galerias-180.png">
+  <script defer src="assets/js/pwa/pwa.js"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="assets/js/pages/recetarioycostos/tailwind.js"></script>
+
+  <!-- SDK de Supabase y conexión local -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/core/conexion.js"></script>
+  <script src="assets/js/cache/rol-cache.js?v=roles3"></script>
+
+  <script src="assets/js/modules/administracion/usuarios-admin.js?v=roles3"></script>
+
+  <link rel="stylesheet" href="assets/css/pages/recetarioycostos.css">
+    <link rel="stylesheet" href="assets/css/pages/recetarioycostos/elementos.css">
+</head>
+
+<body class="bg-[#f4f6f8] min-h-screen text-[#333]">
+  <script src="assets/js/pages/recetarioycostos/tema.js"></script>
+
+  <!-- ENCABEZADO PRINCIPAL -->
+  <header>
+    <div class="header-brand-container">
+      <a href="index.html" class="btn-back" title="Volver al inicio" aria-label="Volver al inicio">
+        <span class="btn-back-arrow">←</span><span class="btn-back-text">Inicio</span>
+      </a>
+      <div class="logo-container">
+        <img src="assets/images/logos/logo.png" alt="Hipergalerias Logo" data-error="error">
+      </div>
+      <div class="header-titles">
+        <p>RECETARIOS Y COSTOS<span class="subt">Control de producción, recetas y rentabilidad - GALERIA HIPERMARKET 1
+            C.A</span></p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="btn-header-container">
+        <button class="btn btn-backup-export lang-btn" data-click="cambiarIdioma" title="Cambiar idioma / 切换语言">🌐
+          <b>中文</b></button>
+        <button class="btn btn-backup-export" data-click="respaldarSistema">💾 Respaldar</button>
+      </div>
+
+      <!-- CONTENEDOR DE SESIÓN (avatar + menú) -->
+      <div id="userAuthContainer"></div>
+    </div>
+  </header>
+
+  <!-- NAVEGACIÓN POR PESTAÑAS -->
+  <div class="bg-white border-b border-gray-200">
+    <div class="max-w-7xl mx-auto px-6 flex space-x-6 text-sm font-medium text-gray-600">
+      <button id="btn-tab-insumos"
+        class="py-4 focus:outline-none tab-active flex items-center gap-2">
+        <span>📦 INGREDIENTES Y BASES</span> <span id="count-insumos"
+          class="px-2 py-0.5 rounded-md bg-[#e8f5e9] text-[#123e1b] border border-[#2e7d32]/30 text-xs font-bold">0</span>
+      </button>
+      <button id="btn-tab-creador"
+        class="py-4 focus:outline-none flex items-center gap-2">
+        <span>🍳 CREADOR DE RECETAS</span>
+      </button>
+      <button id="btn-tab-catalogo"
+        class="py-4 focus:outline-none flex items-center gap-2">
+        <span>📊 COSTOS Y CATALOGO</span> <span id="count-catalogo"
+          class="px-2 py-0.5 rounded-md bg-[#e8f5e9] text-[#123e1b] border border-[#2e7d32]/30 text-xs font-bold">0</span>
+      </button>
+      <button id="btn-tab-revision"
+        class="py-4 focus:outline-none flex items-center gap-2">
+        <span>📥 IMPORTAR / REVISIÓN</span> <span id="count-revision"
+          class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold">0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-7xl mx-auto p-6">
+
+    <!-- PESTAÑA 1: INGREDIENTES E INSUMOS -->
+    <section id="tab-insumos" class="space-y-4">
+      <div
+        class="bg-white p-4 rounded-lg shadow-sm border border-gray-200 flex flex-col sm:flex-row justify-between items-center gap-4">
+        <div class="w-full sm:w-auto flex items-center gap-3">
+          <div class="w-full sm:w-80 relative">
+            <input type="text" id="buscarInsumo"
+              placeholder="🔍 Buscar entre los artículos..."
+              class="w-full pl-3 pr-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#2e7d32] outline-none text-sm">
+          </div>
+          <label
+            class="flex items-center gap-1.5 whitespace-nowrap cursor-pointer text-xs font-bold text-[#123e1b] bg-[#e8f5e9] px-3 py-2 rounded-md border border-[#2e7d32]/20 select-none">
+            <input type="checkbox" id="filtroSoloSubrecetas"
+              class="w-4 h-4 text-[#2e7d32] rounded cursor-pointer">
+            ⭐ Sub-Receta
+          </label>
+        </div>
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <button data-click="solicitarAccesoNuevoInsumo"
+            class="bg-[#15803d] hover:bg-[#166534] text-white text-xs px-4 py-2.5 rounded-md font-bold transition-all shadow">
+            + Nuevo Insumo
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+        <div class="max-h-[600px] overflow-y-auto">
+          <table class="w-full table-fixed text-left text-sm text-gray-700">
+            <colgroup>
+              <col data-layout="col">
+              <col data-layout="col-2">
+              <col data-layout="col-3">
+              <col data-layout="col-4">
+              <col data-layout="col-5">
+              <col data-layout="col-5">
+            </colgroup>
+            <thead class="bg-[#e8f5e9] text-[#123e1b] font-bold sticky top-0 border-b border-[#2e7d32]/20">
+              <tr>
+                <th class="p-3">Código Interno</th>
+                <th class="p-3">Descripción del Producto</th>
+                <th class="p-3 text-center">Unidad</th>
+                <th class="p-3 text-right">Precio de Costo ($)</th>
+                <th
+                  class="p-3 text-center bg-[#e8f5e9] text-[#123e1b] font-bold whitespace-nowrap border-l border-r border-[#2e7d32]/20">
+                  Precio de Venta ($)</th>
+                <th class="p-3 text-center">Acciones Protegidas</th>
+              </tr>
+            </thead>
+            <tbody id="tablaInsumosBody" class="divide-y divide-gray-200">
+              <!-- Cargado dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- BARRA DE PAGINACIÓN DE INSUMOS -->
+      <div
+        class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 flex flex-col sm:flex-row justify-between items-center text-xs text-gray-600 gap-3">
+        <div id="infoPaginacionInsumos" class="font-medium">Mostrando 0 - 0 de 0 insumos</div>
+        <div class="flex items-center gap-2">
+          <button id="btnPagPrev"
+            class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-md font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+            ← Anterior
+          </button>
+          <span id="labelPaginaActual" class="font-bold px-2 text-[#123e1b]">Página 1 de 1</span>
+          <button id="btnPagNext"
+            class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-md font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+            Siguiente →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 2: CREADOR DE RECETAS -->
+    <section id="tab-creador" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 space-y-6">
+        <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200 space-y-4">
+          <div class="flex justify-between items-center border-b border-gray-100 pb-2">
+            <h2 id="tituloSeccionCreador" class="text-base font-bold text-[#123e1b]">Datos Principales de la Preparación
+            </h2>
+            <button id="btnCancelarEdicion"
+              class="hidden bg-slate-500 hover:bg-slate-600 text-white text-xs px-3 py-1.5 rounded-md font-bold transition-all">Cancelar
+              Edición</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Nombre de la Receta /
+                Producto</label>
+              <input type="text" id="nombreReceta" placeholder="Ej. GALLETAS NEW YORK"
+                class="w-full p-2.5 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#2e7d32] text-sm outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Área / Categoría</label>
+              <select id="categoriaReceta"
+                class="w-full p-2.5 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#2e7d32] text-sm outline-none bg-white">
+                <option value="Panadería">Panadería</option>
+                <option value="Pastelería">Pastelería</option>
+                <option value="MASAS">Masas y Bases (Sub-receta)</option>
+                <option value="GUISOS">Guisos y Salsas (Sub-receta)</option>
+                <option value="Pizzeria">Pizzería</option>
+                <option value="Cocina Gourmet">Cocina Gourmet</option>
+                <option value="Charcutería">Charcutería</option>
+                <option value="Cafetería">Cafetería</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Tipo de Cálculo / Venta</label>
+              <select id="tipoCalculo"
+                class="w-full p-2.5 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#2e7d32] text-sm outline-none bg-white font-bold text-[#123e1b]">
+                <option value="und">Venta por UNIDADES / RACIÓN</option>
+                <option value="kg">Venta por KG / LT</option>
+              </select>
+            </div>
+            <div>
+              <label id="labelRendimiento" class="block text-xs font-semibold text-gray-600 uppercase mb-1">Peso Neto
+                del Lote</label>
+              <input type="number" id="rendimientoCant" value="1.0" min="0.001" step="any"
+
+                class="w-full p-2.5 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#2e7d32] text-sm outline-none font-bold">
+            </div>
+            <div>
+              <label id="labelPiezas" class="block text-xs font-semibold text-gray-600 uppercase mb-1">Rendimiento en
+                Piezas / Unidades</label>
+              <input type="number" id="piezasCant" value="1" min="1" step="1"
+                class="w-full p-2.5 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#2e7d32] text-sm outline-none font-bold">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Unidad de Medida Base</label>
+              <select id="rendimientoUnidad"
+                class="w-full p-2.5 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#2e7d32] text-sm outline-none bg-white">
+                <option value="und">Unidades (UND)</option>
+                <option value="kg">Kilogramos (kg)</option>
+                <option value="lt">Litros (lt)</option>
+                <option value="g">Gramos (g)</option>
+                <option value="ml">Mililitros (ml)</option>
+                <option value="paq">Paquete (paq)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2 border-t border-gray-100">
+            <input type="checkbox" id="esSubreceta"
+              class="w-4 h-4 text-[#2e7d32] rounded focus:ring-[#2e7d32]">
+            <label for="esSubreceta" class="text-xs font-bold text-gray-700 cursor-pointer">
+              ⭐ Registrar también como Producto Base / Sub-receta (Disponible para otras recetas)
+            </label>
+          </div>
+
+          <!-- MERMA ÚNICA POR RECETA -->
+          <div class="pt-3 border-t border-gray-100 space-y-3">
+            <div class="flex items-center gap-4 flex-wrap">
+              <span class="text-xs font-bold text-gray-700">⚖️ ¿La receta lleva merma?</span>
+              <label class="flex items-center gap-1.5 text-xs font-bold text-gray-700 cursor-pointer">
+                <input type="radio" name="llevaMerma" value="no" checked data-change="toggleMerma"
+                  class="w-4 h-4 cursor-pointer"> No
+              </label>
+              <label class="flex items-center gap-1.5 text-xs font-bold text-gray-700 cursor-pointer">
+                <input type="radio" name="llevaMerma" value="si" data-change="toggleMerma-2"
+                  class="w-4 h-4 cursor-pointer"> Sí
+              </label>
+            </div>
+            <div id="bloqueMerma" class="hidden">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Merma total de la
+                    receta</label>
+                  <input type="number" id="mermaCant" min="0" step="any"
+                    placeholder="0.00"
+                    class="w-full p-2.5 border border-red-200 bg-red-50/50 rounded-md text-sm font-bold text-red-600 outline-none focus:ring-2 focus:ring-red-400">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Unidad de la merma</label>
+                  <select id="mermaUnidad"
+                    class="w-full p-2.5 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#2e7d32] text-sm outline-none bg-white font-bold">
+                    <option value="kg">Kilogramos (kg)</option>
+                    <option value="gr">Gramos (g)</option>
+                  </select>
+                </div>
+                <div id="resumenMerma" class="text-xs font-bold text-[#123e1b] pb-2"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200 space-y-4">
+          <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+            <h2 class="text-base font-bold text-[#123e1b]">Ingredientes y Productos Base</h2>
+            <button data-click="agregarFilaReceta"
+              class="bg-[#2e7d32] hover:bg-[#123e1b] text-white text-xs px-3.5 py-2 rounded-md font-bold transition-all shadow-xs">
+              + Agregar Fila
+            </button>
+          </div>
+
+          <div class="overflow-visible min-h-[300px]">
+            <table class="w-full text-left text-sm text-gray-700">
+              <thead class="bg-[#e8f5e9] text-[#123e1b] font-semibold border-b border-[#2e7d32]/20">
+                <tr>
+                  <th class="p-3 w-1/3">Ingrediente / Base</th>
+                  <th class="p-3 w-24 text-center">Peso (kg)</th>
+                  <th class="p-3 w-24 text-center">Cant. Bruta</th>
+                  <th class="p-3 w-28 text-right">P. Venta Usado ($)</th>
+                  <th class="p-3 w-28 text-right">Total ($)</th>
+                  <th class="p-3 w-10"></th>
+                </tr>
+              </thead>
+              <tbody id="filasRecetaBody" class="divide-y divide-gray-200">
+                <!-- Dinámico -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-6">
+        <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-[#2e7d32] space-y-4">
+          <h2 class="text-lg font-bold text-[#123e1b] border-b border-gray-100 pb-2">Análisis de Costos y PVP</h2>
+
+          <div class="flex justify-between items-center py-2 border-b border-gray-100">
+            <span class="text-sm text-gray-600">Costo Total Lote (Batch):</span>
+            <span id="costoTotalBatch" class="text-lg font-bold text-gray-800">$0.0000</span>
+          </div>
+
+          <div class="flex justify-between items-center py-2 border-b border-gray-100 bg-[#e8f5e9] p-3 rounded-md">
+            <span id="labelCostoUnitario" class="text-sm font-semibold text-[#123e1b]">Costo Unitario / UNIDAD:</span>
+            <span id="costoUnitario" class="text-xl font-extrabold text-[#123e1b]">$0.0000</span>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Factor de Utilidad (Ej. 1.3 = 30%,
+              1.4 = 40%)</label>
+            <div class="flex items-center space-x-2">
+              <input type="number" id="margenUtilidad" value="1.5" min="1.0" step="0.05"
+
+                class="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#2e7d32] outline-none font-bold text-gray-800">
+              <span class="text-gray-600 font-bold text-sm">Factor</span>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-gray-100">
+            <label id="labelPvpSugerido" class="block text-xs font-semibold text-gray-500 uppercase">PVP SUGERIDO (POR
+              UNIDAD):</label>
+            <div id="pvpSugerido"
+              class="text-3xl font-black text-[#2e7d32] mt-1 bg-[#e8f5e9] border-2 border-[#2e7d32] p-3 rounded-lg text-center shadow-inner tracking-wider">
+              $0.00</div>
+          </div>
+
+          <div class="flex justify-between items-center text-xs text-gray-500">
+            <span id="labelGananciaUnidad">Ganancia Estimada por UNIDAD:</span>
+            <span id="gananciaDolares" class="font-bold text-gray-700">$0.00</span>
+          </div>
+
+          <button id="btnGuardarReceta"
+            class="w-full bg-[#2e7d32] hover:bg-[#123e1b] text-white font-bold py-3 rounded-md transition-all shadow mt-4 flex items-center justify-center gap-2">
+            💾 Guardar Producto en Catálogo
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: COSTOS Y CATÁLOGO -->
+    <section id="tab-catalogo" class="hidden space-y-4">
+      <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200 space-y-4">
+        <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
+          <h2 class="text-lg font-bold text-gray-800">Lista de Recetas y Productos Guardados</h2>
+
+          <div class="flex items-center gap-3 w-full sm:w-auto">
+            <button data-click="imprimirRecetasSeleccionadas"
+              class="bg-[#1b4d3e] hover:bg-[#123e1b] text-white text-xs px-4 py-2 rounded-md font-bold transition-all shadow flex items-center gap-1.5 whitespace-nowrap">
+              🖨 Imprimir Seleccionadas
+            </button>
+            <div class="w-full sm:w-64 relative">
+              <input type="text" id="buscarCatalogo"
+                placeholder="🔍 Buscar receta o categoría..."
+                class="w-full pl-3 pr-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#2e7d32] outline-none text-sm">
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-gray-700">
+            <thead class="bg-[#e8f5e9] text-[#123e1b] font-semibold border-b border-[#2e7d32]/20">
+              <tr>
+                <th class="px-3 py-2 leading-tight text-center w-10">
+                  <input type="checkbox" id="checkSeleccionarTodasCat"
+                     title="Seleccionar todas"
+                    class="w-4 h-4 text-[#2e7d32] rounded cursor-pointer">
+                </th>
+                <th class="px-3 py-2 leading-tight">Producto / Receta</th>
+                <th class="px-3 py-2 leading-tight">Categoría</th>
+                <th class="px-3 py-2 leading-tight text-center">Tipo / Rendimiento</th>
+                <th class="px-3 py-2 leading-tight text-right">Costo Unitario ($)</th>
+                <th class="px-3 py-2 leading-tight text-center">Utilidad</th>
+                <th class="px-3 py-2 leading-tight text-right">PVP Sugerido ($)</th>
+                <th class="px-3 py-2 leading-tight text-center">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tablaCatalogoBody" class="divide-y divide-gray-200">
+              <!-- Se llena dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- BARRA DE PAGINACIÓN DE CATÁLOGO -->
+      <div
+        class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 flex flex-col sm:flex-row justify-between items-center text-xs text-gray-600 gap-3">
+        <div id="infoPaginacionCatalogo" class="font-medium">Mostrando 0 - 0 de 0 recetas</div>
+        <div class="flex items-center gap-2">
+          <button id="btnPagPrevCat"
+            class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-md font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+            ← Anterior
+          </button>
+          <span id="labelPaginaActualCat" class="font-bold px-2 text-[#123e1b]">Página 1 de 1</span>
+          <button id="btnPagNextCat"
+            class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-md font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+            Siguiente →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 4: IMPORTAR / REVISIÓN -->
+    <section id="tab-revision" class="hidden space-y-4">
+      <div class="bg-white p-5 rounded-lg shadow-sm border border-gray-200 space-y-3">
+        <div class="flex flex-wrap items-center gap-3 justify-between">
+          <div>
+            <h2 class="text-base font-bold text-[#123e1b]">Recetas pendientes de revisión</h2>
+            <p class="text-xs text-gray-500">Carga <b>recetas_importacion.json</b> (generado del Excel). Revisa, corrige
+              y aprueba: solo las aprobadas entran al catálogo.</p>
+          </div>
+          <label
+            class="bg-[#1b4d3e] hover:bg-[#123e1b] text-white text-xs px-4 py-2 rounded-md font-bold cursor-pointer">
+            📂 Cargar JSON <input type="file" accept=".json" class="hidden" data-change="importarJsonRecetas">
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="buscarPend"  placeholder="🔍 Buscar..."
+            class="p-2 border border-gray-300 rounded-md text-xs w-52 outline-none">
+          <select id="filtroPend"
+            class="p-2 border border-gray-300 rounded-md text-xs bg-white">
+            <option value="todas">Todas</option>
+            <option value="listas">✅ Listas</option>
+            <option value="revisar">⚠️ Con avisos</option>
+            <option value="bloq">❌ Con ingredientes sin resolver</option>
+          </select>
+          <button data-click="aprobarVarias"
+            class="bg-[#2e7d32] hover:bg-[#123e1b] text-white text-xs px-3 py-2 rounded-md font-bold">✔ Aprobar
+            seleccionadas</button>
+          <button data-click="aprobarVarias-2"
+            class="bg-[#15803d] hover:bg-[#166534] text-white text-xs px-3 py-2 rounded-md font-bold">✔✔ Aprobar todas
+            las ✅ listas</button>
+          <button data-click="descartarSeleccionadas"
+            class="bg-red-100 hover:bg-red-200 text-red-600 text-xs px-3 py-2 rounded-md font-bold">Descartar
+            seleccionadas</button>
+          <span id="resumenPend" class="text-xs font-bold text-gray-600 ml-auto"></span>
+        </div>
+      </div>
+      <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-x-auto">
+        <table class="w-full text-left text-xs text-gray-700">
+          <thead class="bg-[#e8f5e9] text-[#123e1b] font-semibold border-b border-[#2e7d32]/20">
+            <tr>
+              <th class="p-2 w-8 text-center"><input type="checkbox"
+                  data-change="querySelectorAll"></th>
+              <th class="p-2">Receta</th>
+              <th class="p-2">Categoría / Hoja</th>
+              <th class="p-2 text-center">Ingred.</th>
+              <th class="p-2 text-right">Costo Excel</th>
+              <th class="p-2 text-right">Costo sistema</th>
+              <th class="p-2">Estado</th>
+              <th class="p-2 text-center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="listaPend" class="divide-y divide-gray-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL DE CONTRASEÑA MASCARADA (AUTORIZACIÓN RPC FASE 1) -->
+  <div id="modalPassword"
+    class="fixed inset-0 bg-black/60 hidden backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-xl shadow-2xl max-w-xs w-full p-5 text-center border border-gray-200">
+      <div class="text-2xl mb-2">🔐</div>
+      <h3 class="text-sm font-bold text-gray-800 mb-1">Acceso Protegido</h3>
+      <p class="text-xs text-gray-500 mb-3">Ingrese la clave de seguridad para continuar:</p>
+
+      <input type="password" id="inputClaveSeguridad" placeholder="••••"
+        class="w-full text-center p-2.5 border border-gray-300 rounded-lg text-lg tracking-widest font-bold mb-2 focus:ring-2 focus:ring-[#2e7d32] outline-none">
+
+      <div id="errorClaveSeguridad" class="text-xs text-red-600 font-bold mb-3 hidden">❌ Clave incorrecta</div>
+
+      <div class="flex gap-2">
+        <button data-click="cerrarModalPassword"
+          class="w-1/2 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold rounded-lg transition-all">Cancelar</button>
+        <button data-click="verificarClaveModal"
+          class="w-1/2 py-2 bg-[#2e7d32] hover:bg-[#123e1b] text-white text-xs font-bold rounded-lg transition-all">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PROTEGIDO: ACCIONES COMBINADAS -->
+  <div id="modalAccionesProtegidas"
+    class="fixed inset-0 bg-black/60 hidden backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full p-6 relative overflow-hidden border border-gray-200">
+
+      <div class="flex justify-between items-start border-b border-gray-100 pb-3 mb-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="badgeCodigoProtegido"
+              class="bg-[#dcfce7] text-[#166534] px-2.5 py-1 rounded-md text-xs font-mono font-extrabold border border-[#bbf7d0]">000000</span>
+            <h3 id="tituloNombreProtegido" class="text-base font-extrabold text-gray-900 uppercase">NOMBRE DEL INSUMO
+            </h3>
+          </div>
+          <p class="text-xs text-gray-500 font-medium mt-1">Gestión de Insumo, Precios, Histórico y Eliminación</p>
+        </div>
+        <button data-click="cerrarModalAccionesProtegidas"
+          class="text-gray-400 hover:text-gray-600 font-bold text-2xl leading-none">&times;</button>
+      </div>
+
+      <input type="hidden" id="idInsumoProtegido">
+
+      <div class="bg-slate-50 p-4 rounded-xl border border-gray-200 mb-4 space-y-3">
+        <div class="flex items-center gap-1.5 text-xs font-bold text-[#15803d] uppercase tracking-wide">
+          <span>✏️ EDITAR INFORMACIÓN Y PRECIOS</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold text-gray-600 mb-1">Nombre / Descripción del Insumo</label>
+            <input type="text" id="nombreInsumoProtegidoInput" placeholder="Ej. POLLO A LA BROASTER"
+              class="w-full p-2.5 border border-gray-300 rounded-lg text-xs font-bold bg-white focus:ring-2 focus:ring-[#2e7d32] outline-none uppercase">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-gray-600 mb-1">Unidad de Medida</label>
+            <select id="unidadInsumoProtegidoSelect"
+              class="w-full p-2.5 border border-gray-300 rounded-lg text-xs font-bold bg-white focus:ring-2 focus:ring-[#2e7d32] outline-none">
+              <option value="UND">Unidades (und)</option>
+              <option value="KG">Kilogramos (kg)</option>
+              <option value="LT">Litros (lt)</option>
+              <option value="GR">Gramos (g / gr / grs)</option>
+              <option value="ML">Mililitros (ml)</option>
+              <option value="PAQ">Paquete (pq)</option>
+              <option value="CC">Centímetro Cúbico (cc)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-gray-600 mb-1">Precio de Costo Visual ($)</label>
+            <input type="number" id="costoVisualInput" step="0.0001" min="0" placeholder="0.0000"
+              class="w-full p-2.5 border border-gray-300 rounded-lg text-sm font-bold bg-white focus:ring-2 focus:ring-[#2e7d32] outline-none">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-gray-600 mb-1">Precio Venta (Usado para Cálculos) ($)</label>
+            <input type="number" id="costoVentaCalculoInput" step="0.0001" min="0" placeholder="0.0000"
+              class="w-full p-2.5 border border-[#bbf7d0] bg-[#f0fdf4] rounded-lg text-sm font-extrabold text-[#166534] focus:ring-2 focus:ring-[#2e7d32] outline-none">
+          </div>
+        </div>
+
+        <button data-click="rico"
+          class="w-full bg-[#16a34a] hover:bg-[#15803d] text-white py-2.5 rounded-lg font-bold text-xs shadow transition-all flex items-center justify-center gap-2">
+          💾 Guardar Cambios y Registrar Histórico
+        </button>
+      </div>
+
+      <div class="space-y-2 mb-6">
+        <h4 class="text-xs font-bold text-gray-700 uppercase flex items-center gap-1">
+          📜 HISTÓRICO DE FECHAS Y PRECIOS ANTERIORMENTE REGISTRADOS
+        </h4>
+
+        <div class="border border-gray-200 rounded-xl overflow-hidden max-h-48 overflow-y-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-gray-100 text-gray-600 font-bold border-b border-gray-200 sticky top-0">
+              <tr>
+                <th class="p-2.5">Fecha y Hora</th>
+                <th class="p-2.5">Usuario</th>
+                <th class="p-2.5 text-right">Costo: anterior → nuevo</th>
+                <th class="p-2.5 text-right">Venta: anterior → nuevo</th>
+                <th class="p-2.5 text-center">Motivo</th>
+              </tr>
+            </thead>
+            <tbody id="tablaHistoricoProtegidoBody" class="divide-y divide-gray-100 font-mono">
+              <!-- Carga dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center pt-3 border-t border-gray-100">
+        <button data-click="eliminarInsumoProtegido"
+          class="px-4 py-2 border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5">
+          🗑 Eliminar Insumo del Sistema
+        </button>
+        <button data-click="cerrarModalAccionesProtegidas-2"
+          class="px-5 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold text-xs rounded-lg transition-all">
+          Cerrar
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL DE FICHA TÉCNICA -->
+  <div id="fichaModal"
+    class="fixed inset-0 bg-black/60 hidden flex items-center justify-center p-4 z-50 backdrop-blur-xs">
+    <div
+      class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 relative max-h-[92vh] overflow-y-auto border border-gray-100">
+      <button data-click="cerrarFichaModal"
+        class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 font-bold text-xl leading-none">&times;</button>
+
+      <div class="flex justify-between items-start border-b border-gray-100 pb-4 mb-5">
+        <div class="flex items-center gap-3">
+          <img src="assets/images/logos/logo.png" alt="Logo" data-error="error-2"
+            class="h-10 w-auto object-contain">
+          <div>
+            <h2 class="text-base font-bold text-gray-800 tracking-tight">GALERÍA HIPERMARKET</h2>
+            <p class="text-xs text-gray-500 font-medium">Departamento de Costos y Producción</p>
+          </div>
+        </div>
+        <div class="text-right">
+          <span
+            class="inline-block bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] px-3 py-1 rounded-full font-bold">Ficha
+            Técnica de Producción</span>
+          <p id="fichaFecha" class="text-xs text-gray-400 mt-1 font-medium">Fecha: --/--/----</p>
+        </div>
+      </div>
+
+      <div class="mb-5">
+        <h3 id="modalNombre" class="text-2xl font-black text-gray-900 tracking-tight mb-4 uppercase">-</h3>
+        <div class="grid grid-cols-4 gap-3 bg-gray-50/80 p-4 rounded-xl border border-gray-100 text-xs">
+          <div>
+            <span class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">CATEGORÍA</span>
+            <span id="modalCategoria" class="font-extrabold text-gray-800 text-sm">-</span>
+          </div>
+          <div>
+            <span class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">RENDIMIENTO</span>
+            <span id="modalRendimiento" class="font-extrabold text-gray-800 text-sm">-</span>
+          </div>
+          <div>
+            <span class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">COSTO UNITARIO</span>
+            <span id="modalCosto" class="font-extrabold text-[#123e1b] text-sm">-</span>
+          </div>
+          <div>
+            <span class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">PVP SUGERIDO</span>
+            <span id="modalPvp" class="font-extrabold text-orange-600 text-sm">-</span>
+          </div>
+        </div>
+        <div id="modalMermaInfo"
+          class="hidden mt-3 text-xs font-bold text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2"></div>
+      </div>
+
+      <div class="mb-6">
+        <h4 class="font-bold text-gray-500 text-xs uppercase tracking-wider mb-3">COMPOSICIÓN DE INGREDIENTES /
+          SUB-RECETAS</h4>
+        <div class="border border-gray-200 rounded-lg overflow-hidden">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-gray-50 text-gray-600 font-bold border-b border-gray-200">
+              <tr>
+                <th class="p-3">Ingrediente / Base</th>
+                <th class="p-3 text-center">Cant. Bruta</th>
+                <th class="p-3 text-right">P. Venta Usado ($)</th>
+                <th class="p-3 text-right">Costo Total ($)</th>
+              </tr>
+            </thead>
+            <tbody id="modalIngredientesBody" class="divide-y divide-gray-100 font-medium">
+              <!-- Dinámico -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-gray-100">
+        <button data-click="imprimirFichaTecnicaIndividual"
+          class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5">
+          🖨 Imprimir Ficha
+        </button>
+        <button data-click="cerrarFichaModal-2"
+          class="bg-[#2e7d32] hover:bg-[#123e1b] text-white px-5 py-2 rounded-lg text-xs font-bold transition-all">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE LOGIN BLOQUEANTE -->
+  <div class="modal-overlay" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="login-card" id="loginCard">
+      <div class="login-head stagger" data-layout="login-head">
+        <div class="login-logo"><img src="assets/images/logos/logo solo g.png" alt="" data-error="error-3">
+        </div>
+        <h3 id="loginTitle">Iniciar sesión</h3>
+        <p>Ingresa tus credenciales corporativas para continuar.</p>
+      </div>
+      <form id="loginForm" >
+        <div class="form-group stagger" data-layout="form-group">
+          <label for="loginEmail">Correo electrónico</label>
+          <div class="field">
+            <svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="m3 7 9 6 9-6" />
+            </svg>
+            <input type="email" id="loginEmail" class="form-control" placeholder="usuario@hipergalerias.com"
+              autocomplete="username" required>
+          </div>
+        </div>
+        <div class="form-group stagger" data-layout="form-group-2">
+          <label for="loginPassword">Contraseña</label>
+          <div class="field pw-wrap">
+            <svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="11" width="16" height="10" rx="2" />
+              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
+            <input type="password" id="loginPassword" class="form-control" placeholder="••••••••"
+              autocomplete="current-password" required>
+            <button type="button" class="pw-toggle" id="pwToggle" aria-label="Mostrar contraseña"
+              >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
+          <div class="caps-hint" id="capsHint">⚠️ Bloq Mayús está activado</div>
+        </div>
+        <label class="remember stagger" data-layout="remember"><input type="checkbox" id="loginRemember"> Recordar mi
+          correo</label>
+        <div id="loginError" class="login-error-msg" role="alert"></div>
+        <button type="submit" class="btn-submit-login stagger" data-layout="btnSubmitLogin" id="btnSubmitLogin">Ingresar</button>
+      </form>
+      <p class="login-foot stagger" data-layout="login-foot">🔒 Acceso restringido · GALERIA HIPERMARKET 1 C.A</p>
+    </div>
+  </div>
+
+  <!-- MODAL: MOTIVO DEL CAMBIO DE PRECIO -->
+  <div id="modalMotivo" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center p-4 z-[60]">
+    <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full p-5 border border-gray-200">
+      <h3 class="text-sm font-bold text-gray-800 mb-1">📝 Motivo del cambio de precio</h3>
+      <p id="motivoResumen" class="text-xs text-gray-500 font-mono mb-3"></p>
+      <textarea id="motivoTexto" rows="3" maxlength="300"
+        placeholder="Ej. Aumento del proveedor, nueva factura, corrección de error…"
+        class="w-full p-2.5 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-[#2e7d32]"></textarea>
+      <div id="motivoError" class="hidden text-xs text-red-600 font-bold mt-1">Escribe el motivo (mínimo 3 caracteres)
+        para continuar.</div>
+      <div class="flex gap-2 mt-3">
+        <button type="button" data-click="cerrarMotivo"
+          class="w-1/2 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold rounded-lg">Cancelar</button>
+        <button type="button" data-click="confirmarMotivo"
+          class="w-1/2 py-2 bg-[#2e7d32] hover:bg-[#123e1b] text-white text-xs font-bold rounded-lg">Guardar
+          cambio</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CREAR NUEVO INSUMO PRIMARIO -->
+  <div class="fixed inset-0 bg-black/60 hidden backdrop-blur-xs flex items-center justify-center p-4 z-50"
+    id="modalCrearInsumo">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200">
+      <div class="bg-[#f8fafc] p-4 border-b border-gray-200 flex justify-between items-center">
+        <h3 class="text-base font-bold text-[#123e1b]">➕ Agregar Nuevo Insumo Primario</h3>
+        <button type="button" class="text-gray-400 hover:text-gray-600 text-xl font-bold"
+          data-click="cerrarModalCrearInsumo">✕</button>
+      </div>
+      <form id="formCrearInsumo" >
+        <div class="p-5 space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Código del Insumo</label>
+              <input type="text" id="crearCodigoInsumo" placeholder="Ej. 000142"
+
+                class="w-full p-2 border border-gray-300 rounded-md text-xs">
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Unidad de Medida</label>
+              <select id="crearUnidadInsumo" class="w-full p-2 border border-gray-300 rounded-md text-xs bg-white"
+                required>
+                <option value="KG">Kilogramo (KG)</option>
+                <option value="GR">Gramo (GR)</option>
+                <option value="LT">Litro (LT)</option>
+                <option value="ML">Mililitro (ML)</option>
+                <option value="UND">Unidad (UND)</option>
+                <option value="PAQ">Paquete (PAQ)</option>
+                <option value="CC">Centímetro Cúbico (CC)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Nombre / Descripción</label>
+            <input type="text" id="crearNombreInsumo" placeholder="Ej. QUESO CHEDDAR LA DORADA 1KG" required
+              class="w-full p-2 border border-gray-300 rounded-md text-xs">
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Costo Unitario ($)</label>
+              <input type="number" id="crearCostoUnitario" step="0.0001" min="0" placeholder="0.0000" required
+                class="w-full p-2 border border-gray-300 rounded-md text-xs font-bold">
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Costo Venta ($)</label>
+              <input type="number" id="crearPrecioVenta" step="0.0001" min="0" placeholder="0.0000" required
+                class="w-full p-2 border border-gray-300 rounded-md text-xs font-bold text-[#123e1b]">
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 bg-gray-50 border-t border-gray-100 flex gap-2 justify-end">
+          <button type="button" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md text-xs font-bold"
+            data-click="cerrarModalCrearInsumo-2">Cancelar</button>
+          <button type="submit"
+            class="px-4 py-2 bg-[#2e7d32] hover:bg-[#123e1b] text-white rounded-md text-xs font-bold">+ Guardar
+            Insumo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="assets/js/pages/recetarioycostos/principal.js"></script>
+  <script src="assets/js/core/sesion-usuario.js"></script>
+  <!-- Script de traducción i18n Español ⇄ 中文 -->
+  <script src="assets/js/core/i18n.js"></script>
+  <script src="assets/js/pages/recetarioycostos/animaciones.js"></script>
+    <script src="assets/js/pages/recetarioycostos/eventos.js"></script>
+</body>
+
+</html>

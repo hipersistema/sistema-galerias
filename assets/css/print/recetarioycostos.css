@@ -1,0 +1,10 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+            * { font-family: 'Inter', sans-serif !important; }
+            @page { size: letter portrait; margin: 10mm; }
+            @media print {
+              body { -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 0; }
+              table { page-break-inside: auto; }
+              tr { page-break-inside: avoid; page-break-after: auto; }
+              thead { display: table-header-group; }
+            }
+            body { background: #ffffff; padding: 20px; color: #111827; }

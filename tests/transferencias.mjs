@@ -149,7 +149,8 @@ try{
       rpc:async(fn,args)=>({data:fn==='hg_roles_usuarios'?await window.roles():fn==='hg_eliminar_usuario'?await window.baja(args):await window.asignar(args)})
     };
   },admin);
-  await gestion.addScriptTag({path:'usuarios-admin.js'});
+  await gestion.addStyleTag({path:'assets/css/components/usuarios-admin.css'});
+  await gestion.addScriptTag({path:'assets/js/modules/administracion/usuarios-admin.js'});
   await gestion.click('[data-hg-users]');
   await gestion.waitForSelector('#huLista .hu-role');
   assert.deepEqual((await gestion.locator('#huLista .hu-role').allTextContents()).slice(-2),['Administrador','Sistemas']);
@@ -197,8 +198,10 @@ try{
     await page.route('**/*',route=>{
       const u=new URL(route.request().url());
       if(u.hostname==='cdn.jsdelivr.net'&&u.pathname.endsWith('/exceljs.min.js'))return route.fulfill({path:require.resolve('exceljs/dist/exceljs.min.js')});
-      if(u.host==='tienda.test'&&/^\/icons\/Excel%20(50|100)\.png$/.test(u.pathname))return route.fulfill({path:decodeURIComponent(u.pathname.slice(1))});
-      if(u.host!=='tienda.test'||!/^\/[a-z-]+\.(js|html)$/.test(u.pathname))return route.abort();
+      if(u.host!=='tienda.test')return route.abort();
+      if(u.pathname==='/consulta.html')return route.fulfill({path:'pages/consulta.html'});
+      if(/^\/assets\/icons\/actions\/Excel%20(50|100)\.png$/.test(u.pathname))return route.fulfill({path:decodeURIComponent(u.pathname.slice(1))});
+      if(!/^\/assets\/[\w/-]+\.(js|css)$/.test(u.pathname))return route.abort();
       return route.fulfill({path:u.pathname.slice(1)});
     });
     await page.goto('https://tienda.test/consulta.html');

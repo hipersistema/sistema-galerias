@@ -1,0 +1,21 @@
+.rcb{background:#fff;color:#111;border:1px solid #d7dee5;border-radius:12px;padding:16px 18px;font-family:'Inter',Arial,sans-serif;font-size:13px;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        .rcb *{box-sizing:border-box}
+        .rcb .rh{display:flex;align-items:center;gap:10px;border-bottom:2px solid #123e1b;padding-bottom:8px;margin-bottom:8px}
+        .rcb .rh img{height:34px}
+        .rcb .rh b{display:block;font-size:13px;color:#123e1b}
+        .rcb .rh small{color:#555;font-size:11px}
+        .rcb .rt{text-align:center;font-weight:800;font-size:12px;letter-spacing:.04em;margin:6px 0 8px}
+        .rcb .rr{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+        .rcb .rr span{color:#555}
+        .rcb .rr b{text-align:right}
+        .rcb hr{border:0;border-top:1px dashed #9aa5b1;margin:8px 0}
+        .rcb .rs{font-weight:800;font-size:11px;color:#123e1b;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+        .rcb .ri{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:3px 0;border-bottom:1px dotted #e1e6ea}
+        .rcb .ri small{display:block;color:#666;font-size:11px}
+        .rcb .tot{display:flex;justify-content:space-between;font-weight:800;font-size:14px;padding:3px 0}
+        .rcb .tot.sal{color:#b45309}
+        .rcb .nota{margin-top:8px;font-size:11px;color:#444;text-align:center}
+        .rcb .firma{margin-top:24px;border-top:1px solid #111;text-align:center;font-size:11px;padding-top:3px}
+#reciboContenido .rcb{max-width:380px;margin:0 auto}
+
+[data-layout="descuentos-anulado"] { color:#b91c1c;border:2px solid #b91c1c;padding:3px; }

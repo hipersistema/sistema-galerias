@@ -1,0 +1,218 @@
+        /* PARCHE-EMPLEADOS (estilos limitados a la pestaña Empleados y sus modales) */
+        #tab-empleados .srch {
+            flex: 1 1 320px
+        }
+
+        #tab-empleados .sel-cargo {
+            width: auto;
+            min-width: 210px;
+            height: 46px;
+            padding: 0 12px;
+            border-radius: 12px
+        }
+
+        #btnLimpiarEmp[hidden] {
+            display: none
+        }
+
+        .btn-ghost {
+            background: transparent;
+            border-color: var(--line);
+            color: var(--muted)
+        }
+
+        .btn-ghost:hover {
+            color: var(--text);
+            border-color: var(--g);
+            background: var(--gbg)
+        }
+
+        /* Tabla */
+        #tab-empleados .tcard .tw {
+            border: 0;
+            border-radius: 0
+        }
+
+        #tab-empleados .tcard .tw table {
+            font-size: .92rem
+        }
+
+        #tab-empleados .tcard .tw th {
+            background: var(--gbg);
+            color: var(--title);
+            font-size: .9rem;
+            font-weight: 700;
+            padding: 14px 16px;
+            white-space: nowrap;
+            position: static
+        }
+
+        #tab-empleados .tcard .tw td {
+            padding: 11px 16px;
+            white-space: nowrap;
+            border-bottom: 1px solid var(--line)
+        }
+
+        #tab-empleados .tcard .tw td:nth-child(3) {
+            white-space: normal;
+            min-width: 220px;
+            font-weight: 700
+        }
+
+        #tab-empleados .tcard .tw tbody tr:hover {
+            background: var(--gbg)
+        }
+
+        .acc {
+            display: flex;
+            gap: 8px;
+            flex-wrap: nowrap
+        }
+
+        .ea {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--card);
+            color: var(--text);
+            font: 600 .82rem 'Inter', sans-serif;
+            cursor: pointer;
+            transition: border-color .2s, background .2s, color .2s
+        }
+
+        .ea:hover {
+            border-color: var(--g);
+            background: var(--gbg);
+            color: var(--g)
+        }
+
+        .ea-del {
+            color: var(--red)
+        }
+
+        .ea-del:hover {
+            border-color: var(--red);
+            background: rgba(220, 68, 68, .1);
+            color: var(--red)
+        }
+
+        #pagerEmp .pbtn {
+            border-radius: 8px;
+            padding: 7px 12px
+        }
+
+        /* Modales */
+        .emp-card {
+            width: 620px;
+            border-top: 0;
+            padding: 24px 26px 22px
+        }
+
+        .ver-card {
+            width: 560px
+        }
+
+        .emp-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 14px
+        }
+
+        #modalEditEmpleado .mcard {
+            border-top: 0
+        }
+
+        .ver-nombre {
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: -.01em;
+            color: var(--title);
+            margin: 2px 0 14px
+        }
+
+        .ver-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin: 0 0 6px
+        }
+
+        .ver-grid>div {
+            background: var(--bg);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 10px 12px;
+            min-width: 0
+        }
+
+        .ver-grid dt {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: .72rem;
+            font-weight: 700;
+            color: var(--muted);
+            margin-bottom: 4px
+        }
+
+        .ver-grid dd {
+            margin: 0;
+            font-weight: 700;
+            overflow-wrap: anywhere
+        }
+
+        .ver-tope {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--gbg);
+            border-radius: 12px;
+            padding: 12px 14px;
+            color: var(--title);
+            font-weight: 600
+        }
+
+        .ver-tope b {
+            margin-left: auto
+        }
+
+        .ver-fin {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px
+        }
+
+        .ver-fin>div {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 10px 12px
+        }
+
+        .ver-fin small {
+            display: block;
+            font-size: .72rem;
+            font-weight: 700;
+            color: var(--muted);
+            margin-bottom: 4px
+        }
+
+        .ver-fin b {
+            font-size: 1.1rem
+        }
+
+        .ver-fin>div:last-child b {
+            color: var(--red)
+        }
+
+        @media(max-width:620px) {
+
+            .emp-grid,
+            .ver-grid,
+            .ver-fin {
+                grid-template-columns: 1fr
+            }
+        }

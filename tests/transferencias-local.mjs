@@ -6,7 +6,11 @@ import {baseTemporal} from './transferencias-base.mjs';
 
 const require=createRequire(import.meta.url);
 const archivo=nombre=>readFile(new URL(`../${nombre}`,import.meta.url),'utf8');
-const recursos=new Set(['consulta-datos.js','rol-cache.js','alarmas.js','habladores.js','impresion-admin.js','carrito.js','transferencias-panel.js','transferencias.js']);
+const recursos=new Set(['services/consulta-datos','cache/rol-cache','modules/notificaciones/alarmas',
+  'modules/impresion/habladores','modules/impresion/impresion-admin','modules/carrito/carrito',
+  'modules/transferencias/transferencias-panel','modules/transferencias/transferencias',
+  'pages/consulta/tema','pages/consulta/principal','pages/consulta/inicio','pages/consulta/eventos'
+].map(ruta=>`assets/js/${ruta}.js`));
 const catalogo=[
   {codigo:'005050',nombre:'PEPSI 1.5 L',factor:6,venta_usd:2,barras:['005050','7591031003250'],piso:8,deposito:1200},
   {codigo:'005043',nombre:'GOLDEN 1.5 L',factor:6,venta_usd:2,barras:['005043','7590000000043'],piso:0,deposito:4},
@@ -99,13 +103,10 @@ function cliente(cuenta,productos){
 
 async function pagina(cuenta){
   const sdk=`<script>(${cliente.toString()})(${JSON.stringify(cuenta)},${JSON.stringify(catalogo)})</script>`;
-  return (await archivo('consulta.html'))
-    .replace(/<link\b[^>]*>/g,'')
+  return (await archivo('pages/consulta.html'))
+    .replace(/<link\b(?![^>]*stylesheet)[^>]*>/g,'')
     .replace(/<script[^>]*src="([^"]+)"[^>]*><\/script>/g,(tag,src)=>
       src.includes('supabase.min.js')?sdk:recursos.has(src.split('?')[0])?tag:'')
-    .replace(/const SUPABASE_URL = .*;/,"const SUPABASE_URL = location.origin;")
-    .replace(/const SUPABASE_KEY = .*;/,"const SUPABASE_KEY = 'prueba';")
-    .replace('await entrar(data.session.user);','{await entrar(data.session.user);await window.iniciarPrueba();}')
     .replace('</head>',`<style>body::before{content:"PRUEBA LOCAL · ${cuenta.nombre_visible}";display:block;text-align:center;background:#fff2c2;color:#5e4400;padding:4px;font:600 12px system-ui}</style></head>`);
 }
 
@@ -142,18 +143,24 @@ export async function iniciar(puerto=4178){
         }
       }else if(req.method==='GET'){
         if(pathname==='/')return enviar(await archivo('tests/transferencias-local.html'),'text/html');
-        if(/^\/icons\/Excel%20(50|100)\.png$/.test(pathname)){
+        if(pathname==='/transferencias-local.css')return enviar(await archivo('tests/transferencias-local.css'),'text/css');
+        if(pathname==='/transferencias-local.js')return enviar(await archivo('tests/transferencias-local.js'),'text/javascript');
+        if(/^\/assets\/css\/[\w/-]+\.css$/.test(pathname))return enviar(await archivo(pathname.slice(1)),'text/css');
+        if(/^\/assets\/icons\/actions\/Excel%20(50|100)\.png$/.test(pathname)){
           return enviar(await readFile(new URL('..'+pathname,import.meta.url)),'image/png');
         }
-        if(pathname==='/logo-habladores.png'||pathname==='/favicon.ico'){
-          return enviar(await readFile(new URL('../logo-habladores.png',import.meta.url)),'image/png');
+        if(pathname==='/assets/images/logos/logo-habladores.png'||pathname==='/favicon.ico'){
+          return enviar(await readFile(new URL('../assets/images/logos/logo-habladores.png',import.meta.url)),'image/png');
         }
         const rol=searchParams.get('rol');
         if(pathname==='/consulta.html'&&Object.hasOwn(entorno.cuentas,rol))return enviar(await pagina(entorno.cuentas[rol]),'text/html');
         const nombre=pathname.slice(1);
         if(nombre==='exceljs.js')return enviar(await readFile(require.resolve('exceljs/dist/exceljs.min.js'),'utf8'),'text/javascript');
         if(recursos.has(nombre)){
-          const js=(await archivo(nombre)).replace('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js','/exceljs.js');
+          const js=(await archivo(nombre)).replace('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js','/exceljs.js')
+            .replace(/const SUPABASE_URL = .*;/,"const SUPABASE_URL = location.origin;")
+            .replace(/const SUPABASE_KEY = .*;/,"const SUPABASE_KEY = 'prueba';")
+            .replace('await entrar(data.session.user);','{await entrar(data.session.user);await window.iniciarPrueba();}');
           return enviar(js,'text/javascript');
         }
       }

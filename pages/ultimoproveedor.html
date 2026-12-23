@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Último proveedor - GALERIA HIPERMARKET 1 C.A</title>
+  <meta name="theme-color" content="#f3f6f4">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/pwa/galerias-180.png">
+  <script defer src="assets/js/pwa/pwa.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/core/conexion.js"></script>
+  <script src="assets/js/cache/rol-cache.js"></script>
+  <link rel="stylesheet" href="assets/css/pages/ultimoproveedor.css">
+</head>
+
+<body>
+  <header>
+    <a class="back" href="index.html">← Inicio</a>
+    <img src="assets/images/logos/logo.png" alt="Hipergalerias" data-error="error">
+    <h1>Último proveedor por código</h1>
+    <span class="chip" id="quien">…</span>
+  </header>
+  <main>
+    <section class="card">
+      <h2>🔎 Consulta individual</h2>
+      <div class="row">
+        <input type="text" id="cod" placeholder="Código, ej. 000641" autocomplete="off">
+        <button id="bUno">Buscar</button>
+      </div>
+      <div class="out" id="rUno"><span class="id" id="rId"></span><b id="rNom"></b></div>
+    </section>
+
+    <section class="card">
+      <h2>📊 Consulta en lote (Excel)</h2>
+      <label class="drop" id="drop">
+        <span class="ic">📥</span>
+        <b>Arrastra tu Excel aquí o haz clic para elegirlo</b>
+        <div class="mu">Códigos en la columna C · el proveedor se escribe en la columna J</div>
+        <input type="file" id="file" accept=".xlsx,.xls,.csv">
+      </label>
+
+      <div class="steps" id="steps">
+        <div class="step" data-s="1"><i>1</i>Leer archivo</div>
+        <div class="step" data-s="2"><i>2</i>Consultar proveedores</div>
+        <div class="step" data-s="3"><i>3</i>Generar Excel</div>
+      </div>
+      <div class="bar" id="bar">
+        <div id="barIn"></div>
+      </div>
+      <div class="pinfo" id="pinfo"><span id="ptxt"></span><span id="ppct">0%</span></div>
+
+      <div class="stats" id="stats">
+        <div class="stat"><b id="nOk">0</b><small>✅ Con proveedor</small></div>
+        <div class="stat"><b id="nNo">0</b><small>➖ Sin proveedor</small></div>
+        <div class="stat"><b id="nTot">0</b><small>📄 Códigos revisados</small></div>
+      </div>
+      <div class="ratio" id="ratio">
+        <div id="ratioIn"></div>
+      </div>
+
+      <div class="tw" id="tw">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Artículo</th>
+              <th>Último proveedor</th>
+            </tr>
+          </thead>
+          <tbody id="tb"></tbody>
+        </table>
+      </div>
+      <div class="acts" id="acts">
+        <button id="bDown">⬇️ Descargar de nuevo</button>
+        <button class="o" id="bOtro">Procesar otro archivo</button>
+      </div>
+    </section>
+    <p class="mu" id="sync"><i></i><span></span></p>
+  </main>
+
+  <script src="assets/js/pages/ultimoproveedor.js"></script>
+    <script src="assets/js/pages/ultimoproveedor/eventos.js"></script>
+</body>
+
+</html>

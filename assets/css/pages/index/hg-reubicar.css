@@ -1,0 +1,66 @@
+        /* Elementos duplicados que se ocultan sin borrarlos (evita que otro script los vuelva a crear) */
+        [data-hg-oculto] {
+            display: none !important
+        }
+
+        /* "En linea" movido a la barra superior */
+        .tb-right .hg-presencia {
+            position: relative;
+            width: auto !important;
+            margin: 0 !important;
+            flex: none
+        }
+
+        .tb-right .hg-presencia .hg-pop {
+            position: absolute !important;
+            top: calc(100% + 10px) !important;
+            right: 0 !important;
+            left: auto !important;
+            bottom: auto !important;
+            transform: none !important;
+            z-index: 90
+        }
+
+        @media(max-width:600px) {
+            .tb-right .hg-presencia .hg-pop {
+                position: fixed !important;
+                left: 12px !important;
+                right: 12px !important;
+                top: 64px !important;
+                width: auto !important;
+                max-width: 360px !important;
+                margin-left: auto !important
+            }
+        }
+
+        /* Menu del usuario: el sidebar fuerza color blanco y el menu tiene fondo claro -> texto invisible */
+        #userDropdown {
+            color: var(--tx) !important
+        }
+
+        #userDropdown .usep:last-child { display: none }
+
+        /* "Crear usuario" dentro del menu */
+        #userDropdown [data-hg-crear] {
+            display: flex !important;
+            align-items: center;
+            gap: 8px;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 10px 12px !important;
+            border: 0 !important;
+            border-radius: 10px !important;
+            background: transparent !important;
+            color: var(--tx) !important;
+            font: inherit;
+            font-weight: 600;
+            font-size: .88rem;
+            text-align: left;
+            text-decoration: none;
+            cursor: pointer;
+            box-shadow: none !important
+        }
+
+        #userDropdown [data-hg-crear]:hover {
+            background: color-mix(in srgb, var(--g4) 12%, var(--surface)) !important
+        }

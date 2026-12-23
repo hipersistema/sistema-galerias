@@ -1,0 +1,347 @@
+        /* PARCHE-OFERTAS-MODAL-REDISENO (limitado al modal de Ofertas) */
+        .hg-of-modal {
+            align-items: center !important;
+            padding: 16px !important
+        }
+
+        .hg-of-dialog.hgx-dlg {
+            width: 92%;
+            max-width: 960px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 18px;
+            background: var(--card);
+            color: var(--text);
+            border: 1px solid var(--line);
+            box-shadow: 0 24px 60px -16px rgba(8, 61, 50, .35)
+        }
+
+        .hgx-dlg .hg-of-mhead {
+            padding: 20px 28px;
+            border-bottom: 1px solid var(--line)
+        }
+
+        .hgx-dlg .hg-of-slot {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0
+        }
+
+        .hgx-dlg .hgx-ico {
+            flex: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            background: #FEF0D5;
+            color: #E8890C
+        }
+
+        .hgx-dlg .hgx-ico svg {
+            width: 24px;
+            height: 24px
+        }
+
+        .hgx-dlg #ofTitulo {
+            margin: 0;
+            font-size: 1.55rem;
+            font-weight: 800;
+            letter-spacing: -.01em;
+            color: var(--title)
+        }
+
+        .hgx-dlg .hg-of-x {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            color: var(--text)
+        }
+
+        .hgx-dlg .hg-of-x svg {
+            width: 22px;
+            height: 22px
+        }
+
+        .hgx-dlg .hg-of-mbody {
+            padding: 22px 28px 24px
+        }
+
+        .hg-of-dialog.hgx-dlg .hg-of-mbody form {
+            grid-template-columns: 1fr 1fr !important;
+            gap: 18px 22px
+        }
+
+        .hgx-dlg .hg-of-mbody form>.f {
+            min-width: 0
+        }
+
+        .hgx-dlg .hgx-full {
+            grid-column: 1/-1
+        }
+
+        .hgx-dlg .hg-of-mbody form>.row {
+            display: block !important;
+            grid-column: 1/-1
+        }
+
+        .hgx-dlg .hg-of-mbody label {
+            margin: 0 0 8px;
+            font-size: .98rem;
+            font-weight: 700;
+            color: var(--title)
+        }
+
+        /* Campos con icono */
+        .hgx-dlg .hgx-in {
+            position: relative
+        }
+
+        .hgx-dlg .hgx-in>svg {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 22px;
+            height: 22px;
+            color: var(--g);
+            pointer-events: none;
+            z-index: 1
+        }
+
+        .hg-of-dialog.hgx-dlg .hgx-in input {
+            height: 50px;
+            padding: 0 14px 0 54px;
+            border-radius: 14px;
+            background: var(--bg);
+            border: 1px solid var(--line);
+            color: var(--text);
+            font-size: .98rem
+        }
+
+        .hg-of-dialog.hgx-dlg .hgx-in input:focus,
+        .hg-of-dialog.hgx-dlg textarea:focus {
+            border-color: var(--g);
+            box-shadow: 0 0 0 3px rgba(22, 128, 60, .18);
+            outline: 0
+        }
+
+        .hg-of-dialog.hgx-dlg textarea {
+            height: 96px;
+            min-height: 96px;
+            padding: 12px 16px;
+            border-radius: 14px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            color: var(--text);
+            font: inherit;
+            font-size: .98rem;
+            resize: vertical
+        }
+
+        .hg-of-dialog.hgx-dlg #ofImagen {
+            height: auto;
+            padding: 8px 12px;
+            border-radius: 14px;
+            background: var(--bg);
+            border: 1px solid var(--line);
+            font-size: .9rem
+        }
+
+        .hg-of-dialog.hgx-dlg #ofImagen::file-selector-button {
+            margin-right: 12px;
+            border: 0;
+            border-radius: 999px;
+            padding: 8px 16px;
+            background: var(--gbg);
+            color: var(--title);
+            font: 700 .85rem 'Inter', sans-serif;
+            cursor: pointer
+        }
+
+        .hgx-dlg .hgx-hint {
+            display: none;
+            margin-top: 6px;
+            color: var(--muted);
+            font-size: .8rem
+        }
+
+        .hgx-dlg.hgx-edit .hgx-hint {
+            display: block
+        }
+
+        /* Barra inferior */
+        .hgx-dlg .hg-of-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 6px;
+            padding-top: 18px;
+            border-top: 1px solid var(--line)
+        }
+
+        .hgx-dlg .hg-of-actions .hgx-extra {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin: 0
+        }
+
+        .hgx-dlg .hg-of-actions .hgx-extra[hidden] {
+            display: none !important
+        }
+
+        .hg-of-dialog.hgx-dlg .hg-of-actions button.hgx-hist {
+            position: relative;
+            width: 42px;
+            height: 42px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: var(--gbg);
+            color: var(--title);
+            cursor: pointer
+        }
+
+        .hgx-hist svg {
+            width: 22px;
+            height: 22px
+        }
+
+        .hgx-hist::after {
+            content: attr(data-tip);
+            position: absolute;
+            left: 0;
+            bottom: calc(100% + 12px);
+            background: #14212b;
+            color: #fff;
+            padding: 9px 14px;
+            border-radius: 10px;
+            font: 600 .85rem 'Inter', sans-serif;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .15s;
+            z-index: 5
+        }
+
+        .hgx-hist::before {
+            content: '';
+            position: absolute;
+            left: 15px;
+            bottom: calc(100% + 6px);
+            border: 6px solid transparent;
+            border-top-color: #14212b;
+            border-bottom: 0;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .15s;
+            z-index: 5
+        }
+
+        .hgx-hist:hover::after,
+        .hgx-hist:hover::before,
+        .hgx-hist:focus-visible::after,
+        .hgx-hist:focus-visible::before {
+            opacity: 1
+        }
+
+        .hgx-hist:focus-visible {
+            outline: 3px solid var(--y);
+            outline-offset: 2px
+        }
+
+        .hg-of-dialog.hgx-dlg .hg-of-actions button.hgx-del {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 4px;
+            border: 0;
+            background: transparent;
+            color: #DC4444;
+            font: 700 .98rem 'Inter', sans-serif;
+            cursor: pointer
+        }
+
+        .hg-of-dialog.hgx-dlg .hg-of-actions button.hgx-del:hover {
+            background: transparent;
+            text-decoration: underline
+        }
+
+        .hgx-del svg {
+            width: 20px;
+            height: 20px
+        }
+
+        .hg-of-dialog.hgx-dlg .hg-of-actions .hg-of-cancel {
+            margin-left: auto;
+            height: 46px;
+            padding: 0 28px;
+            border-radius: 999px;
+            background: var(--card);
+            border: 1.5px solid var(--g);
+            color: var(--g);
+            font: 700 .98rem 'Inter', sans-serif
+        }
+
+        .hg-of-dialog.hgx-dlg .hg-of-actions .hg-of-cancel:hover {
+            background: var(--gbg)
+        }
+
+        .hg-of-dialog.hgx-dlg .hg-of-actions #btnOferta {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            height: 46px;
+            padding: 0 26px;
+            border: 0;
+            border-radius: 999px;
+            background: var(--g);
+            color: #fff;
+            font: 700 .98rem 'Inter', sans-serif;
+            cursor: pointer
+        }
+
+        .hg-of-dialog.hgx-dlg .hg-of-actions #btnOferta:hover {
+            background: #0f6a31
+        }
+
+        .hg-of-dialog.hgx-dlg .hg-of-actions #btnOferta:disabled {
+            opacity: .6;
+            cursor: wait
+        }
+
+        .hgx-dlg #btnOferta svg {
+            width: 20px;
+            height: 20px
+        }
+
+        @media(max-width:700px) {
+            .hg-of-dialog.hgx-dlg .hg-of-mbody form {
+                grid-template-columns: 1fr !important
+            }
+
+            .hgx-dlg .hg-of-mhead,
+            .hgx-dlg .hg-of-mbody {
+                padding-left: 18px;
+                padding-right: 18px
+            }
+
+            .hgx-dlg #ofTitulo {
+                font-size: 1.25rem
+            }
+
+            .hg-of-dialog.hgx-dlg .hg-of-actions .hg-of-cancel {
+                margin-left: 0;
+                flex: 1
+            }
+
+            .hg-of-dialog.hgx-dlg .hg-of-actions #btnOferta {
+                flex: 1;
+                justify-content: center
+            }
+        }

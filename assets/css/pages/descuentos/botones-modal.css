@@ -1,0 +1,113 @@
+        /* PARCHE-OFERTAS-MODAL-AJUSTE-FINAL (solo el modal de Ofertas) */
+        .hg-of-modal .hg-of-dialog.hgx-dlg {
+            max-height: 94vh
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mhead {
+            padding: 20px 36px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-ico {
+            background: transparent;
+            color: #F59E0B;
+            width: 48px;
+            height: 48px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-ico svg {
+            width: 40px;
+            height: 40px;
+            fill: #F59E0B;
+            stroke: #F59E0B
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-ico circle {
+            fill: #fff;
+            stroke: #fff;
+            r: 1.6px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody {
+            padding: 24px 36px 26px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions {
+            padding-top: 22px
+        }
+
+        /* Imagen compacta en la barra inferior */
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody label.hgx-imgbtn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            height: 48px;
+            margin: 0;
+            padding: 0 18px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--bg);
+            color: var(--title);
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: border-color .15s, background .15s
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody label.hgx-imgbtn:hover {
+            border-color: var(--g);
+            background: var(--gbg)
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-imgbtn:focus-within {
+            outline: 3px solid var(--y);
+            outline-offset: 2px
+        }
+
+        .hgx-imgbtn>svg {
+            flex: none;
+            width: 22px;
+            height: 22px;
+            color: var(--g)
+        }
+
+        .hgx-imgbtn .hgx-imgtxt {
+            max-width: 190px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap
+        }
+
+        .hgx-imgbtn.has {
+            border-color: var(--g);
+            background: var(--gbg)
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions .hgx-imgbtn #ofImagen {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: 0;
+            border: 0;
+            opacity: 0;
+            overflow: hidden;
+            pointer-events: none
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions .hgx-imgbtn {
+            position: relative
+        }
+
+        @media(max-width:1100px) {
+            .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mhead {
+                padding: 16px 26px
+            }
+
+            .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody {
+                padding: 20px 26px 22px
+            }
+
+            .hgx-imgbtn .hgx-imgtxt {
+                max-width: 130px
+            }
+        }

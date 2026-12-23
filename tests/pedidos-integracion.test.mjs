@@ -62,9 +62,10 @@ test('Compras en móvil: sugerencia, borrador, revisión, exportación y cierre'
     await page.route('**/*',async route=>{
         const url=new URL(route.request().url());
         const file=url.pathname.slice(1);
-        if (['pedidos.html','pedidos.css','pedidos.js','pedidos-export.js'].includes(file)) return route.fulfill({path:file});
+        if (file==='pedidos.html') return route.fulfill({path:'pages/pedidos.html'});
+        if (['assets/css/pages/pedidos.css','assets/js/modules/pedidos/pedidos.js','assets/js/modules/pedidos/pedidos-export.js'].includes(file)) return route.fulfill({path:file});
         if (url.pathname.endsWith('/exceljs.min.js')) return route.fulfill({path:require.resolve('exceljs/dist/exceljs.min.js')});
-        if (file==='conexion.js') return route.fulfill({contentType:'application/javascript',body:`
+        if (file==='assets/js/core/conexion.js') return route.fulfill({contentType:'application/javascript',body:`
             let guardado,revision=0;
             const supabaseClient={auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user:{id:'01'}}}})},
             rpc:async (fn,p)=>{

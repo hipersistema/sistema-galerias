@@ -7,8 +7,16 @@ import vm from 'node:vm';
 import { publicar } from '../tools/pages.mjs';
 
 const anterior='a'.repeat(40), nueva='b'.repeat(40);
-const gestor=await readFile('version-manager.js','utf8');
-const monitor=await readFile('egress-monitor.js','utf8');
+const gestor=await readFile('assets/js/core/version-manager.js','utf8');
+const monitor=await readFile('assets/js/services/egress-monitor.js','utf8');
+
+test('Las páginas mantienen el CSS y los eventos fuera del HTML',async ()=>{
+    const paginas=(await readdir('pages')).filter(f=>f.endsWith('.html')).map(f=>'pages/'+f);
+    for(const pagina of ['index.html','tests/transferencias-local.html',...paginas]){
+        const html=await readFile(pagina,'utf8');
+        assert.doesNotMatch(html,/<style\b|\s(?:style|on\w+)\s*=|<script\b(?![^>]*\bsrc=)|<script\b[^>]*>\s*[^<\s]/i,pagina);
+    }
+});
 
 test('Pages genera versión coherente y publica sólo recursos de la web',async t=>{
     const dir=await mkdtemp(join(tmpdir(),'galerias-pages-'));
@@ -16,13 +24,13 @@ test('Pages genera versión coherente y publica sólo recursos de la web',async 
     const destino=join(dir,'web');
     await publicar(destino,nueva,42);
     const archivos=await readdir(destino);
-    assert(archivos.every(a=>/^[^./][^/]*\.(js|html|png)$/.test(a)||['version.json','manifest.webmanifest','pedidos.css','icons'].includes(a)));
-    assert.deepEqual((await readdir(join(destino,'icons'))).sort(),['Excel 100.png','Excel 50.png']);
+    assert(archivos.every(a=>a.endsWith('.html')||['version.json','manifest.webmanifest','sw.js','assets'].includes(a)));
+    assert.deepEqual((await readdir(join(destino,'assets/icons/actions'))).sort(),['Excel 100.png','Excel 50.png']);
     const manifest=JSON.parse(await readFile(join(destino,'manifest.webmanifest')));
     assert.equal(manifest.start_url,'./index.html');
     assert.equal(manifest.scope,'./');
     assert.equal(manifest.display,'standalone');
-    for(const icono of [...manifest.icons,{src:'galerias-180.png',sizes:'180x180'}]){
+    for(const icono of [...manifest.icons,{src:'assets/icons/pwa/galerias-180.png',sizes:'180x180'}]){
         const png=await readFile(join(destino,icono.src));
         assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`,icono.sizes);
     }
@@ -30,12 +38,12 @@ test('Pages genera versión coherente y publica sólo recursos de la web',async 
     assert.equal(paginas.length,10);
     assert(paginas.includes('pedidos.html'));
     const instalador=await readFile(join(destino,'instalar.html'),'utf8');
-    assert(instalador.includes(`src="instalar.js?v=${nueva}"`));
+    assert(instalador.includes(`src="assets/js/pwa/instalar.js?v=${nueva}"`));
     assert.doesNotMatch(instalador,/supabase|conexion\.js/i);
     for(const pagina of paginas){
         const contenido=await readFile(join(destino,pagina),'utf8');
         assert(contenido.includes('rel="manifest" href="manifest.webmanifest"'),pagina);
-        assert(contenido.includes(`src="pwa.js?v=${nueva}"`),pagina);
+        assert(contenido.includes(`src="assets/js/pwa/pwa.js?v=${nueva}"`),pagina);
     }
     assert((await readFile(join(destino,'sw.js'),'utf8')).includes(nueva));
     assert((await readFile(join(destino,'offline.html'),'utf8')).includes('Conexión perdida.'));
@@ -43,13 +51,19 @@ test('Pages genera versión coherente y publica sólo recursos de la web',async 
     const html=await readFile(join(destino,'consulta.html'),'utf8');
     assert(html.includes(`name="hg-version" content="${nueva}" data-build="42"`));
     for(const js of ['version-manager','egress-monitor','consulta-datos','rol-cache','habladores','impresion-admin','transferencias-panel','transferencias','carrito']){
-        assert(html.includes(`src="${js}.js?v=${nueva}"`));
-        new vm.Script(await readFile(join(destino,js+'.js'),'utf8'));
+        assert(html.includes(`/${js}.js?v=${nueva}"`));
     }
-    for(const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
+    for(const pagina of [...paginas,'offline.html']) {
+        const fuente=await readFile(join(destino,pagina),'utf8');
+        for(const [,ruta,version] of fuente.matchAll(/(?:src|href)="(assets\/[^"?]+)(?:\?v=([^"]+))?"/g)) {
+            const datos=await readFile(join(destino,decodeURIComponent(ruta)));
+            if(/\.(js|css)$/.test(ruta))assert.equal(version,nueva,ruta);
+            if(ruta.endsWith('.js'))new vm.Script(datos.toString(),{filename:ruta});
+        }
+    }
 });
 
-test('PWA: sólo dos recursos en caché y recuperación en la misma ruta',async ()=>{
+test('PWA: sólo la página offline y sus dependencias en caché',async ()=>{
     const scope='https://ejemplo.test/galerias/';
     const eventos={}, recursos=[];
     let conectado=false;
@@ -63,7 +77,8 @@ test('PWA: sólo dos recursos en caché y recuperación en la misma ruta',async 
     let listo;
     eventos.install({waitUntil(p){listo=p;}});
     await listo;
-    assert.deepEqual(recursos,[scope+'offline.html',scope+'galerias-180.png']);
+    assert.deepEqual(recursos,[scope+'offline.html',scope+'assets/icons/pwa/galerias-180.png',
+        scope+'assets/css/pages/offline.css',scope+'assets/js/pages/offline/eventos.js']);
     function pedir(url,mode='navigate',method='GET'){
         let respuesta;
         eventos.fetch({request:{url,mode,method},respondWith(p){respuesta=p;}});
@@ -71,7 +86,7 @@ test('PWA: sólo dos recursos en caché y recuperación en la misma ruta',async 
     }
     const modulo=scope+'consulta.html?hg_build=abc';
     assert.equal(await pedir(modulo),scope+'offline.html');
-    assert.equal(await pedir(scope+'galerias-180.png','no-cors'),scope+'galerias-180.png');
+    for(const recurso of recursos.slice(1))assert.equal(await pedir(recurso,'no-cors'),recurso);
     assert.equal(pedir(scope+'version.json','cors'),undefined);
     assert.equal(pedir('https://ejemplo.supabase.co/rest/v1/productos','cors'),undefined);
     assert.equal(pedir(scope+'index.html','navigate','POST'),undefined);
@@ -129,7 +144,7 @@ test('PWA: avisa al desconectar, retira el aviso al volver y usa una sola invita
     const navigator={onLine:true,userAgent:'Chrome',serviceWorker:{register:async()=>{}}};
     const window={isSecureContext:true,addEventListener(tipo,fn){eventos[tipo]=fn;}};
     boton.addEventListener=window.addEventListener;
-    vm.runInNewContext(await readFile('pwa.js','utf8'),{window,document,navigator,URL,location:{href:'https://test.local/'},matchMedia:()=>({matches:false})});
+    vm.runInNewContext(await readFile('assets/js/pwa/pwa.js','utf8'),{window,document,navigator,URL,location:{href:'https://test.local/'},matchMedia:()=>({matches:false})});
     navigator.onLine=false;
     eventos.offline();
     assert(aviso.visible);
@@ -153,7 +168,7 @@ test('Push: recupera sólo las preferencias de la misma cuenta y respeta el opt-
     const navigator={onLine:true,serviceWorker:{register:async()=>registro,getRegistration:async()=>registro}};
     const window={isSecureContext:true,Notification:{permission:'granted'},addEventListener(){}};
     const document={getElementById:()=>null,createElement:()=>({style:{},remove(){},setAttribute(){}})};
-    vm.runInNewContext(await readFile('pwa.js','utf8'),{sb,localStorage,navigator,window,document,URL,atob,location:{href:'https://test.local/'}});
+    vm.runInNewContext(await readFile('assets/js/pwa/pwa.js','utf8'),{sb,localStorage,navigator,window,document,URL,atob,location:{href:'https://test.local/'}});
     const dispositivo=window.hgPushDispositivo;
     const entrar=async id=>{auth('SIGNED_IN',{user:{id}});await dispositivo.listo();};
     dispositivo.guardar('uno',{impresion:true,tareas:false});
@@ -204,7 +219,7 @@ test('Push: almacén distingue la aceptación del proveedor de la entrega de su 
         return {data:{clave:'YQ',activo,tareas:true,transferencias:true,
             prueba:args.accion==='prueba'?String(++numero):null}};
     }};
-    vm.runInNewContext(await readFile('avisos.js','utf8'),{window,navigator,sb,URL,$,t:x=>x,
+    vm.runInNewContext(await readFile('assets/js/services/avisos.js','utf8'),{window,navigator,sb,URL,$,t:x=>x,
         location:{href:'https://test.local/'},user:{id:'uno'},epoch:1,isAdmin:false,
         esAlmacen:()=>true,canTasks:()=>true,setTimeout:fn=>timers.push(fn)});
     const avanzar=async()=>{timers.shift()();await new Promise(resolve=>setImmediate(resolve));};
@@ -248,7 +263,7 @@ test('Instalador: ofrece ayuda sin invitación y consume cada invitación una so
     const eventos={},boton={},ayuda={showModal(){this.open=true;},close(){this.open=false;}};
     const window={addEventListener(tipo,fn){eventos[tipo]=fn;}};
     const document={getElementById:id=>({instalar:boton,ayuda}[id]||{})};
-    vm.runInNewContext(await readFile('instalar.js','utf8'),{window,document,navigator:{userAgent:'Chrome'},matchMedia:()=>({matches:false})});
+    vm.runInNewContext(await readFile('assets/js/pwa/instalar.js','utf8'),{window,document,navigator:{userAgent:'Chrome'},matchMedia:()=>({matches:false})});
     await boton.onclick();
     assert(ayuda.open);
     eventos.beforeinstallprompt({preventDefault(){},async prompt(){veces++;}});
@@ -259,7 +274,7 @@ test('Instalador: ofrece ayuda sin invitación y consume cada invitación una so
     assert(ayuda.open);
 });
 
-const datos=vm.runInNewContext(await readFile('consulta-datos.js','utf8')+';window.hgConsultaDatos',
+const datos=vm.runInNewContext(await readFile('assets/js/services/consulta-datos.js','utf8')+';window.hgConsultaDatos',
     {window:{},setTimeout,clearTimeout});
 function simularEscaner(estado='SUBSCRIBED'){
     const registro={lecturas:0,fichas:0,altas:0};

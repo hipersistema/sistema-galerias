@@ -1,0 +1,7 @@
+#modalClave{z-index:320}#modalEditItem{z-index:250}.pit .pd2>span{flex-wrap:wrap;justify-content:flex-end}@media(max-width:480px){#modalEditItem .mcard{padding:18px 16px}#modalEditItem .acts{flex-wrap:wrap}#modalEditItem .acts .btn{flex:1 1 120px;justify-content:center}}
+
+[data-layout="editar-productos-cuenta-editor"] { width:440px;max-width:100%; }
+
+[data-layout="editar-productos-cuenta-margen"] { margin:12px 0 0; }
+
+[data-layout="editar-productos-cuenta-controles"] { display:flex;gap:6px;margin-top:4px; }

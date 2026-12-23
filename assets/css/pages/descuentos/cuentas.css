@@ -1,0 +1,10 @@
+        /* PARCHE-TABLAS-AJUSTES */
+        .tw {
+            overflow-y: hidden
+        }
+
+        #tab-rrhh .tw .btn-sm {
+            white-space: nowrap;
+            text-align: center;
+            justify-content: center
+        }

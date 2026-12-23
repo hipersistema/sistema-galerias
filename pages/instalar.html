@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f3f6f4">
+    <title>Instalar Galerías</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="assets/icons/pwa/galerias-180.png">
+    <script defer src="assets/js/pwa/pwa.js"></script>
+    <script defer src="assets/js/pwa/instalar.js"></script>
+    <link rel="stylesheet" href="assets/css/pages/instalar.css">
+</head>
+<body>
+    <main>
+        <button id="instalar" type="button">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+            <span id="accion">Instalar Galerías</span>
+        </button>
+    </main>
+    <dialog id="ayuda" aria-labelledby="titulo" aria-describedby="pasos">
+        <h1 id="titulo">Instalar Galerías</h1>
+        <p id="pasos"></p>
+        <form method="dialog"><button id="cerrar">Entendido</button></form>
+    </dialog>
+</body>
+</html>

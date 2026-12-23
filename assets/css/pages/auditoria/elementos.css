@@ -1,0 +1,5 @@
+[data-layout="bExcel"] { margin-left:auto }
+
+[data-layout="auditoria-margen"] { margin-top:8px; }
+
+[data-layout="auditoria-acciones"] { justify-content:flex-end; }

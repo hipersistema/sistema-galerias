@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recepción de Producto - GALERIA HIPERMARKET 1 C.A</title>
+    <meta name="theme-color" content="#f3f6f4">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="assets/icons/pwa/galerias-180.png">
+    <script defer src="assets/js/pwa/pwa.js"></script>
+    <!-- Librería SheetJS para importar/exportar archivos Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <!-- SDK de Supabase y conexion -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="assets/js/core/conexion.js"></script>
+    <script src="assets/js/cache/recepcion-cache.js?v=stock1"></script>
+    <script src="assets/js/cache/stock-cache.js?v=stock1"></script>
+    <script src="assets/js/cache/rol-cache.js?v=roles3"></script>
+
+    <script src="assets/js/modules/administracion/usuarios-admin.js?v=roles3"></script>
+    <link rel="stylesheet" href="assets/css/pages/recepcionyfechas/principal.css">
+
+    <link id="rediseno-v2" rel="stylesheet" href="assets/css/pages/recepcionyfechas/rediseno-v2.css">
+    <link id="rediseno-colores" rel="stylesheet" href="assets/css/pages/recepcionyfechas/rediseno-colores.css">
+
+    <!-- HG-HEADER-IGUAL -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/pages/recepcionyfechas/ajustes.css">
+    <!-- /HG-HEADER-IGUAL -->
+
+    <link id="hg-revisados-css" rel="stylesheet" href="assets/css/pages/recepcionyfechas/hg-revisados.css">
+    <link rel="stylesheet" href="assets/css/pages/recepcionyfechas/elementos.css">
+</head>
+
+<body>
+
+    <script src="assets/js/pages/recepcionyfechas/tema.js"></script>
+    <div id="authGate" role="status" aria-live="polite">
+        <div class="gate-logo"><img src="assets/images/logos/logo solo g.png" alt="" data-error="error"></div>
+        <p>Verificando sesión…</p>
+    </div>
+
+    <div id="progressBar" role="progressbar" aria-label="Cargando"></div>
+    <aside class="sidebar" id="sidebar">
+        <div class="side-logo">
+            <img class="full" src="assets/images/logos/logo.png" alt="Galería Hipermarket"
+                data-error="error-2">
+            <img class="mini" src="assets/images/logos/logo solo g.png" alt="" data-error="error-3">
+        </div>
+        <nav class="nav" aria-label="Navegación principal">
+            <a class="nav-i" href="index.html" data-click="navegarSuave"><svg
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" aria-hidden="true">
+                    <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+                    <path
+                        d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                </svg><span class="lbl">Inicio</span></a>
+            <a class="nav-i active" href="index.html#modulos"
+                data-click="navegarSuave-2"><svg viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                    aria-hidden="true">
+                    <rect width="18" height="18" x="3" y="3" rx="2" />
+                    <path d="M3 12h18" />
+                    <path d="M12 3v18" />
+                </svg><span class="lbl">Módulos</span></a>
+            <button type="button" class="nav-i" disabled title="Próximamente"><svg viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                    aria-hidden="true">
+                    <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+                    <path d="M18 17V9" />
+                    <path d="M13 17V5" />
+                    <path d="M8 17v-3" />
+                </svg><span class="lbl">Reportes</span></button>
+            <button type="button" class="nav-i" disabled title="Próximamente"><svg viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                    aria-hidden="true">
+                    <path
+                        d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+                    <circle cx="12" cy="12" r="3" />
+                </svg><span class="lbl">Configuración</span></button>
+            <button type="button" class="nav-i" disabled title="Próximamente"><svg viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                    aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                    <path d="M12 17h.01" />
+                </svg><span class="lbl">Ayuda</span></button>
+        </nav>
+        <div class="side-foot">
+            <div class="user" id="userMenu">
+                <div id="userAuthContainer"></div>
+                <div class="umenu" id="userDropdown" role="menu" hidden>
+                    <div class="uhead">
+                        <div class="av lg"><span id="umAvatar">U</span><i class="on"></i></div>
+                        <div><strong id="umNombre">Usuario</strong><small id="umEmail"></small></div>
+                    </div>
+                    <div class="usep"></div>
+                    <button type="button" class="uitem danger" data-click="ejecutarLogout" role="menuitem">⎋ Cerrar
+                        sesión</button>
+                </div>
+            </div>
+            <button type="button" class="nav-i" data-click="ejecutarLogout-2"><svg viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                    aria-hidden="true">
+                    <path d="m16 17 5-5-5-5" />
+                    <path d="M21 12H9" />
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                </svg><span class="lbl">Cerrar Sesión</span></button>
+        </div>
+    </aside>
+
+
+    <div class="app" id="top">
+        <header>
+            <div class="header-brand-container">
+                <button type="button" class="icon-btn" id="btnMenu" data-click="toggleSidebar"
+                    aria-label="Contraer o expandir menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="4" x2="20" y1="12" y2="12" />
+                        <line x1="4" x2="20" y1="6" y2="6" />
+                        <line x1="4" x2="20" y1="18" y2="18" />
+                    </svg></button>
+                <div class="sys-title"><b>Sistema Centralizado de Gestión</b><span class="ver-badge"
+                        data-no-i18n>v1.0</span></div>
+                <a class="back" href="index.html" data-click="navegarSuave-3"
+                    title="Volver al inicio" aria-label="Volver al inicio"><span>←</span><b>Inicio</b></a>
+                <div class="logo-container">
+                    <img src="assets/images/logos/logo.png" alt="Hipergalerias" data-error="error-4">
+                </div>
+                <div class="header-titles">
+                    <p>Recepción y control de fechas de productos</p>
+                </div>
+            </div>
+            <div class="header-actions tb-right" id="tbRight">
+                <button type="button" class="lang-btn" data-no-i18n data-click="cambiarIdioma" title="Idioma / 语言"
+                    aria-label="Idioma / 语言"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <circle cx="12" cy="12" r="10" />
+                            <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                            <path d="M2 12h20" />
+                        </svg></span><b>中文</b></button>
+                <span class="sep"></span>
+                <span class="date-pill" id="fechaPill" data-no-i18n><svg viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                        aria-hidden="true">
+                        <path d="M8 2v4" />
+                        <path d="M16 2v4" />
+                        <rect width="18" height="18" x="3" y="4" rx="2" />
+                        <path d="M3 10h18" />
+                        <path d="M8 14h.01" />
+                        <path d="M12 14h.01" />
+                        <path d="M16 14h.01" />
+                        <path d="M8 18h.01" />
+                        <path d="M12 18h.01" />
+                        <path d="M16 18h.01" />
+                    </svg><span id="fechaHoy"></span></span>
+                <span class="sep"></span>
+                <button type="button" class="icon-btn" id="btnTheme" aria-label="Cambiar entre tema claro y oscuro"
+                    ><svg class="ic i-moon" viewBox="0 0 24 24" width="22" height="22"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                    </svg><svg class="ic i-sun" viewBox="0 0 24 24" width="22" height="22" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                        aria-hidden="true">
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M12 2v2" />
+                        <path d="M12 20v2" />
+                        <path d="m4.93 4.93 1.41 1.41" />
+                        <path d="m17.66 17.66 1.41 1.41" />
+                        <path d="M2 12h2" />
+                        <path d="M20 12h2" />
+                        <path d="m6.34 17.66-1.41 1.41" />
+                        <path d="m19.07 4.93-1.41 1.41" />
+                    </svg></button>
+                <div class="btn-header-container">
+                    <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" data-layout="excelFileInput"
+                        >
+                </div>
+
+
+            </div>
+        </header>
+
+        <main class="container">
+            <!-- FORMULARIO DE REGISTRO / EDICIÓN -->
+            <section class="card reg-card" aria-labelledby="tituloForm">
+                <div class="reg-head">
+                    <div class="page-head"><span class="page-bar"></span>
+                        <div>
+                            <h1>Recepción y Control de Fechas de Productos</h1>
+                            <p>Gestiona el ingreso de productos y monitorea sus fechas de vencimiento.</p>
+                        </div>
+                    </div>
+                    <h2 class="card-title" id="tituloForm">📥 Recepción de producto</h2>
+                    <button type="button" class="btn btn-save" id="btnAbrirRegistro"
+                        aria-expanded="false" aria-controls="regPanel">＋ Nueva recepción <kbd>N</kbd></button>
+                </div>
+                <div class="edit-banner" id="bannerEdicion" role="status"></div>
+
+                <div class="reg-panel" id="regPanel" hidden>
+                    <form id="formRecepcion" >
+                        <input type="hidden" id="editId" value="">
+
+                        <div class="reg-fila">
+                            <div class="form-group">
+                                <label for="codBarra">Cód. barra</label>
+                                <input type="text" id="codBarra" placeholder="Escanea aquí" autocomplete="off"
+
+                                    >
+                            </div>
+                            <div class="form-group">
+                                <label for="codInterno">Cód. interno</label>
+                                <input type="text" id="codInterno" placeholder="031381" autocomplete="off"
+
+                                    >
+                            </div>
+                            <div class="form-group reg-prod">
+                                <label for="producto">Producto</label>
+                                <input type="text" id="producto" placeholder="Ej. MARGARINA MAVESA 500G" required
+                                    autocomplete="off">
+                            </div>
+                            <div class="form-group">
+                                <label for="cantidad">Cantidad</label>
+                                <input type="number" id="cantidad" min="1" value="1"
+                                    required>
+                            </div>
+                            <div class="form-group">
+                                <label for="fechaCaducidad">Vence</label>
+                                <input type="date" id="fechaCaducidad" aria-describedby="hintFechas">
+                                <div class="field-hint" id="hintFechas" role="status"></div>
+                            </div>
+                        </div>
+
+                        <details class="reg-mas" id="regMas">
+                            <summary>Más detalles (proveedor, factura, lote, costos…)</summary>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="departamento">Departamento</label>
+                                    <input type="text" id="departamento" placeholder="Ej. VÍVERES" list="dlDptos"
+                                        autocomplete="off">
+                                </div>
+                                <div class="form-group">
+                                    <label for="proveedor">Proveedor</label>
+                                    <input type="text" id="proveedor" placeholder="Ej. ALFONZO RIVAS"
+                                        list="dlProveedores" autocomplete="off">
+                                </div>
+                                <div class="form-group">
+                                    <label for="numFactura">N° de factura</label>
+                                    <input type="text" id="numFactura" placeholder="FAC-9921" autocomplete="off">
+                                </div>
+                                <div class="form-group">
+                                    <label for="personaRecibe">Recibe</label>
+                                    <input type="text" id="personaRecibe" placeholder="Quien recibe" autocomplete="off">
+                                </div>
+                                <div class="form-group">
+                                    <label for="lote">N° de lote</label>
+                                    <input type="text" id="lote" placeholder="LOTE-100" autocomplete="off">
+                                </div>
+                                <div class="form-group">
+                                    <label for="costoUnitario">Costo unitario ($)</label>
+                                    <input type="number" id="costoUnitario" step="0.01" min="0" placeholder="0.00"
+                                        >
+                                </div>
+                                <div class="form-group">
+                                    <label for="costoTotal">Costo total ($)</label>
+                                    <input type="number" id="costoTotal" step="0.01" min="0" placeholder="0.00"
+                                        >
+                                </div>
+                                <div class="form-group">
+                                    <label for="fechaRecepcion">Fecha de recepción</label>
+                                    <input type="date" id="fechaRecepcion">
+                                </div>
+                                <div class="form-group span-large">
+                                    <label for="observaciones">Observaciones</label>
+                                    <input type="text" id="observaciones" placeholder="Novedades de la mercancía…"
+                                        autocomplete="off">
+                                </div>
+                            </div>
+                        </details>
+
+                        <datalist id="dlDptos"></datalist>
+                        <datalist id="dlProveedores"></datalist>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-save" id="btnGuardar"><span id="btnGuardarTxt">Guardar
+                                    registro</span></button>
+                            <button type="button" class="btn btn-ghost" id="btnCancelarEdicion" data-layout="excelFileInput"
+                                >Cancelar edición</button>
+                            <button type="button" class="btn btn-ghost" data-click="cerrarPanelRegistro">Cerrar</button>
+                            <button type="button" id="btnEliminarForm" class="btn btn-delete"
+                                data-layout="btnEliminarForm" >🗑️ Eliminar
+                                este
+                                registro</button>
+                        </div>
+                        <p class="form-help">Enter avanza al siguiente campo · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> guarda ·
+                            <kbd>Esc</kbd> cierra
+                        </p>
+                    </form>
+                </div>
+            </section>
+
+            <!-- DASHBOARD (clic para filtrar) -->
+            <div class="dashboard-grid">
+                <button type="button" class="dash-card optimo" data-filter="optimo" data-click="filtrarDesdeDash"
+                    title="Mostrar solo productos óptimos">
+                    <span class="dash-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m16 16 2 2 4-4" />
+                            <path
+                                d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14" />
+                            <path d="M16.5 9.4 7.55 4.24" />
+                            <polyline points="3.29 7 12 12 20.71 7" />
+                            <line x1="12" x2="12" y1="22" y2="12" />
+                        </svg></span>
+                    <span class="title">Óptimos (más de 30 días)</span>
+                    <span class="value" id="dashOptimos">0</span>
+                </button>
+                <button type="button" class="dash-card warning" data-filter="por_vencer"
+                    data-click="filtrarDesdeDash-2" title="Mostrar solo productos por vencer">
+                    <span class="dash-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10" />
+                            <polyline points="12 6 12 12 16 14" />
+                        </svg></span>
+                    <span class="title">Por vencer (30 días o menos)</span>
+                    <span class="value" id="dashPorVencer">0</span>
+                </button>
+                <button type="button" class="dash-card danger" data-filter="vencido"
+                    data-click="filtrarDesdeDash-3" title="Mostrar solo productos vencidos">
+                    <span class="dash-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+                            <path d="M12 9v4" />
+                            <path d="M12 17h.01" />
+                        </svg></span>
+                    <span class="title">Vencidos</span>
+                    <span class="value" id="dashVencidos">0</span>
+                </button>
+                <button type="button" class="dash-card sinfecha" data-filter="sin_fecha"
+                    data-click="filtrarDesdeDash-4" title="Mostrar productos sin fecha de vencimiento">
+                    <span class="dash-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M8 2v4" />
+                            <path d="M16 2v4" />
+                            <rect width="18" height="18" x="3" y="4" rx="2" />
+                            <path d="M3 10h18" />
+                            <path d="M8 14h.01" />
+                            <path d="M12 14h.01" />
+                            <path d="M16 14h.01" />
+                            <path d="M8 18h.01" />
+                            <path d="M12 18h.01" />
+                            <path d="M16 18h.01" />
+                        </svg></span>
+                    <span class="title">Sin fecha (pendientes)</span>
+                    <span class="value" id="dashSinFecha">0</span>
+                </button>
+            </div>
+
+            <!-- FILTROS Y BUSCADOR -->
+            <div>
+                <div class="filter-search-bar">
+                    <div class="filter-pills" role="group" aria-label="Filtrar por estado">
+                        <button class="pill-btn pill-inhabilitados" data-filter="inhabilitados"
+                            data-click="filtrarEstado">🚫
+                            Inhabilitados <span class="pill-count" id="contadorInhabilitados">0</span></button>
+                        <span class="pill-sep" aria-hidden="true"></span>
+                        <div class="stock-menu" id="stockMenu">
+                            <button type="button" class="pill-btn stock-trigger" id="stockTrigger" aria-haspopup="true"
+                                aria-expanded="false" aria-controls="stockPop" >
+                                📊 <span id="stockTriggerTxt">Stock</span> <span class="chev">▾</span>
+                            </button>
+                            <div class="stock-pop" id="stockPop" role="menu" hidden>
+                                <button type="button" class="menu-opt active" role="menuitemradio" aria-checked="true"
+                                    data-stock-filter="todos" data-click="filtrarStock">
+                                    <span>Todo stock</span><small>Sin filtro de stock</small></button>
+                                <button type="button" class="menu-opt" role="menuitemradio" aria-checked="false"
+                                    data-stock-filter="con_stock" data-click="filtrarStock-2">
+                                    <span>Con existencia</span><small>Total de almacenes mayor que cero</small></button>
+                                <button type="button" class="menu-opt" role="menuitemradio" aria-checked="false"
+                                    data-stock-filter="sin_stock" data-click="filtrarStock-3">
+                                    <span>Sin existencia</span><small>Total en cero o negativo, excluye códigos sin datos</small></button>
+                                <button type="button" class="menu-opt" role="menuitemradio" aria-checked="false"
+                                    data-stock-filter="negativos" data-click="filtrarStock-4">
+                                    <span>📉 Negativos (ajuste)</span><small>Stock negativo o diferencia
+                                        piso/depósito</small></button>
+                                <button type="button" class="menu-opt" role="menuitemradio" aria-checked="false"
+                                    data-stock-filter="piso_cero" data-click="filtrarStock-5">
+                                    <span>🛑 Piso en 0</span><small>Sin existencia en Piso de Venta</small></button>
+                                <button type="button" class="menu-opt" role="menuitemradio" aria-checked="false"
+                                    data-stock-filter="deposito_cero" data-click="filtrarStock-6">
+                                    <span>📦 Depósito en 0</span><small>Sin existencia en Depósito</small></button>
+                                <button type="button" class="menu-opt" role="menuitemradio" aria-checked="false"
+                                    data-stock-filter="pedir_proveedor" data-click="filtrarStock-7">
+                                    <span>🛒 Pedir a proveedor</span><small>Candidatos a pedido (excluye
+                                        vencidos)</small></button>
+                                <div class="usep"></div>
+                                <button type="button" class="menu-opt"
+                                    data-click="precargarStockTodos">
+                                    <span>🔄 Consultar stock</span><small>Carga el stock de todos los
+                                        códigos</small></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="filter-tools">
+                        <div class="search-box">
+                            <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                                <circle cx="11" cy="11" r="7" />
+                                <path d="M20 20l-3.5-3.5" />
+                            </svg>
+                            <label for="inputBuscar" class="sr-only">Buscar registros</label>
+                            <input type="text" id="inputBuscar"
+                                placeholder="Buscar por código, producto, factura…  ( / )"
+                                 autocomplete="off">
+                            <button type="button" class="search-clear" id="btnLimpiar"
+                                aria-label="Limpiar búsqueda">✕</button>
+                        </div>
+                        <button class="btn btn-save" id="btnRevisarLote" hidden
+                            title="Marca como revisado todo lo que se ve con el filtro actual">✔ Marcar todos como
+                            revisados</button>
+                        <button class="btn btn-excel" data-click="descargarExcelFiltrado"
+                            title="Descarga en Excel lo que se ve con el filtro actual">📥 Descargar en Excel</button>
+                    </div>
+                </div>
+
+
+                <div class="vista-tabs" role="tablist" aria-label="Vista de la tabla">
+                    <button type="button" class="vista-tab active" id="tabPendientes" role="tab" aria-selected="true"
+                        >Pendientes</button>
+                    <button type="button" class="vista-tab" id="tabRevisados" role="tab" aria-selected="false"
+                        >✅ Revisados <span class="tab-count"
+                            id="contadorRevisados">0</span></button>
+                </div>
+
+                <!-- TABLA (8 columnas) -->
+                <div class="card table-card">
+                    <p class="table-hint">💡 Haz clic (o pulsa Enter) en una fila para ver sus acciones. Ordena con los
+                        encabezados <strong>F. recepción</strong> o <strong>F. vencimiento</strong>. El color de la
+                        fecha
+                        indica su estado: <strong data-layout="strong">verde óptimo</strong>,
+                        <strong data-layout="strong-2">naranja por vencer</strong> (titila si faltan 5 días o menos),
+                        <strong data-layout="strong-3">rojo vencido</strong> y gris sin fecha.
+                        La columna <strong>Cant. (Stock Real)</strong> muestra Piso de Venta y Depósito desde
+                        NewPosline.<span id="stockSyncInfo"></span>
+                    </p>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Cód. barra</th>
+                                    <th>Cód. interno</th>
+                                    <th>Producto</th>
+                                    <th>Dpto.</th>
+                                    <th>Cant. (Stock Real)</th>
+                                    <th class="sortable" tabindex="0" data-click="sortTable"
+                                        data-keydown="sortTable">F. recepción
+                                    </th>
+                                    <th class="sortable" tabindex="0" data-click="sortTable-2"
+                                        data-keydown="sortTable-2">F. vencimiento
+                                    </th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaRegistros">
+                                <!-- Esqueleto mientras carga -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL DE ACCIONES AL HACER CLIC EN UNA FILA -->
+    <div class="modal-overlay" id="modalAcciones" role="dialog" aria-modal="true" aria-labelledby="modalTituloProducto"
+        >
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modalTituloProducto">Detalle del producto</h3>
+                <button class="modal-close-btn" data-click="cerrarModal" aria-label="Cerrar">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-info-grid">
+                    <div class="modal-info-item"><label>Cód. barra / interno</label><span id="modalCodigos">-</span>
+                    </div>
+                    <div class="modal-info-item"><label>Departamento</label><span id="modalDpto">-</span></div>
+                    <div class="modal-info-item"><label>Proveedor</label><span id="modalProveedor">-</span></div>
+                    <div class="modal-info-item"><label>N° factura / lote</label><span id="modalFacturaLote">-</span>
+                    </div>
+                    <div class="modal-info-item"><label>Cantidad y costos</label><span id="modalCantCostos">-</span>
+                    </div>
+                    <div class="modal-info-item"><label>Recibe</label><span id="modalRecibe">-</span></div>
+                    <div class="modal-info-item" data-layout="modal-info-item"><label>Observaciones</label><span
+                            id="modalObservaciones">-</span></div>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-modal-delete" id="btnModalEliminar">🗑️ Eliminar</button>
+                    <button class="btn-modal-edit" id="btnModalRevisar" hidden>✔ Revisado</button>
+                    <button class="btn-modal-inhabilitar" id="btnModalInhabilitar">🚫 Inhabilitar</button>
+                    <button class="btn-modal-kardex" id="btnModalKardex">📘 Kardex</button>
+                    <button class="btn-modal-edit" id="btnModalEditar">✏️ Editar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CLAVE DE SEGURIDAD -->
+    <div class="modal-overlay" id="modalClaveSeguridad" role="dialog" aria-modal="true" aria-labelledby="tituloClave"
+        data-layout="modalClaveSeguridad">
+        <div class="modal-card" data-layout="modal-card">
+            <div class="modal-header danger">
+                <h3 id="tituloClave">⚠️ Acción protegida</h3>
+                <button class="modal-close-btn" data-click="cerrarModalClave" aria-label="Cerrar">✕</button>
+            </div>
+            <div class="modal-body">
+                <p data-layout="p">Ingresa la clave de seguridad para eliminar:
+                </p>
+                <div class="form-group" data-layout="form-group">
+                    <label for="inputClaveAdmin" class="sr-only">Clave de seguridad</label>
+                    <input type="password" id="inputClaveAdmin" placeholder="••••" autocomplete="off"
+                        >
+                </div>
+                <div class="modal-actions">
+                    <button class="btn btn-ghost" data-click="cerrarModalClave-2">Cancelar</button>
+                    <button class="btn btn-delete" id="btnConfirmarClave"
+                        >Confirmar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastHost" aria-live="polite" aria-atomic="false"></div>
+
+    <script src="assets/js/pages/recepcionyfechas/principal.js"></script>
+    <script src="assets/js/core/sesion-usuario.js"></script>
+    <script src="assets/js/core/i18n.js"></script>
+    <!-- HG-REDISENO-V2 -->
+    <script id="hg-rediseno-js" src="assets/js/pages/recepcionyfechas/navegacion.js"></script>
+    <!-- /HG-REDISENO-V2 -->
+
+    <script src="assets/js/pages/recepcionyfechas/eventos.js"></script>
+</body>
+
+</html>
+<!-- HG-REVISADOS -->

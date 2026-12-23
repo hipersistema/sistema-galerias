@@ -1,0 +1,3 @@
+En Terminal, Nuevo Terminal, abrir.
+
+node tools/pages.mjs --local

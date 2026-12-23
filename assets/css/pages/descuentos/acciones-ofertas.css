@@ -1,0 +1,45 @@
+        /* PARCHE-OFERTAS-MODAL-ACCIONES */
+        .hg-of .hg-p-precio {
+            border: 0 !important;
+            padding: 0 !important;
+            min-width: 0 !important;
+            background: transparent !important
+        }
+
+        #tablaOfertas button[data-of-del] {
+            display: none !important
+        }
+
+        #modalHistPrecios {
+            z-index: 9700
+        }
+
+        .hg-of-actions .hgx-extra {
+            display: flex;
+            gap: 10px;
+            margin-right: auto
+        }
+
+        .hg-of-actions .hgx-extra[hidden] {
+            display: none !important
+        }
+
+        .hg-of-actions button.hgx-hist {
+            background: transparent;
+            color: inherit;
+            border-color: var(--line, #E1EAE4)
+        }
+
+        .hg-of-actions button.hgx-hist:hover {
+            border-color: #16803C
+        }
+
+        .hg-of-actions button.hgx-del {
+            background: transparent;
+            color: #DC4444;
+            border-color: #DC4444
+        }
+
+        .hg-of-actions button.hgx-del:hover {
+            background: rgba(220, 68, 68, .08)
+        }

@@ -1,0 +1,8 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+            * { font-family: 'Inter', sans-serif !important; box-sizing: border-box; }
+            @page { size: letter portrait; margin: 6mm; }
+            body { background: #ffffff; padding: 8px; margin: 0; color: #111827; display: flex; justify-content: center; align-items: flex-start; }
+            .ficha-container { width: 96%; max-width: 100%; margin: 0 auto; border: 2px solid #123e1b; border-radius: 12px; padding: 16px 20px; box-shadow: none; }
+            table { border-collapse: collapse; width: 100%; }
+            tr { page-break-inside: avoid; break-inside: avoid; }
+            @media print { body { padding: 0; } .ficha-container { width: 100%; } tr { page-break-inside: avoid; break-inside: avoid; } }

@@ -1,0 +1,755 @@
+        /* REDISENO-V2 */
+        :root {
+            --bg: #F4F7F5;
+            --border: #E2EAE5;
+            --border-strong: #cddad2;
+            --text: #1C2925;
+            --muted: #687A72;
+            --pine: #103C40;
+            --leaf: #16803C;
+            --mint: #E7F5EC;
+            --btn-primary: #16803C;
+            --btn-primary-hover: #126a32;
+            --side: #103C40;
+            --r: 12px;
+        }
+
+        /* ================= LAYOUT: barra lateral + app (igual que index.html) ================= */
+        body {
+            display: flex;
+            min-height: 100vh;
+            font-size: 15px
+        }
+
+        .app {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column
+        }
+
+        .sidebar {
+            position: sticky;
+            top: 0;
+            z-index: 60;
+            flex: none;
+            width: 190px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 22px 12px 16px;
+            background: var(--side);
+            color: #fff;
+            transition: width .25s var(--ease);
+        }
+
+        .side-logo {
+            display: flex;
+            justify-content: center;
+            padding: 0 6px 22px
+        }
+
+        .side-logo img {
+            width: 100%;
+            max-height: 62px;
+            object-fit: contain
+        }
+
+        .side-logo .mini {
+            display: none;
+            width: 36px
+        }
+
+        .nav {
+            display: flex;
+            flex-direction: column;
+            gap: 6px
+        }
+
+        .nav-i {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 11px 14px;
+            border: 0;
+            border-radius: 10px;
+            background: transparent;
+            color: rgba(255, 255, 255, .9);
+            font: inherit;
+            font-size: .88rem;
+            font-weight: 500;
+            text-align: left;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background .2s;
+        }
+
+        .nav-i:hover:not(:disabled) {
+            background: rgba(255, 255, 255, .08)
+        }
+
+        .nav-i.active {
+            background: var(--leaf);
+            color: #fff;
+            font-weight: 600
+        }
+
+        .nav-i:disabled {
+            opacity: .5;
+            cursor: not-allowed
+        }
+
+        .nav-i svg,
+        .icon-btn svg {
+            width: 20px;
+            height: 20px;
+            flex: none
+        }
+
+        .side-foot {
+            margin-top: auto;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, .14);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        /* menú de usuario dentro de la barra lateral */
+        .sidebar .user {
+            width: 100%;
+            margin-left: 0
+        }
+
+        .sidebar .utrigger {
+            width: 100%;
+            background: transparent;
+            border: 0;
+            color: #fff;
+            padding: 8px;
+            border-radius: 12px;
+            text-align: left;
+            animation: none;
+        }
+
+        .sidebar .utrigger:hover,
+        .sidebar .utrigger.open {
+            background: rgba(255, 255, 255, .08);
+            box-shadow: none
+        }
+
+        .sidebar .av .on {
+            border-color: var(--side)
+        }
+
+        .sidebar .uname {
+            display: block;
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: .82rem;
+            font-weight: 700;
+            text-align: left
+        }
+
+        .sidebar .chev {
+            color: #fff;
+            opacity: .7
+        }
+
+        .sidebar .umenu {
+            top: auto;
+            bottom: calc(100% + 8px);
+            left: 0;
+            right: auto;
+            width: 270px;
+            transform-origin: bottom left
+        }
+
+        #userDropdown {
+            color: var(--text)
+        }
+
+        #userDropdown .uhead strong {
+            color: var(--text)
+        }
+
+        @media (min-width:901px) {
+            body.side-collapsed .sidebar {
+                width: 68px
+            }
+
+            body.side-collapsed .lbl,
+            body.side-collapsed .sidebar .uname,
+            body.side-collapsed .sidebar .chev {
+                display: none
+            }
+
+            body.side-collapsed .side-logo .full {
+                display: none
+            }
+
+            body.side-collapsed .side-logo .mini {
+                display: block
+            }
+
+            body.side-collapsed .nav-i {
+                justify-content: center;
+                padding: 11px 0
+            }
+
+            body.side-collapsed .sidebar .utrigger {
+                justify-content: center;
+                padding: 8px 0
+            }
+
+            body.side-collapsed .sidebar .umenu {
+                left: calc(100% + 20px);
+                bottom: 0
+            }
+        }
+
+        @media (max-width:900px) {
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                transform: translateX(-100%);
+                transition: transform .25s var(--ease)
+            }
+
+            body.side-open .sidebar {
+                transform: none;
+                box-shadow: 0 0 40px rgba(0, 0, 0, .45)
+            }
+        }
+
+        /* ================= BARRA SUPERIOR ================= */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            min-height: 64px;
+            padding: 0 28px;
+            gap: 14px;
+            background: var(--surface);
+            box-shadow: none;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-brand-container {
+            gap: 14px
+        }
+
+        .back,
+        .logo-container,
+        .header-titles {
+            display: none
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            display: grid;
+            place-items: center;
+            flex: none;
+            border: 0;
+            background: transparent;
+            color: var(--text);
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .icon-btn:hover {
+            background: var(--mint)
+        }
+
+        #btnTheme .i-sun {
+            display: none
+        }
+
+        body.theme-dark #btnTheme .i-moon {
+            display: none
+        }
+
+        body.theme-dark #btnTheme .i-sun {
+            display: block
+        }
+
+        .sys-title {
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+
+        .sys-title b {
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: -.01em
+        }
+
+        .ver-badge {
+            padding: 2px 9px;
+            border-radius: 999px;
+            background: var(--mint);
+            color: var(--leaf);
+            border: 1px solid color-mix(in srgb, var(--leaf) 35%, transparent);
+            font-size: .66rem;
+            font-weight: 700
+        }
+
+        .header-actions {
+            margin-left: auto;
+            gap: 16px;
+            flex-wrap: nowrap
+        }
+
+        .btn-header-container {
+            flex-wrap: nowrap
+        }
+
+        .lang-btn svg {
+            width: 16px;
+            height: 16px
+        }
+
+        .lang-btn span {
+            display: inline-flex
+        }
+
+        .date-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 16px;
+            height: 30px;
+            border-left: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+            font-size: .86rem;
+            font-weight: 500;
+            white-space: nowrap
+        }
+
+        .date-pill svg {
+            width: 20px;
+            height: 20px;
+            color: var(--text)
+        }
+
+        .sep {
+            width: 1px;
+            height: 26px;
+            background: var(--border)
+        }
+
+        /* indicador de usuarios activos ("En línea · N") llevado a la barra superior */
+        [data-hg-oculto] {
+            display: none !important
+        }
+
+        .tb-right .hg-presencia {
+            position: relative;
+            width: auto !important;
+            margin: 0 !important;
+            flex: none
+        }
+
+        .tb-right .hg-presencia .hg-pop {
+            position: absolute !important;
+            top: calc(100% + 10px) !important;
+            right: 0 !important;
+            left: auto !important;
+            bottom: auto !important;
+            transform: none !important;
+            z-index: 90
+        }
+
+        /* "Crear usuario" dentro del menú del usuario */
+        #userDropdown [data-hg-crear] {
+            display: flex !important;
+            align-items: center;
+            gap: 8px;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 10px 12px !important;
+            border: 0 !important;
+            border-radius: 10px !important;
+            background: transparent !important;
+            color: var(--text) !important;
+            font: inherit;
+            font-weight: 600;
+            font-size: .88rem;
+            text-align: left;
+            text-decoration: none;
+            cursor: pointer;
+            box-shadow: none !important
+        }
+
+        #userDropdown [data-hg-crear]:hover {
+            background: var(--mint) !important
+        }
+
+        @media (max-width:760px) {
+            header {
+                flex-direction: row;
+                align-items: center;
+                flex-wrap: wrap;
+                padding: 8px 14px
+            }
+
+            .header-actions {
+                width: auto;
+                flex-wrap: wrap
+            }
+
+            .sys-title b {
+                font-size: .92rem
+            }
+        }
+
+        @media (max-width:700px) {
+            .date-pill {
+                display: none
+            }
+        }
+
+        /* ================= CONTENIDO (más aire) ================= */
+        .container {
+            width: 100%;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 26px 32px 56px
+        }
+
+        @media (max-width:640px) {
+            .container {
+                padding: 18px 14px 40px
+            }
+        }
+
+        .reg-card {
+            background: transparent;
+            border: 0;
+            box-shadow: none;
+            padding: 0;
+            margin-bottom: 22px
+        }
+
+        #tituloForm {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap
+        }
+
+        .page-head {
+            display: flex;
+            align-items: stretch;
+            gap: 14px;
+            min-width: 0
+        }
+
+        .page-bar {
+            flex: none;
+            width: 6px;
+            border-radius: 4px;
+            background: var(--leaf)
+        }
+
+        .page-head h1 {
+            margin: 0;
+            font-size: 1.9rem;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            line-height: 1.15;
+            color: var(--text)
+        }
+
+        .page-head p {
+            margin: 4px 0 0;
+            font-size: .98rem;
+            color: var(--muted)
+        }
+
+        #btnAbrirRegistro {
+            padding: 14px 26px;
+            font-size: .92rem;
+            border-radius: 999px
+        }
+
+        .reg-panel {
+            margin-top: 20px;
+            padding: 22px 26px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            box-shadow: var(--shadow);
+        }
+
+        .reg-fila {
+            gap: 16px
+        }
+
+        /* Indicadores */
+        .dashboard-grid {
+            gap: 20px;
+            margin-bottom: 22px
+        }
+
+        .dash-card {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            column-gap: 18px;
+            row-gap: 2px;
+            align-items: center;
+            min-height: 112px;
+            padding: 20px 24px;
+            border: 1px solid var(--border);
+            border-left: 1px solid var(--border);
+            border-radius: 16px;
+        }
+
+        .dash-card.selected {
+            border-color: var(--c);
+            box-shadow: 0 0 0 2px var(--c), var(--shadow)
+        }
+
+        .dash-ico {
+            grid-row: 1 / 3;
+            width: 64px;
+            height: 64px;
+            border-radius: 18px;
+            display: grid;
+            place-items: center;
+            background: color-mix(in srgb, var(--c) 14%, var(--surface));
+            color: var(--c);
+        }
+
+        .dash-ico svg {
+            width: 30px;
+            height: 30px
+        }
+
+        .dash-card .title {
+            align-self: end;
+            font-size: .95rem;
+            font-weight: 700;
+            color: var(--text)
+        }
+
+        .dash-card .value {
+            align-self: start;
+            font-size: 2.3rem;
+            color: var(--text)
+        }
+
+        /* Barra de herramientas */
+        .filter-search-bar {
+            gap: 12px;
+            margin-bottom: 22px;
+            padding: 14px 18px;
+            justify-content: flex-start;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .filter-tools,
+        .filter-pills {
+            display: contents
+        }
+
+        .search-box {
+            order: 1;
+            flex: 1 1 360px;
+            min-width: 240px
+        }
+
+        .search-box input {
+            border-radius: 999px;
+            min-height: 46px;
+            font-size: .92rem;
+            background: var(--surface-2)
+        }
+
+        .pill-inhabilitados {
+            order: 2
+        }
+
+        .stock-menu {
+            order: 3
+        }
+
+        .pill-sep {
+            display: none
+        }
+
+        .pill-btn {
+            min-height: 46px;
+            padding: 8px 18px;
+            font-size: .84rem
+        }
+
+        .filter-search-bar .btn-excel {
+            order: 4;
+            min-height: 46px;
+            padding: 8px 20px;
+            font-size: .84rem;
+            background: var(--surface);
+            color: var(--leaf);
+            border: 1.5px solid var(--leaf);
+        }
+
+        .filter-search-bar .btn-excel:hover:not(:disabled) {
+            background: var(--mint)
+        }
+
+        @media (max-width:760px) {
+            .search-box {
+                flex-basis: 100%
+            }
+        }
+
+        /* Tabla */
+        .table-card {
+            padding: 0;
+            overflow: hidden;
+            border-radius: 16px
+        }
+
+        .table-hint {
+            padding: 16px 22px 0;
+            font-size: .8rem
+        }
+
+        .table-responsive {
+            margin-top: 14px;
+            border: 0;
+            border-radius: 0;
+            border-top: 1px solid var(--border);
+            max-height: 68vh
+        }
+
+        table {
+            font-size: .88rem
+        }
+
+        th {
+            background: var(--mint);
+            color: var(--pine);
+            padding: 15px 18px;
+            font-size: .8rem
+        }
+
+        td {
+            padding: 17px 18px;
+            vertical-align: middle
+        }
+
+        td:nth-child(3),
+        th:nth-child(3) {
+            min-width: 260px;
+            max-width: 480px
+        }
+
+        tr.clickable-row:hover,
+        tr.clickable-row:focus-visible {
+            background: var(--mint)
+        }
+
+        td:nth-child(1) strong {
+            font-variant-numeric: tabular-nums
+        }
+
+        td:nth-child(3) strong {
+            font-size: .9rem;
+            font-weight: 800
+        }
+
+        code {
+            font-size: .8rem
+        }
+
+        td:nth-child(8),
+        th:nth-child(8) {
+            text-align: center
+        }
+
+        /* Stock real: total centrado + desglose debajo */
+        td.stk {
+            text-align: center
+        }
+
+        .stk-box {
+            display: inline-block;
+            text-align: left;
+            min-width: 132px
+        }
+
+        .stk-box .stk-total {
+            display: block;
+            text-align: center;
+            font-size: 1.15rem
+        }
+
+        .stk-box .stk-det {
+            white-space: nowrap;
+            font-size: .74rem;
+            margin-top: 3px
+        }
+
+        /* Fecha de vencimiento como píldora (texto + color) */
+        .fv {
+            padding: 6px 16px;
+            border-radius: 999px;
+            font-size: .85rem
+        }
+
+        .fv-optimo {
+            background: var(--ok-soft)
+        }
+
+        .fv-warn,
+        .fv-urgente {
+            background: var(--warn-soft)
+        }
+
+        .fv-danger {
+            background: var(--red-soft)
+        }
+
+        /* Columna Acciones (visual: el clic en la fila abre el modal de siempre) */
+        .ver-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 18px;
+            border: 1px solid var(--border-strong);
+            border-radius: 999px;
+            background: var(--surface);
+            font-size: .82rem;
+            font-weight: 700;
+            color: var(--text);
+            transition: border-color .2s ease;
+        }
+
+        .ver-pill svg {
+            width: 16px;
+            height: 16px
+        }
+
+        tr.clickable-row:hover .ver-pill {
+            border-color: var(--leaf)
+        }
+
+        .paginacion {
+            margin: 0;
+            padding: 16px 22px;
+            border-top: 1px solid var(--border)
+        }

@@ -1,0 +1,229 @@
+        /* PARCHE-OFERTAS-MODAL-TAMANO (solo el modal de Ofertas) */
+        .hg-of-modal .hg-of-dialog.hgx-dlg {
+            width: min(94%, 1100px);
+            max-width: 1100px;
+            max-height: 92vh
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mhead {
+            padding: 26px 36px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-ico {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-ico svg {
+            width: 30px;
+            height: 30px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg #ofTitulo {
+            font-size: 2.1rem
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-x {
+            width: 48px;
+            height: 48px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-x svg {
+            width: 28px;
+            height: 28px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody {
+            padding: 28px 36px 30px
+        }
+
+        /* Rejilla: alinear arriba (Vigente hasta y Nota quedan a la misma altura) */
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody form {
+            align-items: start;
+            gap: 24px 28px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody label {
+            font-size: 1.3rem;
+            margin: 0 0 10px
+        }
+
+        /* Campos: el relleno izquierdo deja libre el icono */
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody .hgx-in>svg {
+            left: 20px;
+            width: 28px;
+            height: 28px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody .hgx-in input:not([type=checkbox]):not([type=radio]) {
+            height: 60px;
+            padding: 0 18px 0 68px;
+            border-radius: 16px;
+            font-size: 1.25rem
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody textarea {
+            height: 108px;
+            min-height: 108px;
+            padding: 16px 20px;
+            border-radius: 16px;
+            font-size: 1.25rem
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody #ofImagen {
+            padding: 10px 14px;
+            border-radius: 16px;
+            font-size: 1.05rem
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody #ofImagen::file-selector-button {
+            padding: 9px 20px;
+            font-size: .95rem
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-hint {
+            font-size: .92rem
+        }
+
+        /* Barra inferior */
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions {
+            margin-top: 8px;
+            padding-top: 24px;
+            gap: 16px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions button.hgx-hist {
+            width: 58px;
+            height: 58px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-hist svg {
+            width: 28px;
+            height: 28px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-hist::after {
+            font-size: 1rem;
+            padding: 11px 18px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-hist::before {
+            left: 22px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions button.hgx-del {
+            font-size: 1.2rem;
+            gap: 10px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hgx-del svg {
+            width: 24px;
+            height: 24px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions .hg-of-cancel {
+            height: 56px;
+            padding: 0 34px;
+            font-size: 1.2rem
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions #btnOferta {
+            height: 56px;
+            padding: 0 34px;
+            font-size: 1.2rem;
+            gap: 10px
+        }
+
+        .hg-of-modal .hg-of-dialog.hgx-dlg #btnOferta svg {
+            width: 24px;
+            height: 24px
+        }
+
+        /* Pantallas medianas: medidas intermedias */
+        @media(max-width:1100px) {
+            .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mhead {
+                padding: 20px 26px
+            }
+
+            .hg-of-modal .hg-of-dialog.hgx-dlg #ofTitulo {
+                font-size: 1.7rem
+            }
+
+            .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody {
+                padding: 22px 26px 24px
+            }
+
+            .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody label {
+                font-size: 1.1rem
+            }
+
+            .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody .hgx-in input:not([type=checkbox]):not([type=radio]) {
+                height: 54px;
+                padding-left: 60px;
+                font-size: 1.1rem
+            }
+
+            .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody .hgx-in>svg {
+                width: 24px;
+                height: 24px;
+                left: 18px
+            }
+
+            .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody textarea {
+                height: 96px;
+                min-height: 96px;
+                font-size: 1.1rem
+            }
+
+            .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions .hg-of-cancel,
+            .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions #btnOferta {
+                height: 50px;
+                padding: 0 26px;
+                font-size: 1.05rem
+            }
+
+            .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions button.hgx-hist {
+                width: 50px;
+                height: 50px
+            }
+
+            .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-actions button.hgx-del {
+                font-size: 1.05rem
+            }
+        }
+
+        /* Moviles: tamanos compactos */
+        @media(max-width:700px) {
+            .hg-of-modal .hg-of-dialog.hgx-dlg {
+                width: 96%
+            }
+
+            .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mhead {
+                padding: 16px 18px
+            }
+
+            .hg-of-modal .hg-of-dialog.hgx-dlg #ofTitulo {
+                font-size: 1.3rem
+            }
+
+            .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody {
+                padding: 18px
+            }
+
+            .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody label {
+                font-size: 1rem
+            }
+
+            .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody .hgx-in input:not([type=checkbox]):not([type=radio]) {
+                height: 48px;
+                padding-left: 54px;
+                font-size: 1rem
+            }
+
+            .hg-of-modal .hg-of-dialog.hgx-dlg .hg-of-mbody .hgx-in>svg {
+                width: 22px;
+                height: 22px;
+                left: 16px
+            }
+        }

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proveedores y devoluciones - GALERIA HIPERMARKET 1 C.A</title>
+  <meta name="theme-color" content="#f3f6f4">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/pwa/galerias-180.png">
+  <script defer src="assets/js/pwa/pwa.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/core/conexion.js"></script>
+  <script src="assets/js/cache/rol-cache.js"></script>
+
+  <link rel="stylesheet" href="assets/css/pages/proveedores.css">
+    <link rel="stylesheet" href="assets/css/pages/proveedores/elementos.css">
+</head>
+
+<body>
+  <script src="assets/js/pages/proveedores/tema.js"></script>
+  <div id="gate">Verificando sesión…</div>
+
+  <header>
+    <div class="hb">
+      <a class="back" href="index.html">← Inicio</a>
+      <img src="assets/images/logos/logo.png" alt="Hipergalerias" data-error="error">
+      <p>Proveedores y devoluciones</p>
+    </div>
+    <div class="ha">
+      <button class="lang" data-no-i18n data-click="cambiarIdioma" aria-label="Idioma / 语言">🌐 <b>中文</b></button>
+      <div class="user">
+        <button class="ut" id="ut" >
+          <span class="av" id="av">U</span><span id="un">…</span> ▾
+        </button>
+        <div class="um" id="um" hidden>
+          <button class="dg" data-click="salir">⎋ Cerrar sesión</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- NAVEGACIÓN POR PESTAÑAS -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="scan" data-click="irTab">
+        📷 Escáner y Decisión <span class="pill-cnt">F2</span>
+      </button>
+      <button class="tab" data-tab="averias" data-click="irTab-2">
+        📦 Averías y Destinos <span class="pill-cnt" id="badgePend">0</span>
+      </button>
+      <button class="tab" data-tab="dir" data-click="irTab-3">
+        🏢 Directorio de Políticas <span class="pill-cnt" id="badgeSinPol" hidden>0</span>
+      </button>
+    </nav>
+
+    <!-- PESTAÑA 1: ESCÁNER Y DECISIÓN -->
+    <div id="pane-scan" class="pane active">
+      <section class="card">
+        <h2 class="ct">📷 Consultar producto por escáner o código</h2>
+        <div class="sc">
+          <div class="sc-wrap">
+            <input id="q" placeholder="Escanea el código de barras (o escribe código / descripción)…" autocomplete="off"
+              autofocus>
+            <button type="button" class="sc-clear" id="qClear" title="Limpiar">✕</button>
+          </div>
+          <button class="btn" id="bb" data-layout="bb">Buscar</button>
+        </div>
+        <p class="mu" data-layout="mu">El lector escribe el código y envía Enter automáticamente. Presiona
+          <b>F2</b> desde cualquier pestaña para volver aquí.
+        </p>
+      </section>
+
+      <div id="res">
+        <div class="card" data-layout="card">
+          <div data-layout="div">📦</div>
+          <b data-layout="b">Listo para escanear mercancía de Piso de Venta</b>
+          <p class="mu" data-layout="mu-2">Pasa el artículo por el lector para ver su último
+            proveedor sombreado en verde, confirmar si acepta devolución o canalizarlo a uso interno.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PESTAÑA 2: BANDEJA DE AVERÍAS Y DESTINOS INTERNOS -->
+    <div id="pane-averias" class="pane">
+      <div class="kp">
+        <div class="k p">
+          <div><span class="mu">RECLAMOS PENDIENTES</span><b id="kp">0</b><span class="mu">En espera de cambio /
+              N/C</span></div>
+          <span data-layout="span">⏳</span>
+        </div>
+        <div class="k i">
+          <div><span class="mu">CANALIZADOS INTERNO</span><b id="ki">0</b><span class="mu">Cava, cocinas, desc. o
+              merma</span></div>
+          <span data-layout="span">🏭</span>
+        </div>
+        <div class="k">
+          <div><span class="mu">RECLAMOS PROCESADOS</span><b id="kc">0</b><span class="mu">Compensados /
+              Resueltos</span></div>
+          <span data-layout="span">✅</span>
+        </div>
+      </div>
+
+      <section class="card">
+        <div
+          data-layout="div-2">
+          <h2 class="ct" data-layout="ct">📦 Registro operativo de mercancía</h2>
+          <button class="btn" data-click="abrirAveria">+ Registrar avería o destino interno</button>
+        </div>
+
+        <div class="chips" id="avChips">
+          <button class="chip on" data-f="todos">Todos</button>
+          <button class="chip" data-f="pend">⏳ Pendientes reclamo</button>
+          <button class="chip" data-f="interno">🏭 Uso interno / Merma</button>
+          <button class="chip" data-f="done">✅ Resueltos</button>
+        </div>
+
+        <div class="tw">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Producto y evidencia</th>
+                <th>Cant.</th>
+                <th>Destino / Proveedor</th>
+                <th>Modalidad / Ruta</th>
+                <th>Motivo / Pasillo</th>
+                <th>Estatus</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="ta"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- PESTAÑA 3: DIRECTORIO DE POLÍTICAS -->
+    <div id="pane-dir" class="pane">
+      <section class="card">
+        <h2 class="ct">🏢 Directorio de proveedores <span class="mu" id="np"></span></h2>
+        <div class="fl">
+          <div>
+            <label>🔍 Empresa, RIF, código o contacto</label>
+            <input id="bd" placeholder="Ej. Milano, Drolanca, Pepsi, 298…">
+          </div>
+          <div>
+            <label>🏷️ Filtro rápido por política</label>
+            <select id="fm">
+              <option value="todos">Todos los proveedores</option>
+              <option value="__hist">🔥 Prioridad: Con devoluciones en Posline y sin política</option>
+              <option value="__sin">⚠ Todos los que no tienen política</option>
+              <option value="__ok">✅ Solo los que aceptan devolución</option>
+            </select>
+          </div>
+        </div>
+        <div class="tw">
+          <table class="tdir">
+            <thead>
+              <tr>
+                <th>Código / RIF</th>
+                <th>Razón social</th>
+                <th>Política de devolución</th>
+                <th title="Devoluciones registradas en Posline (motivo 15)">Historial Posline</th>
+                <th>Condiciones</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tp"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="ov" id="ov">
+    <div class="mc" id="mc"></div>
+  </div>
+  <div id="th"></div>
+
+  <script src="assets/js/pages/proveedores/principal.js"></script>
+  <script src="assets/js/core/sesion-usuario.js"></script>
+  <script src="assets/js/core/i18n.js"></script>
+    <script src="assets/js/pages/proveedores/eventos.js"></script>
+</body>
+
+</html>

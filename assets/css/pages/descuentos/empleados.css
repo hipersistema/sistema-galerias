@@ -1,0 +1,10 @@
+        /* PARCHE-AJUSTES-2-ASIGNACION */
+        /* Búsqueda a la izquierda; fechas + "Ver todo" a la derecha */
+        .filt .dr {
+            margin-left: auto
+        }
+
+        /* Pestañas inyectadas por otros scripts (Análisis): mismo formato que las demás */
+        .sidebar .tab .ic {
+            flex: none
+        }

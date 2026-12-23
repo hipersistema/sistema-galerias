@@ -1,0 +1,130 @@
+        /* Header igual al index: idioma | En línea | fecha | luna */
+        header {
+            height: auto;
+            min-height: 64px;
+            padding: 8px 28px;
+            border-bottom: 1px solid var(--line);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        header .hright {
+            gap: 16px;
+            flex-wrap: nowrap;
+            align-items: center;
+            font-size: .86rem;
+            font-weight: 500
+        }
+
+        header .hright>* {
+            order: 2
+        }
+
+        /* Orden visual (sin tocar el JS que inyecta "En línea") */
+        header .hright .lang-btn {
+            order: 1
+        }
+
+        header .hright .hg-presencia {
+            order: 2
+        }
+
+        header .hright>.lang-btn+.sep {
+            order: 3
+        }
+
+        header .hright .topdate {
+            order: 4
+        }
+
+        header .hright>.topdate+.sep {
+            order: 5
+        }
+
+        header .hright #btnTheme {
+            order: 6
+        }
+
+        /* Idioma */
+        header .hright .lang-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 40px;
+            padding: 0 14px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--card);
+            color: var(--text);
+            font-size: .86rem;
+            font-weight: 700;
+            box-shadow: none;
+        }
+
+        header .hright .lang-btn:hover {
+            border-color: var(--g);
+            box-shadow: 0 0 0 3px rgba(46, 125, 50, .15)
+        }
+
+        header .hright .lang-btn svg {
+            width: 16px;
+            height: 16px
+        }
+
+        header .hright .lang-btn span {
+            display: inline-flex
+        }
+
+        header .hright .hg-presencia {
+            position: relative;
+            width: auto !important;
+            margin: 0 !important;
+            flex: none
+        }
+
+        /* Fecha y separadores */
+        header .hright .topdate {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: .86rem;
+            font-weight: 500;
+            white-space: nowrap
+        }
+
+        header .hright .topdate svg {
+            width: 24px;
+            height: 24px;
+            color: var(--text)
+        }
+
+        header .hright .sep {
+            display: block;
+            flex: none;
+            width: 1px;
+            height: 26px;
+            background: var(--line)
+        }
+
+        /* Luna / sol */
+        header .hright #btnTheme {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px
+        }
+
+        header .hright #btnTheme svg {
+            width: 20px;
+            height: 20px
+        }
+
+        @media(max-width:900px) {
+            header .hright .sep {
+                display: none
+            }
+        }
+
+        @media(max-width:560px) {
+            header .hright {
+                gap: 8px
+            }
+        }

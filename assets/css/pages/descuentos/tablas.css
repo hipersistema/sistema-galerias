@@ -1,0 +1,45 @@
+        /* PARCHE-TABLAS-COMPACTAS: RRHH DESC sin scroll horizontal */
+        #tab-rrhh .tw table {
+            font-size: .84rem
+        }
+
+        #tab-rrhh .tw th,
+        #tab-rrhh .tw td {
+            padding: 9px 10px;
+            white-space: normal;
+            line-height: 1.25
+        }
+
+        #tab-rrhh .tw th {
+            font-size: .78rem;
+            line-height: 1.2
+        }
+
+        #tab-rrhh #tablaRrhh td:first-child {
+            white-space: nowrap
+        }
+
+        #tab-rrhh .tw .badge {
+            padding: 3px 9px;
+            font-size: .7rem
+        }
+
+        #tab-rrhh .tw .saldo,
+        #tab-rrhh .tw .count {
+            padding: 2px 8px;
+            font-size: .8rem;
+            white-space: nowrap
+        }
+
+        #tab-rrhh .tw .btn-sm {
+            padding: 6px 10px;
+            font-size: .74rem;
+            white-space: normal;
+            text-align: left;
+            line-height: 1.2;
+            margin: 1px 0
+        }
+
+        #tab-rrhh .hist-sub {
+            max-width: 220px
+        }

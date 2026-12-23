@@ -1,0 +1,71 @@
+        /* HG-REVISADOS */
+        .vista-tabs {
+            display: flex;
+            gap: 6px;
+            width: max-content;
+            max-width: 100%;
+            margin: 0 0 14px;
+            padding: 5px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            box-shadow: var(--shadow-sm)
+        }
+
+        .vista-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 40px;
+            padding: 8px 22px;
+            border: 0;
+            border-radius: 999px;
+            background: transparent;
+            color: var(--muted);
+            font-size: .86rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color .2s ease, color .2s ease, transform .12s ease
+        }
+
+        .vista-tab:hover:not(.active) {
+            background: var(--mint);
+            color: var(--text)
+        }
+
+        .vista-tab:active {
+            transform: scale(.97)
+        }
+
+        .vista-tab.active {
+            background: var(--leaf);
+            color: #fff
+        }
+
+        .tab-count {
+            padding: 1px 9px;
+            border-radius: 10px;
+            background: var(--neutral-soft);
+            color: var(--muted);
+            font-size: .74rem
+        }
+
+        .vista-tab.active .tab-count {
+            background: rgba(255, 255, 255, .25);
+            color: #fff
+        }
+
+        .fv-dest {
+            display: block;
+            margin-top: 5px;
+            font-size: .72rem;
+            font-weight: 700;
+            color: var(--ok)
+        }
+
+        .filter-search-bar #btnRevisarLote {
+            order: 4;
+            min-height: 46px;
+            padding: 8px 20px;
+            font-size: .84rem
+        }

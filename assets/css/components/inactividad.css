@@ -1,0 +1,11 @@
+@keyframes hgDown{from{transform:translateY(-100%)}}
+#hgIdle{position:fixed;top:0;left:0;right:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;padding:12px 20px 16px;background:linear-gradient(90deg,#f4b400,#f59e0b);color:#2b1d00;font:600 14px/1.35 Inter,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:hgDown .35s cubic-bezier(.22,.8,.3,1)}
+#hgIdle b{font-size:15px}#hgIdle small{display:block;font-weight:500;opacity:.8}
+#hgIdle button{border:0;border-radius:99px;padding:9px 20px;font:700 14px Inter,system-ui,sans-serif;background:#123e1b;color:#fff;cursor:pointer}
+#hgIdle button:hover{background:#166534}
+#hgIdle .bar{position:absolute;left:0;bottom:0;height:5px;width:100%;background:rgba(0,0,0,.15)}
+#hgIdle .bar u{display:block;height:100%;width:100%;background:#123e1b;transition:width 1s linear}
+@media(max-width:600px){#hgIdle{padding:10px 14px 14px;gap:10px;text-align:center}#hgIdle>div{flex:1 1 180px;min-width:0}#hgIdle button{width:100%;max-width:260px}}
+@media(prefers-reduced-motion:reduce){#hgIdle{animation:none}}
+
+[data-layout="inactividad-icono-aviso"] { font-size:22px; }

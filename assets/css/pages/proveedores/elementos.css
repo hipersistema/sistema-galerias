@@ -1,0 +1,35 @@
+[data-layout="bb"] { min-height:50px;padding:0 24px;font-size:.92rem }
+[data-layout="mu"] { margin:8px 0 0 }
+[data-layout="card"] { text-align:center;padding:34px 20px;border-style:dashed }
+[data-layout="div"] { font-size:2.2rem;margin-bottom:6px }
+[data-layout="b"] { color:var(--pine);font-size:1rem }
+[data-layout="mu-2"] { max-width:520px;margin:6px auto 0 }
+[data-layout="span"] { font-size:1.7rem }
+[data-layout="div-2"] { display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px }
+[data-layout="ct"] { margin:0 }
+
+[data-layout="proveedores-estado"] { text-align:center;padding:24px; }
+
+[data-layout="proveedores-coincidencias"] { margin-top:10px; }
+
+[data-layout="proveedores-alternativa"] { font-size:.78rem;font-weight:800; }
+
+[data-layout="proveedores-acciones"] { white-space:nowrap; }
+
+[data-layout="proveedores-cabecera"] { display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap; }
+
+[data-layout="proveedores-titulo"] { font-size:1.32rem;margin:0; }
+
+[data-layout="proveedores-codigo"] { margin-top:3px; }
+
+[data-layout="proveedores-detalle"] { flex:1; }
+
+[data-layout="proveedores-ajustes"] { margin:0 0 12px; }
+
+[data-layout="proveedores-nombre"] { margin:0; }
+
+[data-layout="proveedores-contacto"] { margin:6px 0 2px; }
+
+[data-layout="proveedores-evidencia"] { max-width:100%;max-height:70vh;border-radius:10px;margin-top:10px; }
+
+[data-layout="proveedores-foto"] { max-height:80px;border-radius:8px; }

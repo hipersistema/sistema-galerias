@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auditoría - GALERIA HIPERMARKET 1 C.A</title>
+  <meta name="theme-color" content="#f3f6f4">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/pwa/galerias-180.png">
+  <script defer src="assets/js/pwa/pwa.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/core/conexion.js"></script>
+  <script src="assets/js/cache/rol-cache.js"></script>
+
+  <link rel="stylesheet" href="assets/css/pages/auditoria.css">
+    <link rel="stylesheet" href="assets/css/pages/auditoria/elementos.css">
+</head>
+
+<body>
+  <div id="gate">Verificando permisos…</div>
+  <header>
+    <div class="hl">
+      <a class="back" href="index.html">← Inicio</a>
+      <img src="assets/images/logos/logo.png" alt="Hipergalerias" data-error="error">
+      <h1>Auditoría del sistema</h1>
+    </div>
+    <div class="hr"><button type="button" class="lang-btn" data-no-i18n data-click="cambiarIdioma" title="Idioma / 语言"
+        aria-label="Idioma / 语言"><span aria-hidden="true">🌐</span><b>中文</b></button><span class="chip"
+        id="quien">…</span><button class="btn o" id="tema" aria-label="Cambiar tema">🌙</button></div>
+  </header>
+
+  <main>
+    <section class="kpis">
+      <div class="kpi"><span class="ki">📅</span>
+        <div><small>Cambios hoy</small><b id="kHoy">–</b></div>
+      </div>
+      <div class="kpi"><span class="ki">📈</span>
+        <div><small>Últimos 7 días</small><b id="kSem">–</b></div>
+        <div class="spark" id="spark"></div>
+      </div>
+      <div class="kpi c" id="kCritCard" title="Filtrar pendientes"><span class="ki">🔔</span>
+        <div><small>Críticos y avisos sin revisar</small><b id="kCrit">–</b></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="qk"><button class="q on" data-q="">Todo</button><button class="q" data-q="hoy">Hoy</button><button
+          class="q" data-q="7">Últimos 7 días</button><button class="q" data-q="pend">⏳ Pendientes</button></div>
+      <div class="filters">
+        <div><label for="fDesde">Desde</label><input type="date" id="fDesde"></div>
+        <div><label for="fHasta">Hasta</label><input type="date" id="fHasta"></div>
+        <div><label for="fMod">Módulo</label><select id="fMod">
+            <option value="">Todos</option>
+            <option value="Recepción y Fechas">Recepción de Producto</option>
+            <option value="Descuentos">Descuentos a empleados</option>
+            <option value="Recetario">Recetario y costos</option>
+          </select></div>
+        <div><label for="fTabla">Qué se modificó</label><select id="fTabla"></select></div>
+        <div><label for="fAcc">Acción</label><select id="fAcc">
+            <option value="">Todas</option>
+            <option value="insert">Creación</option>
+            <option value="update">Modificación</option>
+            <option value="delete">Eliminación</option>
+            <option value="evento">Evento</option>
+          </select></div>
+        <div><label for="fSev">Importancia</label><select id="fSev">
+            <option value="">Todas</option>
+            <option value="critico">Crítico</option>
+            <option value="aviso">Atención</option>
+            <option value="info">Normal</option>
+          </select></div>
+        <div><label for="fTxt">Usuario o dato</label><input id="fTxt" placeholder="usuario, cédula, código…"
+            autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="fPend"> Solo pendientes de revisar</label>
+        <button class="btn" id="bBuscar">Buscar</button>
+        <button class="btn o" id="bLimpiar">Limpiar</button>
+        <button class="btn o" id="bExcel" data-layout="bExcel">📥 Exportar a Excel</button>
+      </div>
+    </section>
+
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Usuario</th>
+            <th>Módulo</th>
+            <th>Acción</th>
+            <th>Movimiento</th>
+            <th>Importancia</th>
+            <th>Revisión</th>
+          </tr>
+        </thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+    <div class="pg" id="pg"></div>
+  </main>
+
+  <div class="ov" id="ov">
+    <div class="card" id="card" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <script src="assets/js/pages/auditoria.js"></script>
+  <script src="assets/js/core/sesion-usuario.js"></script>
+  <script src="assets/js/core/i18n.js"></script>
+    <script src="assets/js/pages/auditoria/eventos.js"></script>
+</body>
+
+</html>
