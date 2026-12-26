@@ -127,6 +127,7 @@
         const perfilesOperativos={sistemas:['Sistemas','系统管理'],almacen:['Almacén','仓库'],jefe_almacen:['Sup. Almacén','仓库主管'],pasillero:['Pasillero','过道管理员'],asist_farmacia:['Asist.Farmacia','药房助理'],supervisora_caja:['Supervisora de Caja','收银主管'],seguridad:['Seguridad','保安'],supervisor:['Supervisor','主管'],cajera:['Cajera','收银员'],promotora:['Promotora','促销员'],vendedora:['Vendedora','销售员']};
         function currentTitleKey(){ return activeTab==='transfer'?'tTransfer':activeTab==='me'?'tMe':activeTab==='tasks'?'tTasks':activeTab==='cart'?'tCart':activeTab==='scan'&&user?'scanTitle':'title'; }
         function applyLang() {
+            window.tourCarrito?.actualizar();
             window.hgEgress?.traducir(lang);
             document.documentElement.lang = lang;
             $('btnTheme').setAttribute('aria-label', lang === 'zh' ? '切换浅色和深色主题' : 'Cambiar entre tema claro y oscuro');
@@ -227,6 +228,7 @@
             finally { $('lBtn').disabled = false; }
         };
         async function resetSession() {
+            window.tourCarrito?.limpiar();
             nameCache.clear();
             closeNameSearch();
             window.hgAvisos?.limpiar();
@@ -245,7 +247,7 @@
         function selectTab(n) {
             if(n==='transfer'&&!esAlmacen())return;
             if ((n==='cart' && !canFeatures()) || (n==='tasks' && !canTasks())) return;
-            if(n!==activeTab) closeNameSearch();
+            if(n!==activeTab){closeNameSearch();window.tourCarrito?.cerrar();}
             document.querySelectorAll('nav button').forEach(b=>{ const on=b.dataset.tab===n; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); });
             ['scan','cart','tasks','transfer','me'].forEach(k=>$('tab-'+k).classList.toggle('hide',k!==n));
             if(n!==activeTab){finishCartConfirm(false);stopCam(); ++tabVersion; activeTab=n; lastCode=''; lastAt=0; $('cartScanStatus').textContent='';}
@@ -258,6 +260,7 @@
                 stopTaskAlert();
             }
             applyLang(); if(n==='cart'){ loadCart(); loadSent(); } if(n==='tasks'){loadTasks();loadNotices();} else syncTaskAlert(); window.scrollTo(0,0);
+            if(n==='cart')window.tourCarrito?.bienvenida();
         }
         document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
             const avisar=b.id==='cuentaNav'&&b.classList.contains('pushPendiente');

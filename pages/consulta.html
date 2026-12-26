@@ -179,6 +179,7 @@
                     <div class="row"><span data-i18n="personName"></span><span id="meName"></span></div>
                     <div class="row"><span data-i18n="account"></span><span id="meEmail"></span></div>
                     <div class="row"><span data-i18n="role"></span><span id="meRole"></span></div>
+                    <button id="cartTutorial" type="button" class="btn ghost" hidden></button>
                     <a class="btn ghost" id="instalarApp" href="instalar.html" data-i18n="installApp" hidden></a>
                 </div>
                 <div id="pushPanel" class="card" hidden tabindex="-1" aria-labelledby="pushTitulo">
@@ -243,6 +244,21 @@
         </nav>
     </section>
 
+    <dialog id="cartTour" aria-labelledby="tourTitle" aria-describedby="tourText">
+        <div id="tourSpot" aria-hidden="true"></div>
+        <section id="tourPanel">
+            <div class="tour-heading">
+                <span id="tourProgress"></span>
+                <button type="button" id="tourExit"></button>
+            </div>
+            <h2 id="tourTitle" tabindex="-1"></h2>
+            <p id="tourText"></p>
+            <div class="tour-actions">
+                <button type="button" class="btn ghost" id="tourBack"></button>
+                <button type="button" class="btn" id="tourNext"></button>
+            </div>
+        </section>
+    </dialog>
     <dialog id="cartConfirm" aria-labelledby="cartConfirmTitle">
         <div class="cart-heading"><h2 id="cartConfirmTitle" tabindex="-1"></h2><button type="button" id="cartClose" data-i18n="cancel"></button></div>
         <div id="cartReview"></div>
@@ -270,6 +286,7 @@
     <script src="assets/js/services/consulta-datos.js"></script>
     <script src="assets/js/pages/consulta/principal.js"></script>
     <script src="assets/js/modules/carrito/carrito.js"></script>
+    <script src="assets/js/modules/carrito/tutorial.js"></script>
     <script src="assets/js/pages/consulta/inicio.js"></script>
     <script src="assets/js/modules/impresion/habladores.js?v=etiqueta80x40-1"></script>
     <script src="assets/js/modules/notificaciones/alarmas.js"></script>

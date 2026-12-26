@@ -106,6 +106,7 @@
         panel.prepararConsolidado();
       }
       if(api.preparar)dlg.show();else dlg.showModal();
+      window.hgAvisosTransfer?.alAbrir();
       historial=false;
       ejecutar(()=>permisos.administrador?panel.abrir('pendientes',true):lista(),permisos.administrador);
       timer=setInterval(()=>{

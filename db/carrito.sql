@@ -14,6 +14,7 @@ create table if not exists hg_transfer.envios_carrito (
   primary key(usuario,clave), unique(tipo,referencia)
 );
 revoke all on hg_transfer.envios_carrito from public,anon,authenticated;
+alter table hg_transfer.envios_carrito add column if not exists impresion_conjunta uuid;
 
 create or replace function public.hg_carrito(accion text, datos jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path='' as $$
@@ -24,12 +25,15 @@ declare
   linea jsonb; c public.impresion_carrito; anterior hg_transfer.envios_carrito;
   f int; n int; u text; cop int; resultado jsonb; productos jsonb:='[]'; lista jsonb:='[]';
   ids uuid[]:='{}'; solicitud uuid; num bigint; total_copias bigint:=0;
+  almacen uuid[]:='{}'; imprimir uuid[]:='{}'; mixto boolean:=tipo='mixto';
+  nota_impresion text:=nullif(trim(datos->>'nota_impresion'),'');
 begin
   select * into acceso from hg_transfer.accesos where id=uid;
   if accion is null or not found or acceso.preparar or public.tiene_rol(array['admin','supervisor','empleado']::text[]) is not true then
     raise exception 'acceso';
   end if;
-  if tipo='impresion' and acceso.perfil in ('pasillero','asist_farmacia','supervisora_caja','seguridad') then nota:=null;end if;
+  if tipo='impresion' then nota_impresion:=nota;end if;
+  if acceso.perfil in ('pasillero','asist_farmacia','supervisora_caja','seguridad') then nota_impresion:=null;end if;
   if accion='listar' then
     with lecturas as (
       select distinct on (r.datos->>'codigo') r.datos->>'codigo' codigo,
@@ -46,7 +50,8 @@ begin
         case when l.creado_en is not null then l.stock else i.dato->'almacenes' end stock,
         coalesce(l.creado_en,e.corte) stock_fecha,
         a.nombre_producto,a.presentacion,a.precio_usd,a.precio_bs,
-        a.copias,a.cantidad,a.agregado_en,a.actualizado_en,hg_transfer.factor(a.codigo_producto) factor,
+        a.copias,a.cantidad,case when a.unidad is null then 0 else a.cantidad end cantidad_pedido,
+        a.agregado_en,a.actualizado_en,hg_transfer.factor(a.codigo_producto) factor,
         a.unidad='empaque' and a.factor_empaque is distinct from hg_transfer.factor(a.codigo_producto) cambio_empaque,
         coalesce(a.unidad,case when hg_transfer.factor(a.codigo_producto)>1 then 'empaque' else 'unidad' end) unidad
       from public.impresion_carrito a
@@ -96,7 +101,7 @@ begin
       insert into public.impresion_carrito(usuario_id,codigo_producto,codigo_barras,nombre_producto,presentacion,
         precio_usd,precio_bs,tasa,copias,cantidad,unidad,factor_empaque)
       select uid,a.codigo_producto,a.codigo_barras,a.nombre_producto,a.presentacion,a.precio_usd,a.precio_bs,
-        a.tasa,a.copias,a.cantidad,a.unidad,a.factor_empaque
+        a.tasa,a.copias,a.cantidad,case when tipo='impresion' and acceso.solicitar then null else a.unidad end,a.factor_empaque
       from jsonb_populate_recordset(null::public.impresion_carrito,anterior.productos) a
       on conflict(usuario_id,codigo_producto) do nothing;
     elsif tipo='impresion' then
@@ -123,11 +128,17 @@ begin
   end if;
   if accion not in ('guardar','enviar') or jsonb_typeof(seleccion) is distinct from 'array' or jsonb_array_length(seleccion)<1 then raise exception 'seleccion';end if;
   if accion='enviar' then
-    if clave_envio is null or tipo is null or tipo not in ('impresion','transferencia') or length(nota)>500 then raise exception 'seleccion';end if;
+    if clave_envio is null or tipo is null or tipo not in ('impresion','transferencia','mixto') or length(nota)>500 then raise exception 'seleccion';end if;
+    if mixto and acceso.solicitar is not true then raise exception 'acceso';end if;
+    if mixto and length(nota_impresion)>500 then raise exception 'seleccion';end if;
     if tipo='transferencia' and (not acceso.solicitar or jsonb_array_length(seleccion)>200) then raise exception 'acceso';end if;
     select * into anterior from hg_transfer.envios_carrito e where e.usuario=uid and e.clave=clave_envio;
     if found then
-      if anterior.tipo<>tipo or anterior.seleccion<>seleccion then raise exception 'duplicado';end if;
+      if (case when anterior.impresion_conjunta is not null then 'mixto' else anterior.tipo end)<>tipo or anterior.seleccion<>seleccion then raise exception 'duplicado';end if;
+      if mixto then
+        select numero into num from public.impresion_solicitudes where id=anterior.impresion_conjunta;
+        return jsonb_build_object('tipo','transferencia','referencia',anterior.referencia,'impresion',num);
+      end if;
       if tipo='impresion' then select numero into num from public.impresion_solicitudes where id=anterior.referencia::uuid;end if;
       return jsonb_build_object('tipo',tipo,'referencia',anterior.referencia,'numero',num);
     end if;
@@ -138,32 +149,57 @@ begin
     f:=hg_transfer.factor(c.codigo_producto);
     n:=(linea->>'cantidad')::int;u:=linea->>'unidad';cop:=(linea->>'copias')::int;
     if n is null or cop is null or u is null or u not in ('unidad','empaque') then raise exception 'seleccion';end if;
+    total_copias:=total_copias+cop;
+    if accion='enviar' and mixto then
+      if n<0 or cop<0 or (n=0 and cop=0) then raise exception 'seleccion';end if;
+      if n>0 then almacen:=array_append(almacen,c.id);end if;
+      if cop>0 then imprimir:=array_append(imprimir,c.id);end if;
+      if n=0 then n:=1;u:='unidad';end if;
+      if cop=0 then cop:=1;end if;
+    end if;
     if u='empaque' and (f is null or f<=1 or f is distinct from (linea->>'factor')::int) then raise exception 'factor';end if;
     update public.impresion_carrito set cantidad=n,unidad=u,factor_empaque=f,copias=cop,actualizado_en=clock_timestamp()
       where id=c.id returning * into c;
-    ids:=array_append(ids,c.id);total_copias:=total_copias+cop;
+    ids:=array_append(ids,c.id);
     lista:=lista||jsonb_build_array(jsonb_build_object('id',c.id,'actualizado_en',c.actualizado_en));
     productos:=productos||jsonb_build_array(to_jsonb(c));
   end loop;
   if accion='guardar' then return lista;end if;
-  if tipo='transferencia' then
+  if mixto then
+    if cardinality(almacen) not between 1 and 200 or cardinality(imprimir)=0 then raise exception 'seleccion';end if;
+  elsif tipo='transferencia' then almacen:=ids;
+  else imprimir:=ids;end if;
+  if cardinality(almacen)>0 then
     if exists(select from hg_transfer.pedidos where solicitante=uid and clave=clave_envio) then raise exception 'duplicado';end if;
     select jsonb_agg(jsonb_build_object('codigo',a.codigo_producto,'nombre',a.nombre_producto,'cantidad',a.cantidad,
       'unidad',a.unidad,'factor',a.factor_empaque,'codigo_barras',nullif(trim(a.codigo_barras),a.codigo_producto)) order by a.agregado_en,a.id) into lista
-    from public.impresion_carrito a where a.usuario_id=uid and a.id=any(ids);
+    from public.impresion_carrito a where a.usuario_id=uid and a.id=any(almacen);
     resultado:=public.hg_transferencias('enviar',jsonb_build_object('clave',clave_envio,'productos',lista,'nota',nota));
     ref:=resultado->>'id';
-  else
+  end if;
+  if cardinality(imprimir)>0 then
     insert into public.impresion_solicitudes(solicitado_por,estado,total_productos,total_copias,orden_impresion,observaciones)
-      values(uid,'pendiente',cardinality(ids),total_copias,'agrupado',nota) returning id,numero into solicitud,num;
+      values(uid,'pendiente',cardinality(imprimir),total_copias,'agrupado',nota_impresion) returning id,numero into solicitud,num;
     insert into public.impresion_solicitudes_detalle(solicitud_id,codigo_producto,codigo_barras,nombre_producto,presentacion,precio_usd,precio_bs,tasa,copias,posicion)
       select solicitud,a.codigo_producto,a.codigo_barras,a.nombre_producto,a.presentacion,a.precio_usd,a.precio_bs,a.tasa,a.copias,
-        row_number() over(order by a.agregado_en,a.id)::int from public.impresion_carrito a where a.usuario_id=uid and a.id=any(ids);
-    ref:=solicitud::text;
+        row_number() over(order by a.agregado_en,a.id)::int from public.impresion_carrito a where a.usuario_id=uid and a.id=any(imprimir);
+    if not mixto then ref:=solicitud::text;end if;
   end if;
-  insert into hg_transfer.envios_carrito values(uid,clave_envio,tipo,ref,seleccion,productos);
+  if mixto then
+    insert into hg_transfer.envios_carrito(usuario,clave,tipo,referencia,seleccion,productos,impresion_conjunta)
+      select uid,clave_envio,'transferencia',ref,seleccion,jsonb_agg(p),solicitud
+      from jsonb_array_elements(productos) p where (p->>'id')::uuid=any(almacen);
+    insert into hg_transfer.envios_carrito(usuario,clave,tipo,referencia,seleccion,productos)
+      select uid,gen_random_uuid(),'impresion',solicitud::text,seleccion,jsonb_agg(p)
+      from jsonb_array_elements(productos) p where (p->>'id')::uuid=any(imprimir);
+    resultado:=jsonb_build_object('tipo','transferencia','referencia',ref,'impresion',num);
+  else
+    insert into hg_transfer.envios_carrito(usuario,clave,tipo,referencia,seleccion,productos)
+      values(uid,clave_envio,tipo,ref,seleccion,productos);
+    resultado:=jsonb_build_object('tipo',tipo,'referencia',ref,'numero',num);
+  end if;
   delete from public.impresion_carrito where usuario_id=uid and id=any(ids);
-  return jsonb_build_object('tipo',tipo,'referencia',ref,'numero',num);
+  return resultado;
 end $$;
 revoke all on function public.hg_carrito(text,jsonb) from public,anon;
 grant execute on function public.hg_carrito(text,jsonb) to authenticated;

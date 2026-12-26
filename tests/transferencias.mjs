@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {baseTemporal} from './transferencias-base.mjs';
 const require=createRequire(import.meta.url);
-const {db,admin,piso,uno,dos,otro,rpc,cesta,avisos}=await baseTemporal();
+const {db,admin,piso,uno,dos,otro,rpc,cesta,avisos,bienvenida}=await baseTemporal();
 await db.exec(`
 create function public.impresion_carrito_agregar(uuid,int) returns uuid language sql security definer as $$
 insert into public.impresion_carrito(usuario_id,codigo_producto,nombre_producto,precio_usd,precio_bs,tasa,copias)
@@ -168,7 +168,7 @@ try{
   assert.equal((await roles(admin))[nuevo],'almacen');
   assert.equal((await rpc(nuevo,'permisos')).preparar,true);
   await assert.rejects(cesta(nuevo,'listar'),/acceso/);
-  async function cuenta(id,width){
+  async function cuenta(id,width,tutorial=false){
     const page=await browser.newPage({viewport:{width,height:720},serviceWorkers:'block',locale:'es-VE',timezoneId:'America/Caracas'});
     page.setDefaultTimeout(4000);
     page.on('pageerror',e=>console.error('Navegador:',e.message));
@@ -178,11 +178,15 @@ try{
     await page.exposeFunction('cesta',({accion,datos})=>cesta(id,accion,datos));
     await page.exposeFunction('destinatarios',()=>destinatarios(id));
     await page.exposeFunction('avisosTransfer',()=>avisos(id));
+    await page.exposeFunction('avisosCarrito',()=>tutorial?bienvenida(id):false);
     await page.addInitScript(({id,rol})=>{
       window.tonos=[];
+      window.voces=new Set();
       const iniciar=OscillatorNode.prototype.start;
       OscillatorNode.prototype.start=function(...args){
         window.tonos.push(this.frequency.value);
+        window.voces.add(this);
+        this.addEventListener('ended',()=>window.voces.delete(this),{once:true});
         return iniciar.apply(this,args);
       };
       const intervalo=window.setInterval;
@@ -193,7 +197,7 @@ try{
       const perfil={rol,nombre_visible:'Prueba'};
       const q=new Proxy({then:f=>f({data:[]}),maybeSingle:async()=>({data:perfil})},{get:(obj,k)=>obj[k]||(()=>q)});
       window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id}}}}),onAuthStateChange:()=>({data:{}})},
-        from:()=>q,channel:()=>q,removeChannel(){},rpc:async(nombre,args)=>({data:nombre==='hg_avisos_transferencias'?await window.avisosTransfer():nombre==='tareas_destinatarios'?await window.destinatarios():nombre==='hg_transferencias'?await window.transferencia(args):nombre==='hg_carrito'?await window.cesta(args):nombre==='impresion_carrito_agregar'?await window.cesta({accion:'agregar',datos:args}):[]})})};
+        from:()=>q,channel:()=>q,removeChannel(){},rpc:async(nombre,args)=>({data:nombre==='hg_bienvenida_carrito'?await window.avisosCarrito():nombre==='hg_avisos_transferencias'?await window.avisosTransfer():nombre==='tareas_destinatarios'?await window.destinatarios():nombre==='hg_transferencias'?await window.transferencia(args):nombre==='hg_carrito'?await window.cesta(args):nombre==='impresion_carrito_agregar'?await window.cesta({accion:'agregar',datos:args}):[]})})};
     },{id,rol:id===admin||id===sistemas?'admin':'empleado'});
     await page.route('**/*',route=>{
       const u=new URL(route.request().url());
@@ -310,12 +314,15 @@ try{
       if(perfil==='asist_farmacia')await agregar(nuevo,'321');
       const consulta=await cuenta(nuevo,375);
       assert.equal(await consulta.textContent('#meRole'),nombre);
-      for(const modo of ['impresion','transferencia']){
-        await consulta.click('#cartSend');
-        await consulta.click(`[data-mode="${modo}"]`);
-        assert.equal(await consulta.locator('#cartNote').count(),modo==='transferencia'?1:0);
-        await consulta.keyboard.press('Escape');
-      }
+      await consulta.click('#cartSend');
+      assert.equal(await consulta.locator('#cartNote').count(),0);
+      await consulta.keyboard.press('Escape');
+      await consulta.click('#cartList [data-step="1"]');
+      await consulta.click('#cartSend');
+      assert.equal(await consulta.locator('#cartNote').count(),1);
+      await consulta.click('#cartPrintNext');
+      assert.equal(await consulta.locator('#cartNote').count(),0);
+      await consulta.keyboard.press('Escape');
       await consulta.close();
     }
     await filaNueva.locator('button').click();
@@ -364,11 +371,11 @@ try{
     await a.locator('#cartList').getByText('Harina '+code).waitFor();
   }
   const fila321='#cartList .basket-item:has-text("Harina 321")';
-  assert.equal(await a.locator('#cartList select,#cartList input,#cartList [data-step]').count(),0);
+  assert.equal(await a.inputValue(`${fila321} input`),'0');
   assert.match(await a.locator(fila321).innerText(),/7591031003250/);
   assert.deepEqual(await a.locator(`${fila321} .basket-stock b`).allTextContents(),['0','15']);
   assert.deepEqual(await a.locator('#cartList .basket-item:has-text("Harina 111") .basket-stock b').allTextContents(),['—','—']);
-  await a.click('#cartSend');await a.click('[data-mode="impresion"]');
+  await a.click('#cartSend');
   assert.equal(await a.locator('#cartNote').count(),0);
   await a.locator('#cartReview .basket-item').filter({hasText:'Harina 111'}).locator('[data-pick]').uncheck();
   await a.click('#cartReview [data-step="1"]:visible');
@@ -378,14 +385,21 @@ try{
   await a.waitForSelector(fila321);
   const [pepsi]=(await cesta(piso,'listar')).filter(x=>x.codigo_producto==='321');
   assert.equal(pepsi.copias,2);assert.equal(pepsi.cantidad,1);
-  await a.click('#cartSend');await a.click('[data-mode="transferencia"]');
+  assert.equal(await a.inputValue(`${fila321} input`),'0');
+  await a.fill(`${fila321} input`,'2');
+  await a.click('#cartSend');
   assert(await a.getAttribute('#cartNote','placeholder'));
   await a.fill('#cartNote','Pasillo 3');
-  await a.locator('#cartReview .basket-item').filter({hasText:'Harina 321'}).locator('[data-step="1"]').click();
+  await a.click('#cartPrintNext');
   await a.locator('#cartReview .basket-item').filter({hasText:'Harina 111'}).locator('[data-pick]').uncheck();
+  await a.click('#cartBack');
+  assert.equal(await a.inputValue('#cartNote'),'Pasillo 3');
+  await a.click('#cartPrintNext');
   assert(await a.locator('#cartConfirm').evaluate(d=>d.scrollWidth<=d.clientWidth));
   await a.click('#cartSubmit');
   await a.getByText('Espera en el pasillo de servicio.').waitFor();
+  assert.match(await a.textContent('#cartReceipt'),/Transferencia #\d+.*Impresión #\d+/);
+  assert.deepEqual((await cesta(piso,'listar')).map(x=>x.codigo_producto),['111']);
   await a.click('[aria-controls="sentPanel"]');
   await a.selectOption('#cartHistoryFilter','impresion');
   await a.locator('#sentList summary').filter({hasText:'Impresión'}).first().click();
@@ -409,8 +423,7 @@ try{
   const monitor=await cuenta(admin,1280);
   await monitor.waitForSelector('.trSheet .cab');
   await monitor.waitForSelector('#trSolicitudesCount:not(:empty)');
-  await monitor.waitForFunction(()=>window.tonos.length>=3);
-  assert.deepEqual(await monitor.evaluate(()=>window.tonos.slice(0,3)),[1319,988,784]);
+  await monitor.waitForFunction(()=>window.voces.size===0,null,{timeout:500});
   assert.equal(await monitor.textContent('#hgTransferCount'),'1');
   assert.equal(await monitor.textContent('#trSolicitudesCount'),'1');
   if(process.env.TR_CAPTURAS)await monitor.locator('#hgTransferDialog').screenshot({path:`${process.env.TR_CAPTURAS}/avisos-panel.png`});
@@ -610,7 +623,8 @@ try{
   console.log('Panel de Sistemas, transcripción, cierre manual y administración móvil: OK');
   await click(g,'crear');await g.click('[aria-controls="cartCodePanel"]');
   await g.fill('#cartCode','321');await g.press('#cartCode','Enter');
-  await g.click('#cartSend');await g.click('[data-mode="transferencia"]');await g.click('#cartSubmit');
+  await g.click('#cartList [data-step="1"]');
+  await g.click('#cartSend');await g.click('#cartSubmit');
   await g.waitForSelector('#cartReceipt');
   const [extra]=await rpc(uno,'cola');
   await click(b,'lista');await click(b,'tomar:'+extra.id);
@@ -647,8 +661,15 @@ try{
     {codigo:'005050',nombre:'PEPSI 1.5 L',unidad:'empaque',cantidad:1,factor:6}
   ]});
   await c.evaluate(()=>{window.tonos=[];window.dispatchEvent(new Event('online'));});
-  await c.waitForFunction(()=>window.tonos.length>=3);
+  await c.waitForFunction(()=>document.getElementById('trSolicitudesCount').textContent==='1');
+  assert.deepEqual(await c.evaluate(()=>window.tonos),[]);
+  await c.click('#hgTransferClose');
+  await c.waitForFunction(()=>window.voces.size===3);
   assert.deepEqual(await c.evaluate(()=>window.tonos.slice(0,3)),[1319,988,784]);
+  await c.click('#hgTransfers');
+  await c.waitForSelector('#hgTransferDialog[open]');
+  await c.waitForFunction(()=>window.voces.size===0,null,{timeout:500});
+  await c.waitForSelector('#hgTransferDialog [data-tr="op-actualizar"]');
   assert.equal(await c.textContent('#trSolicitudesCount'),'1');
   await c.setViewportSize({width:1366,height:768});
   const captura=async nombre=>{
@@ -776,4 +797,97 @@ try{
   await assert.rejects(rpc(dos,'cancelar',asignadoOtro),/motivo_cancelacion/);
   assert.equal((await rpc(dos,'cancelar',{...asignadoOtro,motivo})).cerrado_por,dos);
   console.log('Cancelación de pedidos en curso, permisos, historial y motivo obligatorio OK');
+  await db.query('delete from impresion_carrito where usuario_id=$1',[piso]);
+  for(const code of ['111','321'])await agregar(piso,code);
+  const solo=await cuenta(piso,375);
+  await solo.click(`${fila321} [data-step="1"]`);
+  await solo.click('#cartSend');
+  await solo.click('#cartSubmit');
+  await solo.waitForSelector('#cartReceipt');
+  assert.doesNotMatch(await solo.textContent('#cartReceipt'),/Impresión/);
+  assert.deepEqual((await cesta(piso,'listar')).map(x=>x.codigo_producto),['111']);
+  await solo.close();
+  await agregar(piso,'321');
+  const lineas=await cesta(piso,'listar');
+  const mixto={tipo:'mixto',clave:crypto.randomUUID(),seleccion:lineas.map(x=>({
+    ...x,cantidad:x.codigo_producto==='321'?2:0,copias:x.codigo_producto==='111'?3:0
+  }))};
+  await assert.rejects(cesta(otro,'enviar',mixto),/acceso/);
+  await db.exec('alter table impresion_solicitudes add constraint fallo_impresion check(false) not valid');
+  await assert.rejects(cesta(piso,'enviar',mixto),/fallo_impresion/);
+  assert.deepEqual(await cesta(piso,'listar'),lineas);
+  assert.equal((await db.query('select id from hg_transfer.pedidos where clave=$1',[mixto.clave])).rows.length,0);
+  await db.exec('alter table impresion_solicitudes drop constraint fallo_impresion');
+  const doble=await cesta(piso,'enviar',mixto);
+  assert.deepEqual(await cesta(piso,'enviar',mixto),doble);
+  assert.deepEqual((await cesta(piso,'detalle',doble)).productos.map(p=>[p.codigo,p.cantidad]),[['321',2]]);
+  const impresos=await db.query(`select d.codigo_producto,d.copias from impresion_solicitudes_detalle d
+    join impresion_solicitudes s on s.id=d.solicitud_id where s.numero=$1`,[doble.impresion]);
+  assert.deepEqual(impresos.rows,[{codigo_producto:'111',copias:3}]);
+  console.log('Solo mercancía, selección independiente, reversión y reintento de envío mixto OK');
+  await agregar(sistemas,'321');
+  const sistema=await cuenta(sistemas,1366);
+  await sistema.click('#hgTransferClose');
+  await sistema.click('[data-tab="cart"]');
+  await sistema.selectOption(`${fila321} select`,'unidad');
+  await sistema.click(`${fila321} [data-step="1"]`);
+  assert.equal(await sistema.textContent(`${fila321} [data-total]`),'Pedir: 1 unidad');
+  await sistema.selectOption(`${fila321} select`,'empaque');
+  assert.equal(await sistema.textContent(`${fila321} [data-total]`),'Pedir: 6 unidades');
+  await sistema.click('#cartSend');
+  await sistema.fill('#cartNote','Nota para almacén');
+  await sistema.click('#cartPrintNext');
+  await sistema.fill('#cartNote','Nota para impresión');
+  await sistema.click('#cartSubmit');
+  await sistema.waitForSelector('#cartReceipt');
+  assert.match(await sistema.textContent('#cartReceipt'),/Transferencia #\d+.*Impresión #\d+/);
+  const notas=await db.query(`select p.nota,s.observaciones from hg_transfer.envios_carrito e
+    join hg_transfer.pedidos p on p.clave=e.clave and p.solicitante=e.usuario
+    join impresion_solicitudes s on s.id=e.impresion_conjunta where e.usuario=$1`,[sistemas]);
+  assert.deepEqual(notas.rows,[{nota:'Nota para almacén',observaciones:'Nota para impresión'}]);
+  console.log('Sistemas: controles en carrito, empaque, unidades y envío con notas independientes OK');
+  assert.equal(await bienvenida(otro),false);
+  assert.equal(await bienvenida(uno),false);
+  const guia=await cuenta(piso,375,true);
+  await guia.waitForSelector('#cartTour[open]');
+  assert.equal(await guia.textContent('#tourTitle'),'Novedades en el carrito');
+  assert.equal(await bienvenida(piso),false);
+  for(let paso=1;paso<=5;paso++){
+    await guia.click('#tourNext');
+    assert.equal(await guia.textContent('#tourProgress'),`Paso ${paso} de 5`);
+    const foco=await guia.locator('#tourSpot').boundingBox();
+    const panelTour=await guia.locator('#tourPanel').boundingBox();
+    assert(foco&&foco.y>=0&&foco.y+foco.height<=720,`Foco visible en paso ${paso}: ${JSON.stringify(foco)}`);
+    assert(panelTour.y>=foco.y+foco.height||panelTour.y+panelTour.height<=foco.y);
+    if(paso===3){
+      await guia.click('#tourBack');
+      assert.equal(await guia.textContent('#tourProgress'),'Paso 2 de 5');
+      await guia.click('#tourNext');
+    }
+  }
+  await guia.click('#tourNext');
+  assert.equal(await guia.locator('#tourExample').count(),0);
+  assert.deepEqual(await cesta(piso,'listar'),[]);
+  await guia.click('[data-tab="me"]');
+  await guia.evaluate(()=>{toggleLang();document.body.classList.add('dark-mode');});
+  await guia.click('#cartTutorial');
+  assert.equal(await guia.textContent('#tourProgress'),'第 1 步，共 5 步');
+  await guia.keyboard.press('Escape');
+  assert.equal(await guia.isVisible('#cartTour'),false);
+  await guia.close();
+  await agregar(piso,'321');
+  const escritorio=await cuenta(piso,1366,true);
+  await escritorio.waitForSelector(fila321);
+  await escritorio.fill(`${fila321} input`,'3');
+  await escritorio.click('[data-tab="me"]');
+  await escritorio.click('#cartTutorial');
+  for(let paso=2;paso<=5;paso++){
+    await escritorio.click('#tourNext');
+    assert.equal(await escritorio.locator('#tourExample').count(),0);
+    assert(await escritorio.isVisible('#tourSpot'));
+  }
+  await escritorio.click('#tourExit');
+  assert.equal(await escritorio.inputValue(`${fila321} input`),'3');
+  await escritorio.close();
+  console.log('Bienvenida por cuenta, recorrido móvil, ejemplo sin pedidos, idioma y reapertura OK');
 }finally{await browser.close();await db.close();}

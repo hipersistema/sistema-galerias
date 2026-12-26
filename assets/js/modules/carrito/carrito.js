@@ -7,6 +7,10 @@ const carrito = (() => {
     const receipt=$('cartReceipt'), historyFilter=$('cartHistoryFilter');
     const call=(accion,datos={})=>rpc('hg_carrito',{accion,datos});
     const dual=()=>!!perfilTransfer?.solicitar;
+    const pedidos=new Map();
+    const pedido=x=>({...x,cantidad:x.cantidad_pedido??0,...pedidos.get(x.id)});
+    const mercancia=()=>review.filter(x=>x.cantidad>0);
+    let notaAlmacen='',notaImpresion='';
     const admiteNotaImpresion=()=>!['pasillero','asist_farmacia','supervisora_caja','seguridad'].includes(perfilTransfer?.perfil);
     const name=tipo=>t(tipo==='impresion'?'cartPrint':'cartTransfer');
     const units=n=>`${n} ${L(n===1?'unidad':'unidades','件')}`;
@@ -23,7 +27,7 @@ const carrito = (() => {
         const {id,actualizado_en,factor,cantidad,unidad,copias}=x;
         return {id,actualizado_en,factor,cantidad:Number(cantidad),unidad,copias:Number(copias)};
     }
-    function qty(x,print=false){
+    function qty(x,print=false,inline=false){
         const field=print?'copias':'cantidad';
         const label=print?t('copies'):L('Cantidad','数量');
         const unit=x.factor>1||x.unidad==='empaque'?`<select aria-label="${L('Presentación','规格')} · ${esc(x.nombre_producto)}" data-field="unidad">
@@ -31,10 +35,14 @@ const carrito = (() => {
           <option value="unidad" ${x.unidad==='unidad'?'selected':''}>${L('Unidad','单件')}</option></select>`:`<span>${L('Unidad','单件')}</span>`;
         return `<div class="basket-qty">${print?`<span>${label}</span>`:unit}
             <div class="basket-step"><button type="button" data-step="-1" aria-label="${L('Restar','减少')}">−</button>
-            <input type="number" inputmode="numeric" required min="1" max="${print?999:99999}" data-field="${field}" aria-label="${label} · ${esc(x.nombre_producto)}" value="${esc(x[field])}">
+            <input type="number" inputmode="numeric" required min="${inline?0:1}" max="${print?999:99999}" data-field="${field}" aria-label="${label} · ${esc(x.nombre_producto)}" value="${esc(x[field]??'')}">
             <button type="button" data-step="1" aria-label="${L('Sumar','增加')}">+</button></div></div>
-            ${print?'':`<small data-total>${x.unidad==='empaque'&&!(x.factor>1)?'':units(total(x))}</small>
+            ${print?'':`<small data-total>${cantidadTexto(x)}</small>
               ${x.cambio_empaque?`<small>${L('Cambió el empaque. Revisa la cantidad y la presentación.','包装规格已变更，请核对数量和规格。')}</small>`:''}`}`;
+    }
+    function cantidadTexto(x){
+        if(x.cantidad===0)return L('Solo habladores','仅打印价签');
+        return !x.cantidad||x.unidad==='empaque'&&!(x.factor>1)?'':L('Pedir: ','申请：')+units(total(x));
     }
     function product(x){
         return `<strong>${esc(x.nombre_producto)}</strong><small><span>${esc(x.codigo_producto)}</span>${x.codigo_barras&&x.codigo_barras!==x.codigo_producto?' · <span>'+esc(x.codigo_barras)+'</span>':''}</small>`;
@@ -53,6 +61,7 @@ const carrito = (() => {
         try{return JSON.parse(localStorage.getItem(draftKey()));}catch{return null;}
     }
     function render(){
+        if(cartReady)for(const id of pedidos.keys())if(!cart.some(x=>x.id===id))pedidos.delete(id);
         $('cartSend').textContent=dual()?`${L('Procesar','处理')} (${cart.length})`:t('sendCart');
         $('cartRecover').hidden=!dual()||!legacy()?.productos?.length||!$('sentPanel').hidden;
         historyFilter.hidden=!dual();
@@ -61,31 +70,42 @@ const carrito = (() => {
         const aviso=corte<Date.now()-300000?`<div class="basket-date">${L('Stock más antiguo','最早库存时间')}: ${new Date(corte).toLocaleString(lang==='zh'?'zh-CN':'es-VE',{dateStyle:'short',timeStyle:'short',timeZone:'America/Caracas'})}</div>`:'';
         const html=aviso+cart.map(x=>{
             return `<div class="basket-item" data-key="${esc(x.id)}"><div class="basket-head">
-              <div>${product(x)}</div>${existencias(x)}<button class="basket-remove" data-action="remove" data-id="${esc(x.id)}" aria-label="${t('remove')} ${esc(x.nombre_producto)}">×</button></div></div>`;
+              <div>${product(x)}</div>${existencias(x)}<button class="basket-remove" data-action="remove" data-id="${esc(x.id)}" aria-label="${t('remove')} ${esc(x.nombre_producto)}">×</button></div>
+              ${dual()?qty(pedido(x),false,true):''}</div>`;
         }).join('');
         if(list.dataset.content!==html&&(!list.contains(document.activeElement)||cartBusy||!cartReady)){
             list.innerHTML=html;list.dataset.content=html;
         }
     }
-    const valid=x=>Number.isInteger(x.cantidad)&&x.cantidad>0&&x.cantidad<=99999&&Number.isInteger(x.copias)&&x.copias>0&&x.copias<=999;
+    const valid=(x,min=1)=>Number.isInteger(x.cantidad)&&x.cantidad>=min&&x.cantidad<=99999&&Number.isInteger(x.copias)&&x.copias>=min&&x.copias<=999;
     function edit(e){
         const el=e.target, row=el.closest('[data-key]');
         if(!row||!el.dataset.field)return;
-        const x=review.find(p=>p.id===row.dataset.key);
+        const inline=e.currentTarget===list;
+        const x=(inline?cart:review).find(p=>p.id===row.dataset.key);
         if(!x)return;
         const value=el.tagName==='SELECT'?el.value:el.valueAsNumber;
+        if(inline){
+            const changes={...pedidos.get(x.id),[el.dataset.field]:Number.isNaN(value)?null:value};
+            pedidos.set(x.id,changes);
+            row.querySelector('[data-total]').textContent=cantidadTexto(pedido(x));
+            list.dataset.content='';
+            return;
+        }
         const changes={...line(x),[el.dataset.field]:value};
         const out=row.querySelector('[data-total]');
         if(out)out.textContent=valid(changes)?units(total(changes)):'';
         Object.assign(x,changes);summary();
     }
-    body.addEventListener('input',edit);
-    body.addEventListener('click',e=>{
+    for(const container of [list,body]){
+        container.addEventListener('input',edit);
+        container.addEventListener('click',e=>{
             const b=e.target.closest('[data-step]');if(!b)return;
             const input=b.parentElement.querySelector('input');
             if(b.dataset.step==='1')input.stepUp();else input.stepDown();
             input.dispatchEvent(new Event('input',{bubbles:true}));
-    });
+        });
+    }
     function heading(label){
         $('cartConfirmTitle').textContent=label;
         $('cartReviewError').textContent='';footer.replaceChildren();
@@ -93,24 +113,38 @@ const carrito = (() => {
         $('cartConfirmTitle').focus({preventScroll:true});
     }
     function choose(){
-        mode='';heading(L('Procesar carrito','处理购物车'));
-        const option=(tipo,icon,label,desc)=>`<button class="basket-option" data-mode="${tipo}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg><span>${label}<small>${desc}</small></span></button>`;
-        body.innerHTML=`<small>${count(review.length)}</small>`+
-            option('impresion','M6 9V3H18V9M6 18H3V9H21V18H18M6 14H18V21H6Z',t('sendCart'),L('Habladores de precios','商品价签'))+
-            option('transferencia','M3 8H21L16 3M21 16H3L8 21',L('Solicitar transferencia','申请调拨'),L('Mercancía del depósito','仓库补货'));
+        if(dual()&&mercancia().length){
+            mode='transferencia';
+            heading(L('Pedido al almacén','仓库申请'));
+            body.innerHTML=`<strong>${count(mercancia().length)}</strong>`+
+                mercancia().map(x=>`<div class="basket-item">${product(x)}<small>${units(total(x))}</small></div>`).join('')+
+                `<label>${L('Observaciones para el almacén (opcional)','仓库备注（选填）')}<textarea rows="2" maxlength="500" id="cartNote" placeholder="${L('Ej.: Llevar al pasillo 3.','例如：请送到3号通道。')}"></textarea></label>`;
+            $('cartNote').value=notaAlmacen;
+            $('cartNote').oninput=e=>notaAlmacen=e.target.value;
+            footer.innerHTML=`<strong>${L('¿Deseas solicitar también habladores de precios?','是否同时申请打印价签？')}</strong>
+                <button id="cartSubmit">${L('No, enviar solo mercancía','仅提交调拨')}</button>
+                <button class="primary" id="cartPrintNext">${L('Sí, elegir habladores','选择价签')}</button>`;
+            $('cartSubmit').onclick=submit;
+            $('cartPrintNext').onclick=revision;
+            return;
+        }
+        revision();
     }
-    function revision(tipo){
-        mode=tipo;
-        const print=mode==='impresion';
-        heading(print?t('sendCart'):L('Solicitar transferencia','申请调拨'));
+    function revision(){
+        mode='impresion';
+        const combined=dual()&&mercancia().length>0;
+        heading(dual()?L('Habladores de precios','商品价签'):t('sendCart'));
         body.innerHTML=`<label class="pick"><input id="cartAll" type="checkbox" checked>${L('Seleccionar todos','全选')}</label>`+
-          review.map(x=>`<div class="basket-item" data-key="${x.id}"><label class="pick"><input type="checkbox" data-pick checked>
-            <span>${product(x)}</span></label><div data-controls>${print?`<small>$ ${fmt(x.precio_usd)} · Bs ${fmt(x.precio_bs)}</small>`:''}${qty(x,print)}</div></div>`).join('')+
-          (!print||admiteNotaImpresion()?`<label>${L('Observaciones (opcional)','备注（选填）')}<textarea rows="2" maxlength="500" id="cartNote" placeholder="${print?L('Ej.: Para la exhibición de entrada.','例如：用于入口陈列。'):L('Ej.: Llevar al pasillo 3, junto a los refrescos.','例如：请送到3号通道的饮料区。')}"></textarea></label>`:'');
+          review.map(x=>`<div class="basket-item" data-key="${x.id}"><label class="pick"><input type="checkbox" data-pick ${combined&&x.checked===false?'':'checked'}>
+            <span>${product(x)}</span></label><div data-controls><small>$ ${fmt(x.precio_usd)} · Bs ${fmt(x.precio_bs)}</small>${qty(x,true)}</div></div>`).join('')+
+          (admiteNotaImpresion()?`<label>${L('Observaciones para impresión (opcional)','打印备注（选填）')}<textarea rows="2" maxlength="500" id="cartNote" placeholder="${L('Ej.: Para la exhibición de entrada.','例如：用于入口陈列。')}"></textarea></label>`:'');
         footer.innerHTML=`<small id="cartSummary" role="status"></small>${dual()?`<button id="cartBack">${L('Volver','返回')}</button>`:''}
-          <button class="primary" id="cartSubmit">${print?t('sendCart'):L('Enviar al almacén','发送至仓库')}</button>`;
-        if(!print&&$('cartNote')&&!legacy()?.productos?.length)$('cartNote').value=legacy()?.nota||'';
-        if(dual())$('cartBack').onclick=choose;
+          <button class="primary" id="cartSubmit">${combined?L('Enviar pedido y habladores','提交调拨和价签'):t('sendCart')}</button>`;
+        if($('cartNote')){
+            $('cartNote').value=notaImpresion;
+            $('cartNote').oninput=e=>notaImpresion=e.target.value;
+        }
+        if(dual())$('cartBack').onclick=combined?choose:()=>dialog.close();
         $('cartSubmit').onclick=submit;
         summary();
     }
@@ -131,9 +165,6 @@ const carrito = (() => {
         if(e.target.id==='cartAll')body.querySelectorAll('[data-pick]').forEach(c=>c.checked=e.target.checked);
         if(e.target.matches('#cartAll,[data-pick]'))summary();
     });
-    body.addEventListener('click',e=>{
-        const b=e.target.closest('[data-mode]');if(b)revision(b.dataset.mode);
-    });
     $('cartClose').onclick=()=>dialog.close();
     dialog.oncancel=e=>{if(sending)e.preventDefault();};
     $('cartSend').onclick=async()=>{
@@ -141,27 +172,45 @@ const carrito = (() => {
         const current=epoch;
         if(scanning||openingCamera)await stopCam();
         if(current!==epoch||!canSendCart()||activeTab!=='cart'||dialog.open)return;
-        key=crypto.randomUUID();review=cart.map(x=>({...x}));
+        if(dual()&&list.querySelector('input:invalid')?.reportValidity()===false)return;
+        key=crypto.randomUUID();review=cart.map(x=>dual()?pedido(x):{...x});
+        if(dual()&&mercancia().length>200){
+            msg('cartMsg',L('Selecciona hasta 200 productos por transferencia.','每次最多调拨200项。'),true);return;
+        }
+        notaAlmacen=legacy()?.productos?.length?'':legacy()?.nota||'';
+        notaImpresion='';
         dialog.showModal();
-        if(dual())choose();else revision('impresion');
+        choose();
     };
     async function submit(){
         if(sending||!canSendCart())return;
-        const sel=selected();
+        const combined=dual()&&mode==='impresion'&&mercancia().length>0;
+        const sel=dual()?review.filter(x=>x.cantidad>0||(mode==='impresion'&&x.checked)):selected();
         if(!sel.length)return;
-        if(!sel.every(valid)){
-            body.querySelector('[data-controls]:not([hidden]) input:invalid')?.reportValidity();return;
-        }
-        const current=epoch,print=mode==='impresion';
-        const datos={tipo:mode,clave:key,seleccion:sel.map(line)};
-        if($('cartNote'))datos.nota=$('cartNote').value;
+        const seleccion=sel.map(x=>{
+            const item=line(x);
+            if(dual()){
+                if(!x.cantidad){item.unidad='unidad';if(!combined)item.cantidad=1;}
+                if(mode==='transferencia')item.copias=1;
+                else if(!x.checked)item.copias=0;
+            }
+            return item;
+        });
+        if(body.querySelector('[data-controls]:not([hidden]) input:invalid')?.reportValidity()===false)return;
+        if(!seleccion.every(x=>valid(x,combined?0:1)))return;
+        const current=epoch,print=mode==='impresion'&&!combined;
+        const datos={tipo:combined?'mixto':mode,clave:key,seleccion};
+        if(combined){datos.nota=notaAlmacen;datos.nota_impresion=notaImpresion;}
+        else if($('cartNote'))datos.nota=$('cartNote').value;
+        const buttonText=$('cartSubmit').textContent;
         sending=true;dialog.inert=true;
         $('cartSubmit').textContent=t('loading');
         try{
             const result=await call('enviar',datos);
             if(current!==epoch)return;
             dialog.close();
-            const label=`${name(result.tipo)} #${result.numero||result.referencia} · ${count(sel.length)}`;
+            const label=`${name(result.tipo)} #${result.numero||result.referencia} · ${count(combined?mercancia().length:sel.length)}`+
+                (combined?` · ${t('cartPrint')} #${result.impresion} · ${count(selected().length)}`:'');
             showReceipt(result,label);
             if(!print&&datos.nota!==undefined&&legacy()?.nota&&!legacy().productos?.length){
                 try{localStorage.removeItem(draftKey());}catch{}
@@ -182,7 +231,7 @@ const carrito = (() => {
         }finally{
             if(current===epoch){
                 sending=false;dialog.inert=false;
-                if($('cartSubmit'))$('cartSubmit').textContent=print?t('sendCart'):L('Enviar al almacén','发送至仓库');
+                if($('cartSubmit'))$('cartSubmit').textContent=buttonText;
             }
         }
     }
@@ -271,10 +320,18 @@ const carrito = (() => {
         }catch{box.textContent=t('error');}
     },true);
     function limpiar(){
+        pedidos.clear();notaAlmacen='';notaImpresion='';
         clearTimeout(hideTimer);
         lastReceipt=null;receipt.hidden=true;historyFilter.value='';
         sending=false;dialog.inert=false;review=[];
         list.dataset.content='';body.replaceChildren();footer.replaceChildren();
     }
-    return {rpc:call,render,historial,limpiar};
+    function ejemplo(){
+        const x={nombre_producto:L('Agua mineral 1 L','矿泉水 1 升'),codigo_producto:'005050',codigo_barras:'7590000000001',
+            stock:[['Piso',12],['Depósito',48]],factor:6,unidad:'empaque',cantidad:1};
+        return `<div class="basket-item"><small>${L('Producto de ejemplo','示例商品')}</small>
+            <div class="basket-head"><div>${product(x)}</div>${existencias(x)}</div>
+            ${qty(x,false,true)}</div><button class="btn" type="button">${L('Procesar (1)','处理 (1)')}</button>`;
+    }
+    return {rpc:call,render,historial,limpiar,ejemplo};
 })();

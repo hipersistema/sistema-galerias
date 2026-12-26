@@ -85,7 +85,7 @@
   }
   const sinVer = () => printRole === 'admin' && hostVisible() && pendientes.some(id => !vistas.has(id));
   function sonarTransfer() {
-    if (!sinVer() || document.hidden || audio?.state !== 'running' || nodes.size || vocesTransfer.size) return;
+    if (transferDlg.open || !sinVer() || document.hidden || audio?.state !== 'running' || nodes.size || vocesTransfer.size) return;
     try { window.hgAlarmas.tocar(audio, 'transferencia', vocesTransfer); }
     catch (e) { console.warn('Alarma de transferencias:', e); }
   }
@@ -95,7 +95,7 @@
   }
   function sincronizarTransfer() {
     renderTransfer();
-    if (sinVer() && !document.hidden) {
+    if (!transferDlg.open && sinVer() && !document.hidden) {
       if (!transferAlarm) repetirTransfer();
     } else {
       clearTimeout(transferAlarm); transferAlarm = null;
@@ -120,19 +120,25 @@
     } catch { return; }
     finally { if (lectura === transferRead) transferBusy = false; }
   }
+  function reconocerPendientes() {
+    if (printRole !== 'admin' || !transferDlg.open || document.hidden) return;
+    leerVistas();
+    if (pendientes.some(id=>!vistas.has(id))) {
+      for (const id of pendientes) vistas.add(id);
+      try { localStorage.setItem(claveVistas(),JSON.stringify([...vistas].slice(-10000))); } catch {}
+    }
+    sincronizarTransfer();
+  }
+  transferDlg.addEventListener('close', sincronizarTransfer);
   window.hgAvisosTransfer = {
+    alAbrir: reconocerPendientes,
     pintar: renderTransfer,
     vistas(filas) {
       if (printRole !== 'admin' || !transferDlg.open || document.hidden) return;
       ++transferRead; transferBusy = false;
       abiertas = filas.length;
       pendientes = filas.filter(p=>p.estado==='pendiente').map(p=>p.pedido ?? p.id);
-      leerVistas();
-      if (pendientes.some(id=>!vistas.has(id))) {
-        for (const id of pendientes) vistas.add(id);
-        try { localStorage.setItem(claveVistas(),JSON.stringify([...vistas].slice(-10000))); } catch {}
-      }
-      sincronizarTransfer();
+      reconocerPendientes();
     }
   };
   window.addEventListener('storage', e => {

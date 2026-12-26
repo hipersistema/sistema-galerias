@@ -5,8 +5,8 @@
       .basket-head>div,.basket-head label,.basket-qty>*{min-width:0}
       .basket-head strong{display:block;line-height:1.3;font-size:16px;color:var(--tx)}
       #cartList .basket-head{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:6px}
-      #cartList .basket-stock{display:grid;grid-template-columns:auto auto;align-items:baseline;gap:2px 10px;font-size:13px;color:var(--mut);line-height:1.45}
-      #cartList .basket-stock b{font-size:14px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;color:var(--tx)}
+      :is(#cartList,#tourExample) .basket-stock{display:grid;grid-template-columns:auto auto;align-items:baseline;gap:2px 10px;font-size:13px;color:var(--mut);line-height:1.45}
+      :is(#cartList,#tourExample) .basket-stock b{font-size:14px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;color:var(--tx)}
       #cartList .basket-date{font-size:12px;color:var(--mut);padding-top:8px;text-align:right}
       #cartList .basket-head small span{display:inline-block;max-width:100%}
       @media(max-width:400px){#cartList .basket-head{gap:3px}#cartList .basket-stock{column-gap:5px}#cartList .basket-head small{font-size:13px}}
@@ -27,6 +27,30 @@
       #cartConfirmTitle{margin:0}
       #cartBottom:not(:empty){bottom:0;border-top:1px solid var(--line);padding-bottom:max(env(safe-area-inset-bottom),12px);flex-wrap:wrap}
       #cartBottom button.primary{background:var(--ac);color:white;flex:1 1 auto}
+      #cartBottom>strong{flex-basis:100%}
+      #cartBottom>strong~button{flex:1 1 120px}
+      #cartList .basket-item{scroll-margin-bottom:145px}
+      #cartTutorial{width:100%;margin-top:12px}
+      html:has(#cartTour[open]){overflow:hidden}
+      #cartTour{position:fixed;inset:0;margin:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;border:0;overflow:hidden;color:var(--tx);box-shadow:none}
+      #cartTour::backdrop{background:transparent;backdrop-filter:none}
+      #tourSpot{position:absolute;border-radius:9px;box-shadow:0 0 0 3px #70df98,0 0 0 200vmax rgb(5 19 12 / 72%)}
+      #cartTour:has(#tourSpot[hidden]){background:rgb(5 19 12 / 72%)}
+      #tourPanel{position:absolute;width:min(390px,calc(100% - 24px));background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 20px 20px;overflow:auto;overscroll-behavior:contain;text-align:left}
+      #tourPanel .tour-heading,#tourPanel .tour-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+      #tourProgress{font-size:14px;color:var(--ac);font-weight:600}
+      #tourExit{min-height:44px;min-width:44px;padding:0;border:none;background:transparent;font:inherit;font-size:14px;color:var(--mut);cursor:pointer}
+      #tourTitle{margin:4px 0 8px;font-size:22px;line-height:1.2;color:var(--tx);outline:none}
+      #tourText{font-size:16px;line-height:1.45;margin:0 0 18px;color:var(--tx)}
+      #tourPanel .btn{flex:1;padding:10px 8px;margin:0}
+      #cartTour button:focus-visible,#cartTutorial:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+      #tourExample{background:var(--card);padding:0 12px 12px;border-radius:12px;border:1px solid var(--line)}
+      #tourExample .btn{width:100%;margin-top:12px}
+      #tab-cart:has(#tourExample) :is(#cartEmptyState,#cartCurrent){display:none!important}
+      @media(min-width:900px){
+        #app:has(#tourExample){max-width:1060px}
+        #tab-cart:has(#tourExample){display:grid;grid-template-columns:minmax(320px,2fr) minmax(0,3fr);gap:18px;align-items:start}
+      }
       #cartReview{padding:10px 0 14px}
       #cartReview .basket-option{display:flex;align-items:center;gap:14px;padding:14px;width:100%;text-align:left;margin:8px 0;font-size:16px}
       #cartReview .basket-option svg{width:25px;height:25px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7}

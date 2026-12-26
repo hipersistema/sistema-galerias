@@ -32,6 +32,7 @@ export async function baseTemporal(){
     create table impresion_solicitudes(id uuid primary key default gen_random_uuid(),numero bigserial,solicitado_por uuid,estado text,total_productos int,total_copias bigint,orden_impresion text,observaciones text,creado_en timestamptz default now());
     create table impresion_solicitudes_detalle(solicitud_id uuid,codigo_producto text,codigo_barras text,nombre_producto text,presentacion text,precio_usd numeric,precio_bs numeric,tasa numeric,copias int,posicion int);`);
   await db.exec(await sql('carrito'));
+  await db.exec(await sql('carrito_bienvenida'));
   await db.exec(await sql('tareas_destinatarios'));
   const ejecutar=(uid,consulta,args)=>db.transaction(async tx=>{
     await tx.query(`select set_config('test.usuario',$1,true)`,[uid]);
@@ -43,5 +44,6 @@ export async function baseTemporal(){
     : ejecutar(uid,'select public.hg_carrito($1,$2) r',[accion,datos]);
   const rpc=(uid,accion,datos={})=>ejecutar(uid,'select public.hg_transferencias($1,$2) r',[accion,datos]);
   const avisos=uid=>ejecutar(uid,'select public.hg_avisos_transferencias() r',[]);
-  return {db,admin,piso,uno,dos,otro,rpc,cesta,avisos};
+  const bienvenida=uid=>ejecutar(uid,'select public.hg_bienvenida_carrito() r',[]);
+  return {db,admin,piso,uno,dos,otro,rpc,cesta,avisos,bienvenida};
 }
