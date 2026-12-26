@@ -8,6 +8,8 @@
   const KEY = 'hipergalerias_lang';
 
   const ES2ZH = {
+    'Alertas de inventario': '库存预警',
+    'Revisa faltantes y excesos y exporta el inventario a Excel.': '查看缺货和库存过量商品，导出库存到 Excel。',
     // ---- Cabecera y menú ----
     'Pase de Salida - Empleados': '放行单 - 员工',
     'Volver al inicio': '返回首页', 'Inicio': '首页',

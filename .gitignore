@@ -45,6 +45,9 @@ Thumbs.db
 *.csv
 /*.sql
 /imagenes referencia/
+/fotodeejemplo.jpeg
+/stockInventoryAnalysis/
+/stockInventoryAnalysis.rar
 /test-results/
 /playwright-report/
 /coverage/

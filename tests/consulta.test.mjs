@@ -35,7 +35,8 @@ test('Pages genera versión coherente y publica sólo recursos de la web',async 
         assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`,icono.sizes);
     }
     const paginas=archivos.filter(a=>a.endsWith('.html') && a!=='offline.html');
-    assert.equal(paginas.length,10);
+    assert.equal(paginas.length,11);
+    assert(paginas.includes('inventarioalertas.html'));
     assert(paginas.includes('pedidos.html'));
     const instalador=await readFile(join(destino,'instalar.html'),'utf8');
     assert(instalador.includes(`src="assets/js/pwa/instalar.js?v=${nueva}"`));

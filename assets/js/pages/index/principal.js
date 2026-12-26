@@ -732,6 +732,7 @@
         (function () {
             'use strict';
             const MODULOS_PANEL = [
+                { id: 'inventarioalertas', nombre: 'Alertas de inventario', desc: 'Revisa faltantes y excesos y exporta el inventario a Excel.', icono: 'package-search', color: 'green', categoria: 'Inventario', ruta: 'inventarioalertas.html', estado: 'activo', roles: ['admin', 'compras', 'sistemas'] },
                 { id: 'consulta', nombre: 'Consulta de Productos', desc: 'Escanea códigos y consulta precios, stock y fichas.', icono: 'barcode', color: 'blue', categoria: 'Consulta', ruta: 'consulta.html', estado: 'activo', roles: ['admin', 'recepcion', 'supervisor', 'empleado', 'compras'] },
                 { id: 'recepcion', nombre: 'Recepción y Fechas', desc: 'Registro de mercancía y control de vencimientos.', icono: 'package-check', color: 'green', categoria: 'Inventario', ruta: 'recepcionyfechas.html', estado: 'activo', roles: window.hgRolesModulo.recepcion },
                 { id: 'recetas', nombre: 'Recetas y Costos', desc: 'Escandallos, insumos y precios sugeridos.', icono: 'calculator', color: 'violet', categoria: 'Producción', ruta: 'recetarioycostos.html', estado: 'activo', roles: window.hgRolesModulo.recetas },

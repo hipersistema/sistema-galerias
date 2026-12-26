@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 
 // Lista explícita: nunca publicar los servicios Node, sus credenciales o sus registros.
 const paginas = ['index', 'consulta', 'auditoria', 'descuentos', 'proveedores', 'recepcionyfechas',
-  'recetarioycostos', 'ultimoproveedor', 'pedidos', 'instalar', 'offline'];
+  'recetarioycostos', 'ultimoproveedor', 'pedidos', 'inventarioalertas', 'instalar', 'offline'];
 const imagenes = ['icons/actions/Excel 50.png', 'icons/actions/Excel 100.png',
   'icons/pwa/galerias-180.png', 'icons/pwa/galerias-192.png', 'icons/pwa/galerias-512.png',
   'images/logos/logo solo g.png', 'images/logos/logo-habladores.png', 'images/logos/logo.png'];
